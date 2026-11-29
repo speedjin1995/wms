@@ -40,9 +40,6 @@
   --dash-transition: 150ms ease;
 }
 
-/* ── Page Background ────────────────────────────────────── */
-.content { background: var(--dash-bg); }
-
 /* ── Page Header ────────────────────────────────────────── */
 .content-header h1 {
   font-size: 20px !important;
@@ -641,3 +638,14 @@
 .dash-tab-filters .form-control { height: 34px; border-radius: var(--dash-radius-sm); }
 .dash-filter-card .input-group-text,
 .dash-tab-filters .input-group-text { height: 34px; border-radius: 0 var(--dash-radius-sm) var(--dash-radius-sm) 0; }
+
+/* Dashboard title + Search filter header text: white */
+.content-header h1,
+.content-header h1.text-dark {
+  color: #fff !important;
+}
+.dash-filter-header,
+.dash-filter-header > span:not(.filter-icon),
+.dash-filter-header #dashFilterChevron {
+  color: #fff !important;
+}
