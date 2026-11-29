@@ -128,27 +128,6 @@ else{
 </div>
 
 <!-- jQuery -->
-<script src="plugins/jquery/jquery.min.js"></script>
-<script src="plugins/jquery-validation/jquery.validate.min.js"></script>
-<!-- Bootstrap -->
-<script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-<!-- AdminLTE -->
-<script src="dist/js/adminlte.js"></script>
-<!-- OPTIONAL SCRIPTS -->
-<script src="plugins/select2/js/select2.full.min.js"></script>
-<script src="plugins/bootstrap4-duallistbox/jquery.bootstrap-duallistbox.min.js"></script>
-<script src="plugins/moment/moment.min.js"></script>
-<script src="plugins/inputmask/jquery.inputmask.min.js"></script>
-<script src="plugins/datatables/jquery.dataTables.min.js"></script>
-<script src="plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
-<script src="plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
-<script src="plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script src="plugins/toastr/toastr.min.js"></script>
-<script src="plugins/daterangepicker/daterangepicker.js"></script>
-<script src="plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
-<script src="plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
-<script src="plugins/chart.js/Chart.min.js"></script>
-<script src="plugins/daterangepicker/daterangepicker.js"></script>
 <script>
 
 $(function () {
@@ -168,7 +147,7 @@ $(function () {
     'serverSide': true,
     'serverMethod': 'post',
     'ajax': {
-      'url':'php/filterDailySalesSetup.php',
+      'url':'php/modules/dailySalesSetup/filterDailySalesSetup.php',
     },
     'columns': [
       { data: 'module' },
@@ -186,7 +165,7 @@ $(function () {
       submitHandler: function () {
           $('#spinnerLoading').show();
           $('#addModal').find('#module').prop('disabled', false);
-          $.post('php/dailySalesSetup.php', $('#dailySalesSetupForm').serialize(), function(data){
+          $.post('php/modules/dailySalesSetup/dailySalesSetup.php', $('#dailySalesSetupForm').serialize(), function(data){
               var obj = JSON.parse(data); 
               
               if(obj.status === 'success'){
@@ -235,7 +214,7 @@ $(function () {
 
 function edit(id){
   $('#spinnerLoading').show();
-  $.post('php/getDailySalesSetup.php', {userID: id}, function(data){
+  $.post('php/modules/dailySalesSetup/getDailySalesSetup.php', {userID: id}, function(data){
       var obj = JSON.parse(data);
       
       if(obj.status === 'success'){
@@ -272,7 +251,7 @@ function edit(id){
 function deactivate(id){
   if (confirm('Are you sure you want to delete this items?')) {
     $('#spinnerLoading').show();
-    $.post('php/deleteDailySales.php', {userID: id}, function(data){
+    $.post('php/modules/dailySalesSetup/deleteDailySales.php', {userID: id}, function(data){
         var obj = JSON.parse(data);
         
         if(obj.status === 'success'){

@@ -17,6 +17,24 @@ function searchCompanyById($value, $db) {
     return $id;
 }
 
+function searchCompanyFeatureById($value, $db) {
+    $features = [];
+
+    if(isset($value)){
+        if ($select_stmt = $db->prepare("SELECT feature, value FROM company_features WHERE company=?")) {
+            $select_stmt->bind_param('s', $value);
+            $select_stmt->execute();
+            $result = $select_stmt->get_result();
+            while ($row = $result->fetch_assoc()) {
+                $features[$row['feature']] = $row['value'];
+            }
+            $select_stmt->close();
+        }
+    }
+
+    return $features;
+}
+
 function searchCustomerParentById($value, $db) {
     $id = '';
 
@@ -364,6 +382,24 @@ function searchLocationById($value, $db) {
     return $id;
 }
 
+function searchProcessingTypeById($value, $db) {
+    $name = '';
+
+    if(!empty($value)){
+        if ($select_stmt = $db->prepare("SELECT name FROM processing_types WHERE id=?")) {
+            $select_stmt->bind_param('s', $value);
+            $select_stmt->execute();
+            $result = $select_stmt->get_result();
+            if ($row = $result->fetch_assoc()) {
+                $name = $row['name'];
+            }
+            $select_stmt->close();
+        }
+    }
+
+    return $name;
+}
+
 function searchProductionLineById($value, $db) {
     $id = '';
 
@@ -410,6 +446,101 @@ function searchCurrencyNameById($value, $db) {
             $result = $select_stmt->get_result();
             if ($row = $result->fetch_assoc()) {
                 $id = $row['currency'];
+            }
+            $select_stmt->close();
+        }
+    }
+
+    return $id;
+}
+
+function getCustomerById($id, $db, &$cache) {
+    if (!isset($cache[$id])) {
+        $stmt = $db->prepare("SELECT * FROM customers WHERE id = ?");
+        $stmt->bind_param('s', $id);
+        $stmt->execute();
+        $cache[$id] = $stmt->get_result()->fetch_assoc() ?: [];
+        $stmt->close();
+    }
+    return $cache[$id];
+}
+
+function getSupplierById($id, $db, &$cache) {
+    if (!isset($cache[$id])) {
+        $stmt = $db->prepare("SELECT * FROM supplies WHERE id = ?");
+        $stmt->bind_param('s', $id);
+        $stmt->execute();
+        $cache[$id] = $stmt->get_result()->fetch_assoc() ?: [];
+        $stmt->close();
+    }
+    return $cache[$id];
+}
+
+// Keeps only the weight_details line items whose product belongs to $categoryId (0 = no filter)
+function filterDetailsByCategory(array $details, int $categoryId, $db, &$cache) {
+    if (!$categoryId) return $details;
+    return array_values(array_filter($details, function ($item) use ($categoryId, $db, &$cache) {
+        $p = getProductById($item['product'] ?? '', $db, $cache);
+        return (int)($p['category'] ?? 0) === $categoryId;
+    }));
+}
+
+function getProductById($id, $db, &$cache) {
+    if (!isset($cache[$id])) {
+        $stmt = $db->prepare("SELECT * FROM products WHERE id = ?");
+        $stmt->bind_param('s', $id);
+        $stmt->execute();
+        $cache[$id] = $stmt->get_result()->fetch_assoc() ?: [];
+        $stmt->close();
+    }
+    return $cache[$id];
+}
+
+function getCustomerDetailsById($value, $db) {
+    $id = [];
+
+    if(isset($value)){
+        if ($select_stmt = $db->prepare("SELECT * FROM customers WHERE id=?")) {
+            $select_stmt->bind_param('s', $value);
+            $select_stmt->execute();
+            $result = $select_stmt->get_result();
+            if ($row = $result->fetch_assoc()) {
+                $id = $row;
+            }
+            $select_stmt->close();
+        }
+    }
+
+    return $id;
+}
+
+function getSupplierDetailsById($value, $db) {
+    $id = [];
+
+    if(isset($value)){
+        if ($select_stmt = $db->prepare("SELECT * FROM supplies WHERE id=?")) {
+            $select_stmt->bind_param('s', $value);
+            $select_stmt->execute();
+            $result = $select_stmt->get_result();
+            if ($row = $result->fetch_assoc()) {
+                $id = $row;
+            }
+            $select_stmt->close();
+        }
+    }
+
+    return $id;
+}
+
+function getGradeIdByName($value, $customer, $db) {
+    $id = null;
+    if(isset($value, $customer)){
+        if ($select_stmt = $db->prepare("SELECT id FROM grades WHERE units = ? AND customer = ? AND deleted='0'")) {
+            $select_stmt->bind_param('ss', $value, $customer);
+            $select_stmt->execute();
+            $result = $select_stmt->get_result();
+            if ($row = $result->fetch_assoc()) {
+                $id = $row['id'];
             }
             $select_stmt->close();
         }

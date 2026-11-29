@@ -13,6 +13,12 @@ $company       = $_SESSION['customer'];
 $role          = $_SESSION['role'] ?? 'NORMAL';
 $companyFilter = ($role != 'SADMIN') ? "AND t.company = '$company'" : '';
 
+$stockLevel = 'GRADE';
+$levelRow = $db->query("SELECT stock_level FROM companies WHERE id = '" . intval($company) . "'")->fetch_assoc();
+if (($levelRow['stock_level'] ?? '') === 'PRODUCT') {
+    $stockLevel = 'PRODUCT';
+}
+
 $headerStyle = [
     'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
     'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '003392']],
@@ -35,14 +41,27 @@ $sheet1 = $spreadsheet->getActiveSheet()->setTitle('Raw Material');
 $sheet1->fromArray(['Category', 'Product', 'Grade', 'Balance (kg)'], null, 'A1');
 $sheet1->getStyle('A1:D1')->applyFromArray($headerStyle);
 
-$raw = $db->query("SELECT t.product_id, t.grade, t.balance,
-                          p.product_name, c.category_name, g.units as grade_name
-                   FROM raw_stock_balance t
-                   LEFT JOIN products p   ON p.id = t.product_id
-                   LEFT JOIN categories c ON c.id = p.category
-                   LEFT JOIN grades g     ON g.id = t.grade
-                   WHERE t.deleted = 0 AND t.balance > 0 $companyFilter
-                   ORDER BY c.category_name, p.product_name, g.units");
+if ($stockLevel === 'PRODUCT') {
+    // Product-level companies: one row per product
+    $raw = $db->query("SELECT t.product_id, SUM(t.balance) AS balance,
+                              p.product_name, c.category_name, NULL AS grade_name
+                       FROM raw_stock_balance t
+                       LEFT JOIN products p   ON p.id = t.product_id
+                       LEFT JOIN categories c ON c.id = p.category
+                       WHERE t.deleted = 0 AND t.type = 'Local' $companyFilter
+                       GROUP BY t.product_id, p.product_name, c.category_name
+                       HAVING SUM(t.balance) > 0
+                       ORDER BY c.category_name, p.product_name");
+} else {
+    $raw = $db->query("SELECT t.product_id, t.grade, t.balance,
+                              p.product_name, c.category_name, g.units as grade_name
+                       FROM raw_stock_balance t
+                       LEFT JOIN products p   ON p.id = t.product_id
+                       LEFT JOIN categories c ON c.id = p.category
+                       LEFT JOIN grades g    ON g.id = t.grade
+                       WHERE t.deleted = 0 AND t.type = 'Local' AND t.balance > 0 $companyFilter
+                       ORDER BY c.category_name, p.product_name, g.units");
+}
 
 $row = 2; $total = 0;
 while ($r = $raw->fetch_assoc()) {
@@ -67,8 +86,8 @@ $graded = $db->query("SELECT t.product_id, t.grade, t.balance,
                       FROM grading_stock_balance t
                       LEFT JOIN products p   ON p.id = t.product_id
                       LEFT JOIN categories c ON c.id = p.category
-                      LEFT JOIN grades g     ON g.id = t.grade
-                      WHERE t.deleted = 0 AND t.balance > 0 $companyFilter
+                      LEFT JOIN grades g    ON g.id = t.grade
+                      WHERE t.deleted = 0 AND t.type = 'Local' AND t.balance > 0 $companyFilter
                       ORDER BY c.category_name, p.product_name, g.units");
 
 $row = 2; $total = 0;

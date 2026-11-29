@@ -26,6 +26,12 @@ else{
     $gradesSupplier = $db->query("SELECT * FROM grades WHERE deleted = 0 AND customer = '".$company."' ORDER BY units ASC");
     $category = $db->query("SELECT * FROM categories WHERE deleted = 0 AND customer = '".$company."' ORDER BY category_name ASC");
     $packaging = $db->query("SELECT * FROM packaging WHERE deleted = 0 AND customer = '".$company."' ORDER BY packaging_name ASC");
+    $currency = $db->query("SELECT * FROM currency WHERE deleted = 0 AND customer = '".$company."' ORDER BY currency ASC");
+    $currency2 = $db->query("SELECT * FROM currency WHERE deleted = 0 AND customer = '".$company."' ORDER BY currency ASC");
+    $currency3 = $db->query("SELECT * FROM currency WHERE deleted = 0 AND customer = '".$company."' ORDER BY currency ASC");
+    $currency4 = $db->query("SELECT * FROM currency WHERE deleted = 0 AND customer = '".$company."' ORDER BY currency ASC");
+    $currency5 = $db->query("SELECT * FROM currency WHERE deleted = 0 AND customer = '".$company."' ORDER BY currency ASC");
+    $currency6 = $db->query("SELECT * FROM currency WHERE deleted = 0 AND customer = '".$company."' ORDER BY currency ASC");
   }
   else{
     $customers = $db->query("SELECT c.*, s.states AS state_name FROM customers c LEFT JOIN states s ON c.states = s.id WHERE c.deleted = 0 ORDER BY c.customer_name ASC");
@@ -36,6 +42,24 @@ else{
     $gradesSupplier = $db->query("SELECT * FROM grades WHERE deleted = 0 ORDER BY units ASC");
     $category = $db->query("SELECT * FROM categories WHERE deleted = 0 ORDER BY category_name ASC");
     $packaging = $db->query("SELECT * FROM packaging WHERE deleted = 0 ORDER BY packaging_name ASC");
+    $currency = $db->query("SELECT * FROM currency WHERE deleted = 0 ORDER BY currency ASC");
+    $currency2 = $db->query("SELECT * FROM currency WHERE deleted = 0 ORDER BY currency ASC");
+    $currency3 = $db->query("SELECT * FROM currency WHERE deleted = 0 ORDER BY currency ASC");
+    $currency4 = $db->query("SELECT * FROM currency WHERE deleted = 0 ORDER BY currency ASC");
+    $currency5 = $db->query("SELECT * FROM currency WHERE deleted = 0 ORDER BY currency ASC");
+    $currency6 = $db->query("SELECT * FROM currency WHERE deleted = 0 ORDER BY currency ASC");
+  }
+
+  // Default Currency
+  $defaultCurrencyId = null;
+  if ($curreny_stmt = $db->prepare("SELECT id FROM currency WHERE deleted = 0 AND customer = ? AND is_default = 1 LIMIT 1")) {
+    $curreny_stmt->bind_param('s', $company);
+    $curreny_stmt->execute();
+    $curreny_result = $curreny_stmt->get_result();
+    if ($curreny_row = $curreny_result->fetch_assoc()) {
+      $defaultCurrencyId = $curreny_row['id'];
+    }
+    $curreny_stmt->close();
   }
 
   // Language
@@ -44,75 +68,63 @@ else{
 }
 ?>
 
-<div class="content-header">
+<div class="content-header" style="padding-bottom: 0;">
   <div class="container-fluid">
-      <div>
-    <div class="col-sm-6">
-      <h1><?=$languageArray['products_code'][$language]?></h1>
-    </div><!-- /.col -->
-      </div><!-- /.row -->
-  </div><!-- /.container-fluid -->
-</div><!-- /.content-header -->
+    <!-- Breadcrumb or minimal header can go here if needed -->
+  </div>
+</div>
 
 <!-- Main content -->
-<section class="content">
+<section class="content page-modern">
   <div class="container-fluid">
-      <div class="row">
-    <div class="col-12">
-      <div class="card">
-        <div class="card-header categories-card-header">
-          <div class="row">
-            <div class="col-3"></div>
-            <div class="col-3">
-              <button type="button" id="multiDeactivate" class="btn btn-block btn-sm custom-delete-btn">
-                <?=$languageArray['delete_product_code'][$language]?>
-              </button>
+    <div class="row">
+      <div class="col-12">
+        <div class="card results-card show-dt-controls">
+          <div class="card-header">
+            <div class="results-header-left">
+              <h3 class="results-title"><i class="fas fa-box mr-2"></i><?=$languageArray['products_code'][$language]?></h3>
             </div>
-            <div class="col-3">
-              <a href="template/Product_Template.xlsx" download>
-                <button type="button" class="btn btn-block btn-sm custom-download-btn">
-                  <?=$languageArray['download_template_code'][$language]?>
-                </button>
+            <div class="results-header-right d-flex flex-wrap" style="gap: 0.5rem;">
+              <a href="template/Product_Template.xlsx" download class="btn btn-action btn-action-warning">
+                <i class="fas fa-download"></i> <?=$languageArray['download_template_code'][$language]?>
               </a>
-            </div>
-            <div class="col-3">
-              <button type="button" id="uploadExcel" class="btn btn-block btn-sm custom-add-btn">
-                <?=$languageArray['upload_excel_code'][$language]?>
+              <button type="button" id="uploadExcel" class="btn btn-action btn-action-success">
+                <i class="fas fa-upload"></i> <?=$languageArray['upload_excel_code'][$language]?>
               </button>
-            </div>
-            <!-- <div class="col-2">
-                <input type="file" id="fileInput" accept=".xlsx, .xls" />
-            </div>
-            <div class="col-2">
-                <button type="button" class="btn btn-block bg-gradient-warning btn-sm" id="importExcelbtn">Import Excel</button>
-            </div>                             -->
-            <div class="col-3">
-              <button type="button" class="btn btn-block btn-sm custom-search-btn" id="addProducts"><?=$languageArray['add_products_code'][$language]?></button>
+              <button type="button" id="multiDeactivate" class="btn btn-action btn-action-danger">
+                <i class="fas fa-trash-alt"></i> <?=$languageArray['delete_product_code'][$language]?>
+              </button>
+              <?php if(($_SESSION['featureFlags']['include_delivery_order'] ?? 'N') == 'Y') { ?>
+              <button type="button" class="btn btn-action btn-action-purple" id="bulkDoTolerance">
+                <i class="fas fa-balance-scale"></i> <?=$languageArray['bulk_update_do_tolerance_code'][$language] ?? 'Bulk Update DO Tolerance'?>
+              </button>
+              <?php } ?>
+              <button type="button" class="btn btn-action btn-action-primary" id="addProducts">
+                <i class="fas fa-plus"></i> <?=$languageArray['add_products_code'][$language]?>
+              </button>
             </div>
           </div>
-        </div>
-        <div class="card-body">
-          <table id="productTable" class="table table-bordered table-striped">
-            <thead>
-              <tr>
-                <th><input type="checkbox" id="selectAllCheckbox" class="selectAllCheckbox"></th>
-                <th><?=$languageArray['product_code_code'][$language]?></th>
-                <th><?=$languageArray['product_name_code'][$language]?></th>
-                <!--th>Price</th-->
-                <th><?=$languageArray['weight_code'][$language]?></th>
-                <th><?=$languageArray['remark_code'][$language]?></th>
-                <th><?=$languageArray['actions_code'][$language]?></th>
-              </tr>
-            </thead>
-          </table>
-        </div><!-- /.card-body -->
-      </div><!-- /.card -->
-    </div><!-- /.col -->
-  </div><!-- /.row -->
-</div><!-- /.container-fluid -->
+          <div class="card-body">
+            <table id="productTable" class="table data-table">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="selectAllCheckbox" class="selectAllCheckbox"></th>
+                  <th><?=$languageArray['product_code_code'][$language]?></th>
+                  <th><?=$languageArray['product_name_code'][$language]?></th>
+                  <th><?=$languageArray['weight_code'][$language]?></th>
+                  <th><?=$languageArray['remark_code'][$language]?></th>
+                  <th width="15%"><?=$languageArray['actions_code'][$language]?></th>
+                </tr>
+              </thead>
+            </table>
+          </div><!-- /.card-body -->
+        </div><!-- /.card -->
+      </div><!-- /.col -->
+    </div><!-- /.row -->
+  </div><!-- /.container-fluid -->
 </section><!-- /.content -->
 
-<div class="modal fade" id="uploadModal">
+<div class="modal fade modal-modern" id="uploadModal">
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
       <form role="form" id="uploadForm" class="custom-model-extend-form">
@@ -129,9 +141,9 @@ else{
               <div id="previewTable" style="overflow: auto;"></div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-primary custom-close-btn" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-            <button type="button" class="btn btn-success custom-save-btn" id="uploadProduct"><?=$languageArray['submit_code'][$language]?></button>
+          <div class="modal-footer justify-content-between">
+            <button type="button" class="btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+            <button type="button" class="btn-modern btn-modern-primary" id="uploadProduct"><i class="fas fa-check mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
           </div>
       </form>
     </div>
@@ -140,7 +152,7 @@ else{
   <!-- /.modal-dialog -->
 </div>
 
-<div class="modal fade" id="errorModal" style="display:none">
+<div class="modal fade modal-modern" id="errorModal" style="display:none">
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
       <form role="form" id="uploadForm" class="custom-model-extend-form">
@@ -164,209 +176,279 @@ else{
   <!-- /.modal-dialog -->
 </div>
 
-<div class="modal fade" id="addModal">
+<!-- Product Modal -->
+<div class="modal fade modal-modern" id="productModal">
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
-      <form role="form" id="productForm" class="custom-model-extend-form">
-        <div class="modal-header bg-gradient-dark">
-          <h5 class="modal-title text-white"><i class="fas fa-box"></i><?=$languageArray['add_products_code'][$language]?></h5>
-          <button type="button" class="close custom-close-btn-icon" data-dismiss="modal"><span>&times;</span></button>
+      <form role="form" id="productForm">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle"><?=$languageArray['add_products_code'][$language]?></h5>
+          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
         </div>
-        <div class="modal-body" style="max-height:75vh; overflow-y:auto; background:#f4f6f9;">
+        <div class="modal-body">
           <input type="hidden" id="id" name="id">
 
           <!-- Company (SADMIN only) -->
-          <div <?php if($role != 'SADMIN'){ echo 'style="display:none;"'; } ?>>
-            <div class="card card-outline card-primary mb-3">
-              <div class="card-header py-2"><h6 class="mb-0"><i class="fas fa-building"></i><?=$languageArray['company_code'][$language]?></h6></div>
-              <div class="card-body py-2">
-                <select class="form-control select2" style="width:100%;" id="company" name="company" required>
-                  <?php while($rowCompany=mysqli_fetch_assoc($companies)){ ?>
-                    <option value="<?=$rowCompany['id']?>" <?php if($rowCompany['id']==$company) echo 'selected';?>><?=$rowCompany['name']?></option>
-                  <?php } ?>
-                </select>
-              </div>
-            </div>
+          <div class="modal-section" <?php if($role != 'SADMIN') echo 'style="display:none;"'; ?>>
+            <div class="section-title"><i class="fas fa-building mr-2"></i><?=$languageArray['company_code'][$language]?></div>
+            <select class="form-control select2" style="width:100%;" id="company" name="company" required>
+              <?php $companies->data_seek(0); while($rowCompany=mysqli_fetch_assoc($companies)){ ?>
+                <option value="<?=$rowCompany['id']?>" <?php if($rowCompany['id']==$company) echo 'selected';?>><?=$rowCompany['name']?></option>
+              <?php } ?>
+            </select>
           </div>
 
           <!-- Product Info -->
-          <div class="card card-outline card-primary mb-3">
-            <div class="card-header py-2"><h6 class="mb-0"><i class="fas fa-info-circle"></i><?=$languageArray['product_information_code'][$language]?></h6></div>
-            <div class="card-body py-3">
-              <div class="row">
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['product_code_code'][$language]?> <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="code" id="code" placeholder="<?=$languageArray['enter_product_code_code'][$language]?>" required>
-                  </div>
+          <div class="modal-section">
+            <div class="section-title"><i class="fas fa-info-circle mr-2"></i><?=$languageArray['product_information_code'][$language]?></div>
+            <div class="row">
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['product_code_code'][$language]?> <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" name="code" id="code" placeholder="<?=$languageArray['enter_product_code_code'][$language]?>" required>
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['product_name_code'][$language]?> <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="product" id="product" placeholder="<?=$languageArray['enter_product_name_code'][$language]?>" required>
-                  </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['product_name_code'][$language]?> <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" name="product" id="product" placeholder="<?=$languageArray['enter_product_name_code'][$language]?>" required>
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['states_code'][$language]?></label>
-                    <select class="form-control select2" id="state" name="state[]" multiple>
-                        <?php while($rowstates=mysqli_fetch_assoc($states)){ ?>
-                            <option value="<?=$rowstates['id']?>"><?=$rowstates['states']?></option>
-                        <?php } ?>
-                    </select>
-                  </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['states_code'][$language]?></label>
+                  <select class="form-control select2" id="state" name="state[]" multiple style="width:100%;">
+                    <?php while($rowstates=mysqli_fetch_assoc($states)){ ?>
+                      <option value="<?=$rowstates['id']?>"><?=$rowstates['states']?></option>
+                    <?php } ?>
+                  </select>
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['weight_code'][$language]?></label>
-                    <input type="number" class="form-control" name="weight" id="weight" placeholder="0.000">
-                  </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['weight_code'][$language]?></label>
+                  <input type="number" class="form-control" name="weight" id="weight" placeholder="0.000">
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['unit_code'][$language]?></label>
-                    <select class="form-control select2" id="uom" name="uom">
-                      <option selected>-</option>
-                      <?php while($rowunits=mysqli_fetch_assoc($units)){ ?>
-                        <option value="<?=$rowunits['id']?>"><?=$rowunits['units']?></option>
-                      <?php } ?>
-                    </select>
-                  </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['unit_code'][$language]?></label>
+                  <select class="form-control select2" id="uom" name="uom" style="width:100%;">
+                    <option selected>-</option>
+                    <?php while($rowunits=mysqli_fetch_assoc($units)){ ?>
+                      <option value="<?=$rowunits['id']?>"><?=$rowunits['units']?></option>
+                    <?php } ?>
+                  </select>
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['category_code'][$language]?></label>
-                    <select class="form-control select2" id="productCategory" name="productCategory">
-                      <option value="" selected>-</option>
-                      <?php while($rowCat=mysqli_fetch_assoc($category)){ ?>
-                        <option value="<?=$rowCat['id']?>"><?=$rowCat['category_name']?></option>
-                      <?php } ?>
-                    </select>
-                  </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['category_code'][$language]?></label>
+                  <select class="form-control select2" id="productCategory" name="productCategory" style="width:100%;">
+                    <option value="" selected>-</option>
+                    <?php while($rowCat=mysqli_fetch_assoc($category)){ ?>
+                      <option value="<?=$rowCat['id']?>"><?=$rowCat['category_name']?></option>
+                    <?php } ?>
+                  </select>
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['packaging_code'][$language]?> / <?=$languageArray['uom_code'][$language]?></label>
-                    <select class="form-control select2" id="productPackaging" name="productPackaging">
-                      <option value="" selected>-</option>
-                      <?php while($rowPack=mysqli_fetch_assoc($packaging)){ ?>
-                        <option value="<?=$rowPack['id']?>"><?=$rowPack['packaging_name']?></option>
-                      <?php } ?>
-                    </select>
-                  </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['packaging_code'][$language]?> / <?=$languageArray['uom_code'][$language]?></label>
+                  <select class="form-control select2" id="productPackaging" name="productPackaging" style="width:100%;">
+                    <option value="" selected>-</option>
+                    <?php while($rowPack=mysqli_fetch_assoc($packaging)){ ?>
+                      <option value="<?=$rowPack['id']?>"><?=$rowPack['packaging_name']?></option>
+                    <?php } ?>
+                  </select>
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['pricing_type_code'][$language]?></label>
-                    <select class="form-control" id="pricingType" name="pricingType">
-                      <option selected><?=$languageArray['fixed_code'][$language]?></option>
-                      <option><?=$languageArray['float_code'][$language]?></option>
-                    </select>
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['selling_price_code'][$language]?></label>
-                    <input type="number" class="form-control" name="price" id="price" placeholder="0.00" value="0.00">
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['purchasing_pricing_type_code'][$language]?></label>
-                    <select class="form-control" id="purchasingPricingType" name="purchasingPricingType">
-                      <option selected><?=$languageArray['fixed_code'][$language]?></option>
-                      <option><?=$languageArray['float_code'][$language]?></option>
-                    </select>
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group mb-2">
-                    <label class="font-weight-bold"><?=$languageArray['purchasing_price_code'][$language]?></label>
-                    <input type="number" class="form-control" name="purchasingPrice" id="purchasingPrice" placeholder="0.00" value="0.00">
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['colour_code'][$language] ?? 'Colour'?></label>
+                  <div class="input-group" id="productColourPicker">
+                    <input type="text" class="form-control" id="productColour" name="productColour" placeholder="#FFFFFF">
+                    <div class="input-group-append">
+                      <span class="input-group-text"><i class="fas fa-palette"></i></span>
+                    </div>
                   </div>
                 </div>
               </div>
-              <div class="form-group mb-0">
-                <label class="font-weight-bold"><?=$languageArray['remark_code'][$language]?></label>
-                <textarea class="form-control" id="remark" name="remark" placeholder="<?=$languageArray['enter_remark_code'][$language]?>" rows="2"></textarea>
+            </div>
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['remark_code'][$language]?></label>
+              <textarea class="form-control" id="remark" name="remark" placeholder="<?=$languageArray['enter_remark_code'][$language]?>" rows="2"></textarea>
+            </div>
+          </div>
+
+          <!-- Pricing -->
+          <div class="modal-section">
+            <div class="section-title"><i class="fas fa-tags mr-2"></i><?=$languageArray['pricing_code'][$language] ?? 'Pricing'?></div>
+            <div class="row">
+              <div class="col-md-6">
+                <div class="pricing-card pricing-card-sell">
+                  <div class="pricing-card-header">
+                    <i class="fas fa-arrow-up"></i>
+                    <span><?=$languageArray['selling_price_code'][$language]?></span>
+                  </div>
+                  <div class="pricing-card-body">
+                    <div class="row">
+                      <div class="col-4">
+                        <label class="form-label-modern"><?=$languageArray['type_code'][$language] ?? 'Type'?></label>
+                        <select class="form-control form-control-sm" id="pricingType" name="pricingType">
+                          <option selected><?=$languageArray['fixed_code'][$language]?></option>
+                          <option><?=$languageArray['float_code'][$language]?></option>
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label-modern"><?=$languageArray['currency_code'][$language] ?? 'Currency'?></label>
+                        <select class="form-control form-control-sm select2" id="pricingCurrency" name="pricingCurrency">
+                          <?php $currency->data_seek(0); while($rowcurrency=mysqli_fetch_assoc($currency)){ ?>
+                            <option value="<?=$rowcurrency['id']?>"><?=$rowcurrency['currency']?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label-modern"><?=$languageArray['price_code'][$language] ?? 'Price'?></label>
+                        <input type="number" class="form-control form-control-sm" name="price" id="price" placeholder="0.00" value="0.00">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="pricing-card pricing-card-buy">
+                  <div class="pricing-card-header">
+                    <i class="fas fa-arrow-down"></i>
+                    <span><?=$languageArray['purchasing_price_code'][$language]?></span>
+                  </div>
+                  <div class="pricing-card-body">
+                    <div class="row">
+                      <div class="col-4">
+                        <label class="form-label-modern"><?=$languageArray['type_code'][$language] ?? 'Type'?></label>
+                        <select class="form-control form-control-sm" id="purchasingPricingType" name="purchasingPricingType">
+                          <option selected><?=$languageArray['fixed_code'][$language]?></option>
+                          <option><?=$languageArray['float_code'][$language]?></option>
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label-modern"><?=$languageArray['currency_code'][$language] ?? 'Currency'?></label>
+                        <select class="form-control form-control-sm select2" id="purchasingPricingCurrency" name="purchasingPricingCurrency">
+                          <?php $currency2->data_seek(0); while($rowcurrency=mysqli_fetch_assoc($currency2)){ ?>
+                            <option value="<?=$rowcurrency['id']?>"><?=$rowcurrency['currency']?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label-modern"><?=$languageArray['price_code'][$language] ?? 'Price'?></label>
+                        <input type="number" class="form-control form-control-sm" name="purchasingPrice" id="purchasingPrice" placeholder="0.00" value="0.00">
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- Product Image -->
-          <div class="card card-outline card-secondary mb-3">
-            <div class="card-header py-2"><h6 class="mb-0"><i class="fas fa-image"></i><?=$languageArray['product_image_code'][$language]?></h6></div>
-            <div class="card-body py-3">
-              <div class="row align-items-center">
-                <div class="col-md-6">
-                  <div id="productImageDropzone" style="border: 2px dashed #2f333e; border-radius: 5px; padding: 25px; text-align: center; cursor: pointer; background: #fff;">
-                    <i class="fas fa-cloud-upload-alt fa-2x" style="color: #2f333e; margin-bottom: 15px;"></i>
-                    <p style="font-size: 16px; line-height: 24px; color: #2f333e; margin-bottom: 0px !important;"><?=$languageArray['click_or_drag_to_upload_code'][$language]?></p>
-                    <p style="font-size: 16px; line-height: 24px; color: #2f333e; margin-bottom: 0px !important;"><?=$languageArray['file_format_max_size_code'][$language]?></p>
-                    <input type="file" id="productImage" name="productImage" accept="image/png,image/jpeg,image/jpg" style="display:none;">
+          <div class="modal-section">
+            <div class="section-title"><i class="fas fa-image mr-2"></i><?=$languageArray['product_image_code'][$language]?></div>
+            <div class="row align-items-center">
+              <div class="col-md-6">
+                <div class="upload-zone" id="productImageDropzone">
+                  <i class="fas fa-cloud-upload-alt"></i>
+                  <p><?=$languageArray['click_or_drag_to_upload_code'][$language]?></p>
+                  <span><?=$languageArray['file_format_max_size_code'][$language]?></span>
+                  <input type="file" id="productImage" name="productImage" accept="image/png,image/jpeg,image/jpg" style="display:none;">
+                </div>
+              </div>
+              <div class="col-md-6 text-center">
+                <div id="productImagePreview" style="display:none;">
+                  <img id="productImageThumb" src="" style="max-height:140px; max-width:100%; border-radius:8px; border:1px solid var(--border-color); object-fit:contain;">
+                  <div class="mt-2">
+                    <button type="button" id="removeProductImage" class="btn-drawer btn-drawer-secondary btn-sm"><i class="fas fa-trash mr-1"></i><?=$languageArray['remove_code'][$language]?></button>
                   </div>
                 </div>
-                <div class="col-md-6 text-center">
-                  <div id="productImagePreview" style="display:none;">
-                    <img id="productImageThumb" src="" style="max-height: 175px; max-width: 100%; border-radius: 5px; object-fit: contain; margin-bottom: 15px;">
-                    <div class="custom-remove-btn">
-                      <button type="button" id="removeProductImage" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash mr-1"></i><?=$languageArray['remove_code'][$language]?></button>
-                    </div>
-                  </div>
-                  <div id="productImagePlaceholder" style="color: #2f333e;">
-                    <i class="fas fa-image fa-3x" style="margin-bottom: 5px;"></i>
-                    <p style="font-size: 16px; line-height: 24px; color: #2f333e; margin-bottom: 0px !important;"><?=$languageArray['no_image_selected_code'][$language]?></p>
-                  </div>
+                <div id="productImagePlaceholder" style="color:var(--text-muted);">
+                  <i class="fas fa-image fa-3x"></i>
+                  <p class="mt-2 mb-0"><?=$languageArray['no_image_selected_code'][$language]?></p>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- Ranges Set -->
-          <div class="card card-outline card-warning mb-3">
-            <div class="card-header py-2 d-flex align-items-center justify-content-between">
-              <h6 class="mb-0"><i class="fas fa-sliders-h" style="margin-right: 5px;"></i><?=$languageArray['ranges_set_code'][$language]?></h6>
-              <div class="ml-auto d-flex align-items-center">
-                <input type="hidden" name="rangeSet" id="rangeSet" value="0">
-                <div id="rangeSetToggle" style="cursor: pointer; display: inline-flex; align-items: center; background: #64748B; border-radius: 30px; width: 110px; height: 34px; position: relative; transition: background 0.3s;">
-                  <div id="rangeSetKnob" style="position: absolute; width: 30px; height: 30px; background: #fff; border-radius: 50%; top: 2px; left: 2px; transition: left 0.3s; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);">
-                    <i id="rangeSetIcon" class="fas fa-times" style="color: #EF4444;"></i>
+          <div class="modal-section collapsible-section">
+            <div class="section-header-toggle" id="rangeSetHeader">
+              <div class="section-title mb-0"><i class="fas fa-sliders-h mr-2"></i><?=$languageArray['ranges_set_code'][$language]?></div>
+              <input type="hidden" name="rangeSet" id="rangeSet" value="0">
+              <label class="toggle-switch">
+                <input type="checkbox" id="rangeSetCheckbox">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div id="rangeWeightFields" class="collapsible-content" style="display:none;">
+              <div class="row mt-3">
+                <div class="col-md-4">
+                  <div class="form-group-modern">
+                    <label class="form-label-modern" style="color:#28a745;"><?=$languageArray['ok_weight_code'][$language]?></label>
+                    <div class="input-group">
+                      <input type="number" step="any" class="form-control" id="okWeight" name="okWeight" placeholder="0.000" style="border-color:#28a745;">
+                      <select class="form-control" id="okWeightUnit" name="okWeightUnit" style="max-width:80px;">
+                        <?php $units2->data_seek(0); while($r=mysqli_fetch_assoc($units2)){ ?><option value="<?=$r['id']?>"><?=$r['units']?></option><?php } ?>
+                      </select>
+                    </div>
                   </div>
-                  <span id="rangeSetLabel" style="position: absolute; top: 7px; right: 20px; font-size: 12px; line-height: 20px; letter-spacing: 0.75px; font-weight: 700; color: #fff; left: auto;"><?=$languageArray['disable_code'][$language]?></span>
+                </div>
+                <div class="col-md-4">
+                  <div class="form-group-modern">
+                    <label class="form-label-modern" style="color:#ffc107;"><?=$languageArray['lo_weight_code'][$language]?></label>
+                    <div class="input-group">
+                      <input type="number" step="any" class="form-control" id="loWeight" name="loWeight" placeholder="0.000" style="border-color:#ffc107;">
+                      <select class="form-control" id="loWeightUnit" name="loWeightUnit" style="max-width:80px;">
+                        <?php $units3->data_seek(0); while($r=mysqli_fetch_assoc($units3)){ ?><option value="<?=$r['id']?>"><?=$r['units']?></option><?php } ?>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="form-group-modern">
+                    <label class="form-label-modern" style="color:#dc3545;"><?=$languageArray['hi_weight_code'][$language]?></label>
+                    <div class="input-group">
+                      <input type="number" step="any" class="form-control" id="hiWeight" name="hiWeight" placeholder="0.000" style="border-color:#dc3545;">
+                      <select class="form-control" id="hiWeightUnit" name="hiWeightUnit" style="max-width:80px;">
+                        <?php $units4->data_seek(0); while($r=mysqli_fetch_assoc($units4)){ ?><option value="<?=$r['id']?>"><?=$r['units']?></option><?php } ?>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-            <div id="rangeWeightFields" class="card-body py-3" style="display:none;">
-              <div class="row align-items-center" style="margin-bottom: 20px;">
-                <div class="col-md-2"><label class="mb-0 font-weight-bold"><?=$languageArray['ok_weight_code'][$language]?></label></div>
-                <div class="col-md-7">
-                  <input type="number" step="any" class="form-control" id="okWeight" name="okWeight" placeholder="0.000" style="background: rgba(63, 184, 78, 0.25);">
-                </div>
-                <div class="col-md-3">
-                  <select class="form-control" id="okWeightUnit" name="okWeightUnit">
-                    <?php while($r=mysqli_fetch_assoc($units2)){ ?><option value="<?=$r['id']?>"><?=$r['units']?></option><?php } ?>
-                  </select>
-                </div>
-              </div>
-              <div class="row align-items-center" style="margin-bottom: 20px;">
-                <div class="col-md-2"><label class="mb-0 font-weight-bold"><?=$languageArray['lo_weight_code'][$language]?></label></div>
-                <div class="col-md-7">
-                  <input type="number" step="any" class="form-control font-weight-bold" id="loWeight" name="loWeight" placeholder="0.000" style="background:rgba(255,193,7,0.25); color:#856404; border:1px solid #ffc107;">
-                </div>
-                <div class="col-md-3">
-                  <select class="form-control" id="loWeightUnit" name="loWeightUnit">
-                    <?php while($r=mysqli_fetch_assoc($units3)){ ?><option value="<?=$r['id']?>"><?=$r['units']?></option><?php } ?>
-                  </select>
+          </div>
+
+          <!-- DO Weight Tolerance -->
+          <!-- Always posted so saving never resets it; only shown when the company uses Delivery Order -->
+          <div class="modal-section <?=(($_SESSION['featureFlags']['include_delivery_order'] ?? 'N') == 'Y') ? '' : 'd-none'?>">
+            <div class="section-title mb-3"><i class="fas fa-balance-scale mr-2"></i><?=$languageArray['do_weight_tolerance_section_code'][$language] ?? 'DO Weight Tolerance'?></div>
+            <div class="row">
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern" style="color:#007bff;"><?=$languageArray['do_tolerance_gain_code'][$language] ?? 'Allowed Weight Gain (Received > DO)'?></label>
+                  <input type="number" class="form-control" id="productDoTolerance" name="doWeightTolerance" step="0.01" min="0" placeholder="0">
                 </div>
               </div>
-              <div class="row align-items-center" style="margin-bottom: 20px;">
-                <div class="col-md-2"><label class="mb-0 font-weight-bold"><?=$languageArray['hi_weight_code'][$language]?></label></div>
-                <div class="col-md-7">
-                  <input type="number" step="any" class="form-control font-weight-bold" id="hiWeight" name="hiWeight" placeholder="0.000" style="background:rgba(220,53,69,0.2); color:#721c24; border:1px solid #dc3545;">
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern" style="color:#dc3545;"><?=$languageArray['do_tolerance_loss_code'][$language] ?? 'Allowed Weight Loss (Received < DO)'?></label>
+                  <input type="number" class="form-control" id="productDoToleranceMinus" name="doWeightToleranceMinus" step="0.01" min="0" placeholder="0">
                 </div>
-                <div class="col-md-3">
-                  <select class="form-control" id="hiWeightUnit" name="hiWeightUnit">
-                    <?php while($r=mysqli_fetch_assoc($units4)){ ?><option value="<?=$r['id']?>"><?=$r['units']?></option><?php } ?>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['type_code'][$language] ?? 'Type'?></label>
+                  <select class="form-control" id="productDoToleranceType" name="doWeightToleranceType">
+                    <option value="KG">kg</option>
+                    <option value="PERCENT">%</option>
                   </select>
                 </div>
               </div>
@@ -374,33 +456,30 @@ else{
           </div>
 
           <!-- Grades -->
-          <div class="card card-outline card-info mb-0">
-            <div class="card-header py-2 d-flex align-items-center justify-content-between">
-              <h6 class="mb-0"><i class="fas fa-layer-group mr-1"></i><?=$languageArray['grades_code'][$language]?></h6>
-              <button type="button" class="btn btn-info btn-sm custom-download-btn add-grade" style="margin-left: auto;"><i class="fas fa-plus"></i><?=$languageArray['add_grade_code'][$language]?></button>
+          <div class="modal-section">
+            <div class="section-title mb-3"><i class="fas fa-layer-group mr-2"></i><?=$languageArray['grades_code'][$language]?></div>
+            <div class="tab-content mt-2">
+              <div class="tab-pane fade show active" id="gradeLocalTab">
+                <div class="mb-2 text-right">
+                  <button type="button" class="btn-modern btn-modern-primary btn-sm add-grade" data-type="Local"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_grade_code'][$language]?></button>
+                </div>
+                <div id="gradeLocalRowsContainer">
+                  <div id="gradeLocalEmptyState" class="empty-state">
+                    <i class="fas fa-layer-group"></i>
+                    <p><?=$languageArray['no_grades_added_code'][$language] ?? 'No grades added yet'?></p>
+                    <span><?=$languageArray['click_add_grade_code'][$language] ?? 'Click "Add Grade" to add pricing by grade'?></span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="card-body p-2">
-              <table class="table table-sm table-bordered mb-0">
-                <thead class="thead-light">
-                  <tr>
-                    <th width="8%"><?=$languageArray['number_short_code'][$language]?></th>
-                    <th><?=$languageArray['unit_code'][$language]?></th>
-                    <th><?=$languageArray['pricing_type_code'][$language]?></th>
-                    <th><?=$languageArray['selling_price_code'][$language]?></th>
-                    <th><?=$languageArray['purchasing_pricing_type_code'][$language]?></th>
-                    <th><?=$languageArray['purchasing_price_code'][$language]?></th>
-                    <th width="8%"><?=$languageArray['actions_code'][$language]?></th>
-                  </tr>
-                </thead>
-                <tbody id="gradeTable"></tbody>
-              </table>
-            </div>
+            <!-- Hidden table for form data submission -->
+            <table style="display:none;"><tbody id="gradeTable"></tbody></table>
           </div>
 
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary custom-delete-btn" data-dismiss="modal"><i class="fas fa-times"></i><?=$languageArray['close_code'][$language]?></button>
-          <button type="submit" class="btn btn-primary custom-add-btn" name="submit" id="submitMember"><i class="fas fa-save"></i><?=$languageArray['submit_code'][$language]?></button>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+          <button type="submit" class="btn-modern btn-modern-primary" id="submitMember"><i class="fas fa-check mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
         </div>
       </form>
     </div>
@@ -408,7 +487,7 @@ else{
 </div>
 
 <!-- Customers Modal -->
-<div class="modal fade" id="customersModal">
+<div class="modal fade modal-modern" id="customersModal">
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
       <form role="form" id="customersForm" class="custom-model-extend-form">
@@ -424,50 +503,38 @@ else{
           </ul>
           <div class="tab-content">
             <div class="tab-pane fade show active" id="tabCustomers">
-              <div class="custom-tab-content">
-                <button type="button" class="btn btn-warning btn-sm custom-search-btn" id="bulkPriceByState"><i class="fas fa-tags mr-1"></i><?=$languageArray['bulk_price_by_state_code'][$language]?></button>
-                <button type="button" class="btn btn-success btn-sm add-customer custom-add-btn"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_customers_code'][$language]?></button>
+              <div class="mb-2 d-flex justify-content-between align-items-center">
+                <div>
+                  <button type="button" class="btn btn-warning btn-sm" id="bulkPriceByState"><i class="fas fa-tags mr-1"></i><?=$languageArray['bulk_price_by_state_code'][$language]?></button>
+                  <button type="button" class="btn btn-success btn-sm add-customer"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_customers_code'][$language]?></button>
+                </div>
               </div>
-              <table class="table table-sm">
-                <thead class="thead-light">
-                  <tr>
-                    <th width="6%"><?=$languageArray['number_short_code'][$language]?></th>
-                    <th><?=$languageArray['customer_code'][$language]?></th>
-                    <th width="12%"><?=$languageArray['states_code'][$language]?></th>
-                    <th width="15%"><?=$languageArray['grade_code'][$language]?></th>
-                    <th><?=$languageArray['pricing_type_code'][$language]?></th>
-                    <th><?=$languageArray['selling_price_code'][$language]?></th>
-                    <th width="6%"><?=$languageArray['actions_code'][$language]?></th>
-                  </tr>
-                </thead>
-                <tbody id="customerTable"></tbody>
-              </table>
+              <div id="customerCards" class="customer-supplier-cards"></div>
+              <div id="customerEmptyState" class="empty-state">
+                <i class="fas fa-user-plus"></i>
+                <p><?=$languageArray['no_customers_code'][$language] ?? 'No customers added'?></p>
+                <span><?=$languageArray['click_add_customer_code'][$language] ?? 'Click the button above to add a customer'?></span>
+              </div>
             </div>
             <div class="tab-pane fade" id="tabSuppliers">
-              <div class="custom-tab-content">
-                <button type="button" class="btn btn-warning btn-sm custom-search-btn" id="bulkPriceByStateSupplier"><i class="fas fa-tags mr-1"></i><?=$languageArray['bulk_price_by_state_code'][$language]?></button>
-                <button type="button" class="btn btn-success btn-sm add-supplier custom-add-btn"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_supplier_code'][$language]?></button>
+              <div class="mb-2 d-flex justify-content-between align-items-center">
+                <div>
+                  <button type="button" class="btn btn-warning btn-sm" id="bulkPriceByStateSupplier"><i class="fas fa-tags mr-1"></i><?=$languageArray['bulk_price_by_state_code'][$language]?></button>
+                  <button type="button" class="btn btn-success btn-sm add-supplier"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_supplier_code'][$language]?></button>
+                </div>
               </div>
-              <table class="table table-sm">
-                <thead class="thead-light">
-                  <tr>
-                    <th width="6%"><?=$languageArray['number_short_code'][$language]?></th>
-                    <th><?=$languageArray['supplier_code'][$language]?></th>
-                    <th width="12%"><?=$languageArray['states_code'][$language]?></th>
-                    <th width="15%"><?=$languageArray['grade_code'][$language]?></th>
-                    <th><?=$languageArray['purchasing_pricing_type_code'][$language]?></th>
-                    <th><?=$languageArray['purchasing_price_code'][$language]?></th>
-                    <th width="6%"><?=$languageArray['actions_code'][$language]?></th>
-                  </tr>
-                </thead>
-                <tbody id="supplierTable"></tbody>
-              </table>
+              <div id="supplierCards" class="customer-supplier-cards"></div>
+              <div id="supplierEmptyState" class="empty-state">
+                <i class="fas fa-truck"></i>
+                <p><?=$languageArray['no_suppliers_code'][$language] ?? 'No suppliers added'?></p>
+                <span><?=$languageArray['click_add_supplier_code'][$language] ?? 'Click the button above to add a supplier'?></span>
+              </div>
             </div>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary custom-delete-btn" data-dismiss="modal"><i class="fas fa-times mr-1"></i><?=$languageArray['close_code'][$language]?></button>
-          <button type="submit" class="btn btn-primary custom-add-btn" id="submitCustomers"><i class="fas fa-save mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn-modern btn-modern-secondary" data-dismiss="modal"><i class="fas fa-times mr-1"></i><?=$languageArray['close_code'][$language]?></button>
+          <button type="submit" class="btn-modern btn-modern-primary" id="submitCustomers"><i class="fas fa-check mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
         </div>
       </form>
     </div>
@@ -475,7 +542,7 @@ else{
 </div>
 
 <!-- Bulk Price by State Modal -->
-<div class="modal fade" id="bulkPriceByStateModal">
+<div class="modal fade modal-modern" id="bulkPriceByStateModal">
   <div class="modal-dialog">
     <div class="modal-content custom-modal-content">
       <div class="modal-header">
@@ -529,168 +596,237 @@ else{
           <input type="number" class="form-control" id="bulkPurchasingPrice" placeholder="0.00" value="0">
         </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-default custom-delete-btn" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-        <button type="button" class="btn btn-warning custom-add-btn" id="bulkPriceByStateSave"><?=$languageArray['save_code'][$language]?></button>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn-modern btn-modern-secondary" data-dismiss="modal"><i class="fas fa-times mr-1"></i><?=$languageArray['close_code'][$language]?></button>
+        <button type="button" class="btn-modern btn-modern-primary" id="bulkPriceByStateSave"><i class="fas fa-check mr-1"></i><?=$languageArray['save_code'][$language]?></button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- jQuery -->
-<script src="plugins/jquery/jquery.min.js"></script>
-<script src="plugins/jquery-validation/jquery.validate.min.js"></script>
-<!-- Bootstrap -->
-<script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-<!-- AdminLTE -->
-<script src="dist/js/adminlte.js"></script>
-<!-- OPTIONAL SCRIPTS -->
-<script src="plugins/select2/js/select2.full.min.js"></script>
-<script src="plugins/bootstrap4-duallistbox/jquery.bootstrap-duallistbox.min.js"></script>
-<script src="plugins/moment/moment.min.js"></script>
-<script src="plugins/inputmask/jquery.inputmask.min.js"></script>
-<script src="plugins/datatables/jquery.dataTables.min.js"></script>
-<script src="plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
-<script src="plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
-<script src="plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script src="plugins/toastr/toastr.min.js"></script>
-<script src="plugins/daterangepicker/daterangepicker.js"></script>
-<script src="plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
-<script src="plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
-<script src="plugins/chart.js/Chart.min.js"></script>
-<script src="plugins/daterangepicker/daterangepicker.js"></script>
+<!-- Bulk DO Tolerance Modal -->
+<div class="modal fade modal-modern" id="bulkDoToleranceModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-gradient-purple">
+        <h5 class="modal-title text-white"><i class="fas fa-balance-scale mr-2"></i><?=$languageArray['bulk_update_do_tolerance_code'][$language] ?? 'Bulk Update DO Tolerance'?></h5>
+        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small mb-4">
+          <i class="fas fa-info-circle text-purple mr-1"></i><?=$languageArray['bulk_do_tolerance_note_code'][$language] ?? 'Applies to all active products of this company and replaces their current tolerance.'?>
+        </div>
+        <div class="form-group-modern mb-4">
+          <label class="form-label-modern"><?=$languageArray['type_code'][$language] ?? 'Type'?></label>
+          <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
+            <label class="btn btn-outline-primary w-50 active">
+              <input type="radio" name="bulkDoToleranceType" value="KG" checked> kg
+            </label>
+            <label class="btn btn-outline-primary w-50">
+              <input type="radio" name="bulkDoToleranceType" value="PERCENT"> %
+            </label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern" style="color:#007bff;"><i class="fas fa-arrow-up mr-1"></i><?=$languageArray['do_tolerance_gain_code'][$language] ?? 'Allowed Weight Gain (Received > DO)'?></label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="bulkDoToleranceGain" step="0.01" min="0" value="0">
+                <div class="input-group-append"><span class="input-group-text bulkDoToleranceUnit">kg</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern" style="color:#dc3545;"><i class="fas fa-arrow-down mr-1"></i><?=$languageArray['do_tolerance_loss_code'][$language] ?? 'Allowed Weight Loss (Received < DO)'?></label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="bulkDoToleranceLoss" step="0.01" min="0" value="0">
+                <div class="input-group-append"><span class="input-group-text bulkDoToleranceUnit">kg</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+        <button type="button" class="btn-modern btn-modern-primary" id="bulkDoToleranceSave"><i class="fas fa-check mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script type="text/html" id="customerDetail">
-  <tr class="details">
-    <td>
-      <input type="text" class="form-control" id="no" name="no" readonly>
-      <input type="text" class="form-control" id="customerProductId" name="customerProductId" hidden>
-      <input type="hidden" id="customerRowType" name="customerRowType" value="customer">
-    </td>
-    <td>
-      <select class="form-control select2" style="width: 100%; background-color:white;" id="customers" name="customers" data-placeholder="Please Select">
-        <?php while($rowCustomer=mysqli_fetch_assoc($customers)){ ?>
-          <option value="<?=$rowCustomer['id'] ?>" data-state="<?=$rowCustomer['state_name']?>"><?=$rowCustomer['customer_name']?></option>
+  <div class="cs-card details">
+    <input type="hidden" id="customerProductId" name="customerProductId">
+    <input type="hidden" id="customerRowType" name="customerRowType" value="customer">
+    <input type="hidden" id="no" name="no">
+    <div class="cs-card-header">
+      <span class="cs-card-number"></span>
+      <select class="form-control form-control-sm select2" id="customers" name="customers" data-placeholder="<?=$languageArray['select_customer_code'][$language] ?? 'Select Customer'?>">
+        <option value=""></option>
+        <?php $customers->data_seek(0); while($rowCustomer=mysqli_fetch_assoc($customers)){ ?>
+          <option value="<?=$rowCustomer['id']?>" data-state="<?=$rowCustomer['state_name']?>"><?=$rowCustomer['customer_name']?></option>
         <?php } ?>
       </select>
-    </td>
-    <td>
-      <input type="text" class="form-control customer-state-display" readonly style="background-color:#e9ecef;">
-    </td>
-    <td>
-      <select class="form-control select2" style="width: 100%; background-color:white;" id="customerGrade" name="customerGrade" data-placeholder="-">
-        <option value="">-</option>
-        <?php while($gradeListRow=mysqli_fetch_assoc($grades2)){ ?>
-          <option value="<?=$gradeListRow['id']?>"><?=$gradeListRow['units']?></option>
-        <?php } ?>
-      </select>
-    </td>
-    <td>
-      <select class="form-control" style="width: 100%; background-color:white;" id="customerPricingType" name="customerPricingType">
-        <option selected><?=$languageArray['standard_code'][$language]?></option>
-        <option><?=$languageArray['fixed_code'][$language]?></option>
-        <option><?=$languageArray['float_code'][$language]?></option>
-      </select>
-    </td>
-    <td>
-      <input type="number" step="0.01" min="0" class="form-control" id="customerPrice" name="customerPrice" style="background-color:white;" value="0">
-    </td>
-    <td>
-      <button class="btn btn-success custom-trash-icon-btn" id="remove">
-          <i class="fa fa-times"></i>
-      </button>
-    </td>
-  </tr>
+      <button type="button" class="cs-card-remove" id="remove"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="cs-card-body">
+      <div class="cs-card-field">
+        <label><?=$languageArray['states_code'][$language]?></label>
+        <input type="text" class="form-control form-control-sm customer-state-display" readonly>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['grade_code'][$language]?></label>
+        <select class="form-control form-control-sm select2" id="customerGrade" name="customerGrade" data-placeholder="-">
+          <option value="">-</option>
+          <?php $grades2->data_seek(0); while($gradeListRow=mysqli_fetch_assoc($grades2)){ ?>
+            <option value="<?=$gradeListRow['id']?>"><?=$gradeListRow['units']?></option>
+          <?php } ?>
+        </select>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['pricing_type_code'][$language]?></label>
+        <select class="form-control form-control-sm" id="customerPricingType" name="customerPricingType">
+          <option selected><?=$languageArray['standard_code'][$language]?></option>
+          <option><?=$languageArray['fixed_code'][$language]?></option>
+          <option><?=$languageArray['float_code'][$language]?></option>
+        </select>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['currency_code'][$language] ?? 'Currency'?></label>
+        <select class="form-control form-control-sm select2" id="customerCurrency" name="customerCurrency" data-placeholder="-">
+          <option value="">-</option>
+          <?php $currency5->data_seek(0); while($rowCur5=mysqli_fetch_assoc($currency5)){ ?>
+            <option value="<?=$rowCur5['id']?>"><?=$rowCur5['currency']?></option>
+          <?php } ?>
+        </select>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['selling_price_code'][$language]?></label>
+        <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="customerPrice" name="customerPrice" value="0">
+      </div>
+    </div>
+  </div>
 </script>
 
 <script type="text/html" id="supplierDetail">
-  <tr class="details">
-    <td>
-      <input type="text" class="form-control" id="supplierNo" name="supplierNo" readonly>
-      <input type="text" class="form-control" id="supplierProductId" name="supplierProductId" hidden>
-      <input type="hidden" id="supplierRowType" name="supplierRowType" value="supplier">
-    </td>
-    <td>
-      <select class="form-control select2" style="width: 100%; background-color:white;" id="suppliers" name="suppliers" data-placeholder="Please Select">
-        <?php while($rowSupplier=mysqli_fetch_assoc($suppliers)){ ?>
-          <option value="<?=$rowSupplier['id'] ?>" data-state="<?=$rowSupplier['state_name']?>"><?=$rowSupplier['supplier_name']?></option>
+  <div class="cs-card details">
+    <input type="hidden" id="supplierProductId" name="supplierProductId">
+    <input type="hidden" id="supplierRowType" name="supplierRowType" value="supplier">
+    <input type="hidden" id="supplierNo" name="supplierNo">
+    <div class="cs-card-header">
+      <span class="cs-card-number"></span>
+      <select class="form-control form-control-sm select2" id="suppliers" name="suppliers" data-placeholder="<?=$languageArray['select_supplier_code'][$language] ?? 'Select Supplier'?>">
+        <option value=""></option>
+        <?php $suppliers->data_seek(0); while($rowSupplier=mysqli_fetch_assoc($suppliers)){ ?>
+          <option value="<?=$rowSupplier['id']?>" data-state="<?=$rowSupplier['state_name']?>"><?=$rowSupplier['supplier_name']?></option>
         <?php } ?>
       </select>
-    </td>
-    <td>
-      <input type="text" class="form-control supplier-state-display" readonly style="background-color:#e9ecef;">
-    </td>
-    <td>
-      <select class="form-control select2" style="width: 100%; background-color:white;" id="supplierGrade" name="supplierGrade" data-placeholder="-">
-        <option value="">-</option>
-        <?php while($gradeSupRow=mysqli_fetch_assoc($gradesSupplier)){ ?>
-          <option value="<?=$gradeSupRow['id']?>"><?=$gradeSupRow['units']?></option>
-        <?php } ?>
-      </select>
-    </td>
-    <td>
-      <select class="form-control" style="width: 100%; background-color:white;" id="supplierPricingType" name="supplierPricingType">
-        <option selected><?=$languageArray['standard_code'][$language]?></option>
-        <option><?=$languageArray['fixed_code'][$language]?></option>
-        <option><?=$languageArray['float_code'][$language]?></option>
-      </select>
-    </td>
-    <td>
-      <input type="number" step="0.01" min="0" class="form-control" id="supplierPrice" name="supplierPrice" style="background-color:white;" value="0">
-    </td>
-    <td>
-      <button class="btn btn-success custom-trash-icon-btn" id="removeSupplier">
-          <i class="fa fa-times"></i>
-      </button>
-    </td>
-  </tr>
+      <button type="button" class="cs-card-remove" id="removeSupplier"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="cs-card-body">
+      <div class="cs-card-field">
+        <label><?=$languageArray['states_code'][$language]?></label>
+        <input type="text" class="form-control form-control-sm supplier-state-display" readonly>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['grade_code'][$language]?></label>
+        <select class="form-control form-control-sm select2" id="supplierGrade" name="supplierGrade" data-placeholder="-">
+          <option value="">-</option>
+          <?php $gradesSupplier->data_seek(0); while($gradeSupRow=mysqli_fetch_assoc($gradesSupplier)){ ?>
+            <option value="<?=$gradeSupRow['id']?>"><?=$gradeSupRow['units']?></option>
+          <?php } ?>
+        </select>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['purchasing_pricing_type_code'][$language]?></label>
+        <select class="form-control form-control-sm" id="supplierPricingType" name="supplierPricingType">
+          <option selected><?=$languageArray['standard_code'][$language]?></option>
+          <option><?=$languageArray['fixed_code'][$language]?></option>
+          <option><?=$languageArray['float_code'][$language]?></option>
+        </select>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['currency_code'][$language] ?? 'Currency'?></label>
+        <select class="form-control form-control-sm select2" id="supplierCurrency" name="supplierCurrency" data-placeholder="-">
+          <option value="">-</option>
+          <?php $currency6->data_seek(0); while($rowCur6=mysqli_fetch_assoc($currency6)){ ?>
+            <option value="<?=$rowCur6['id']?>"><?=$rowCur6['currency']?></option>
+          <?php } ?>
+        </select>
+      </div>
+      <div class="cs-card-field">
+        <label><?=$languageArray['purchasing_price_code'][$language]?></label>
+        <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="supplierPrice" name="supplierPrice" value="0">
+      </div>
+    </div>
+  </div>
 </script>
 
 <script type="text/html" id="gradeDetail">
   <tr class="details">
     <td>
-      <input type="text" class="form-control" id="gradeNo" name="gradeNo" readonly>
-      <input type="text" class="form-control" id="productGradeId" name="productGradeId" hidden>
-    </td>
-    <td>
-      <select class="form-control select2" style="width: 100%; background-color:white;" id="grades" name="grades">
-        <?php while($rowGrade=mysqli_fetch_assoc($grades)){ ?>
-          <option value="<?=$rowGrade['id'] ?>"><?=$rowGrade['units']?></option>
-        <?php } ?>
-      </select>
-    </td>
-    <td>
-      <select class="form-control" style="width: 100%; background-color:white;" id="gradePricingType" name="gradePricingType">
-        <option selected><?=$languageArray['standard_code'][$language]?></option>
-        <option><?=$languageArray['fixed_code'][$language]?></option>
-        <option><?=$languageArray['float_code'][$language]?></option>
-      </select>
-    </td>
-    <td>
-      <input type="number" class="form-control mb-1" id="gradePrice" name="gradePrice" style="background-color:white;" value="0">
-    </td>
-    <td>
-      <select class="form-control" style="width: 100%; background-color:white;" id="gradePurchasingPricingType" name="gradePurchasingPricingType">
-        <option selected><?=$languageArray['standard_code'][$language]?></option>
-        <option><?=$languageArray['fixed_code'][$language]?></option>
-        <option><?=$languageArray['float_code'][$language]?></option>
-      </select>
-    </td>
-    <td>
-      <input type="number" class="form-control" id="gradePurchasingPrice" name="gradePurchasingPrice" style="background-color:white;" value="0">
-    </td>
-    <td>
-      <button class="btn btn-success custom-trash-icon-btn" id="remove">
-          <i class="fa fa-times"></i>
-      </button>
+      <input type="hidden" id="gradeNo" name="gradeNo">
+      <input type="hidden" id="productGradeId" name="productGradeId">
+      <input type="hidden" id="grades" name="grades">
+      <input type="hidden" id="gradeType" name="gradeType">
+      <input type="hidden" id="gradePricingType" name="gradePricingType">
+      <input type="hidden" id="gradePricingCurrency" name="gradePricingCurrency">
+      <input type="hidden" id="gradePrice" name="gradePrice">
+      <input type="hidden" id="gradePurchasingPricingType" name="gradePurchasingPricingType">
+      <input type="hidden" id="gradePurchasingPricingCurrency" name="gradePurchasingPricingCurrency">
+      <input type="hidden" id="gradePurchasingPrice" name="gradePurchasingPrice">
     </td>
   </tr>
 </script>
 
+<script type="text/html" id="gradeRowTemplate">
+  <div class="dynamic-card" data-index="{index}" data-type="{type}">
+    <div class="dynamic-card-body">
+      <div class="dynamic-card-row dynamic-card-header">
+        <select class="form-control form-control-sm select2 grade-select" id="gradesRow{index}" data-index="{index}" style="width:100%;">
+          <?php $grades->data_seek(0); while($rowGrade=mysqli_fetch_assoc($grades)){ ?>
+            <option value="<?=$rowGrade['id']?>"><?=$rowGrade['units']?></option>
+          <?php } ?>
+        </select>
+        <button type="button" class="dynamic-card-remove" data-index="{index}"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="dynamic-card-row">
+        <span class="dynamic-card-label dynamic-card-label-success"><i class="fas fa-arrow-up"></i> <?=$languageArray['sell_code'][$language] ?? 'Sell'?></span>
+        <select class="form-control form-control-sm" id="gradePricingTypeRow{index}">
+          <option selected><?=$languageArray['standard_code'][$language]?></option>
+          <option><?=$languageArray['fixed_code'][$language]?></option>
+          <option><?=$languageArray['float_code'][$language]?></option>
+        </select>
+        <select class="form-control form-control-sm select2 currency-select" id="gradePricingCurrencyRow{index}" style="width:80px; flex-shrink:0;">
+          <?php $currency3->data_seek(0); while($rowCur3=mysqli_fetch_assoc($currency3)){ ?>
+            <option value="<?=$rowCur3['id']?>"><?=$rowCur3['currency']?></option>
+          <?php } ?>
+        </select>
+        <input type="number" class="form-control form-control-sm" id="gradePriceRow{index}" placeholder="0.00" value="0" style="flex:1; min-width:100px;">
+        <span class="dynamic-card-label dynamic-card-label-warning"><i class="fas fa-arrow-down"></i> <?=$languageArray['buy_code'][$language] ?? 'Buy'?></span>
+        <select class="form-control form-control-sm" id="gradePurchasingPricingTypeRow{index}">
+          <option selected><?=$languageArray['standard_code'][$language]?></option>
+          <option><?=$languageArray['fixed_code'][$language]?></option>
+          <option><?=$languageArray['float_code'][$language]?></option>
+        </select>
+        <select class="form-control form-control-sm select2 currency-select" id="gradePurchasingPricingCurrencyRow{index}" style="width:80px; flex-shrink:0;">
+          <?php $currency4->data_seek(0); while($rowCur4=mysqli_fetch_assoc($currency4)){ ?>
+            <option value="<?=$rowCur4['id']?>"><?=$rowCur4['currency']?></option>
+          <?php } ?>
+        </select>
+        <input type="number" class="form-control form-control-sm" id="gradePurchasingPriceRow{index}" placeholder="0.00" value="0" style="flex:1; min-width:100px;">
+      </div>
+    </div>
+  </div>
+</script>
+
 <script>
-var customerRowCount = $("#customerTable").find(".details").length;
+var customerRowCount = $("#customerCards").find(".details").length;
 var gradeRowCount = $("#gradeTable").find(".details").length;
-var supplierRowCount = $("#supplierTable").find(".details").length;
+var supplierRowCount = $("#supplierCards").find(".details").length;
+var defaultCurrencyId = '<?= $defaultCurrencyId ?>';
 
 $(function () {
   $('#selectAllCheckbox').on('change', function() {
@@ -698,12 +834,17 @@ $(function () {
     checkboxes.prop('checked', $(this).prop('checked')).trigger('change');
   });
 
+  $('#productColourPicker').colorpicker({
+    format: 'hex',
+    useAlpha: false
+  });
+
   $('.select2').each(function() {
     $(this).select2({
         allowClear: true,
         placeholder: "Please Select",
         // Conditionally set dropdownParent based on the element’s location
-        dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal-body') : undefined
+        dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal') : undefined
     });
   });
   
@@ -713,16 +854,19 @@ $(function () {
     'processing': true,
     'serverSide': true,
     'serverMethod': 'post',
+    'language': {
+      'emptyTable': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-inbox"></i></div><div class="empty-title"><?=$languageArray['no_records_found_code'][$language] ?? 'No Records Found'?></div><div class="empty-message"><?=$languageArray['no_records_message_code'][$language] ?? 'Try adjusting your search or filter criteria'?></div></div>',
+      'zeroRecords': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-search"></i></div><div class="empty-title"><?=$languageArray['no_matching_records_code'][$language] ?? 'No Matching Records'?></div><div class="empty-message"><?=$languageArray['no_matching_message_code'][$language] ?? 'No results match your current filters. Try different criteria.'?></div></div>'
+    },
     'ajax': {
-      'url':'php/loadProducts.php',
+      'url':'php/modules/products/loadProducts.php',
       'data': {
         id: <?=$company ?>
       }
     },
     'columns': [
       {
-        // Add a checkbox with a unique ID for each row
-        data: 'id', // Assuming 'serialNo' is a unique identifier for each row
+        data: 'id',
         className: 'select-checkbox',
         orderable: false,
         render: function (data, type, row) {
@@ -731,13 +875,16 @@ $(function () {
       },
       { data: 'product_code' },
       { data: 'product_name' },
-      //{ data: 'price' },
       { data: 'weight' },
       { data: 'remark' },
       { 
         data: 'id',
         render: function ( data, type, row ) {
-          return '<div class="row"><div class="col-2"><button type="button" onclick="edit('+data+')" class="btn btn-success btn-sm custom-pencil-icon-btn"><i class="fas fa-pen"></i></button></div><div class="col-2"><button type="button" onclick="openCustomers('+data+')" class="btn btn-info btn-sm custom-users-icon-btn"><i class="fas fa-users"></i></button></div><div class="col-2"><button type="button" onclick="deactivate('+data+')" class="btn btn-danger btn-sm custom-trash-icon-btn"><i class="fas fa-trash"></i></button></div></div>';
+          return '<div style="display:flex;gap:4px;">'
+            + '<button type="button" onclick="edit('+data+')" class="btn btn-success btn-sm"><i class="fas fa-pen"></i></button>'
+            + '<button type="button" onclick="openCustomers('+data+')" class="btn btn-info btn-sm"><i class="fas fa-users"></i></button>'
+            + '<button type="button" onclick="deactivate('+data+')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>'
+            + '</div>';
         }
       }
     ],
@@ -779,8 +926,9 @@ $(function () {
   $.validator.setDefaults({
     submitHandler: function () {
       var gradeError = false;
-      $('#gradeTable .details').each(function() {
-        var $select = $(this).find('select[name^="grades"]');
+      $('#gradeLocalRowsContainer .dynamic-card').each(function() {
+        var index = $(this).data('index');
+        var $select = $('#gradesRow'+index);
         if (!$select.val()) {
           gradeError = true;
           $select.next('.select2-container').find('.select2-selection').css({'border': '1px solid #dc3545'});
@@ -795,7 +943,7 @@ $(function () {
       $('#spinnerLoading').show();
       var formData = new FormData($('#productForm')[0]);
       $.ajax({
-        url: 'php/products.php',
+        url: 'php/modules/products/products.php',
         type: 'POST',
         data: formData,
         processData: false,
@@ -803,7 +951,7 @@ $(function () {
         success: function(data){
           var obj = JSON.parse(data);
           if(obj.status === 'success'){
-            $('#addModal').modal('hide');
+            $('#productModal').modal('hide');
             toastr["success"](obj.message, "Success:");
             $('#productTable').DataTable().ajax.reload();
             $('#spinnerLoading').hide();
@@ -820,22 +968,25 @@ $(function () {
   });
 
   $('#addProducts').on('click', function(){
-    $('#addModal').find('#id').val("");
-    $('#addModal').find('#code').val("");
-    $('#addModal').find('#product').val("");
-    $('#addModal').find('#serial').val("");
-    $('#addModal').find('#batch').val("");
-    $('#addModal').find('#part').val("");
-    $('#addModal').find('#unit').val("");
-    $('#addModal').find('#remark').val("");
-    $('#addModal').find('#pricingType').val("Fixed");
-    $('#addModal').find('#price').val("0.00");
-    $('#addModal').find('#purchasingPrice').val("0.00");
-    $('#addModal').find('#weight').val("");
-    $('#addModal').find('#productCategory').val("").trigger('change');
-    $('#addModal').find('#productPackaging').val("").trigger('change');
-    $('#addModal').find('#state').val("").trigger('change');
-    $('#addModal').find('#uom').val("").trigger('change');
+    $('#productModal').find('#id').val("");
+    $('#productModal').find('#code').val("");
+    $('#productModal').find('#product').val("");
+    $('#productModal').find('#remark').val("");
+    $('#productModal').find('#pricingType').val("Float");
+    $('#productModal').find('#pricingCurrency').val(defaultCurrencyId).trigger('change');
+    $('#productModal').find('#price').val("0.00");
+    $('#productModal').find('#purchasingPricingType').val("Float");
+    $('#productModal').find('#purchasingPricingCurrency').val(defaultCurrencyId).trigger('change');
+    $('#productModal').find('#purchasingPrice').val("0.00");
+    $('#productModal').find('#weight').val("");
+    $('#productModal').find('#productCategory').val("").trigger('change');
+    $('#productModal').find('#productPackaging').val("").trigger('change');
+    $('#productModal').find('#productColour').val("");
+    $('#productModal').find('#productDoTolerance').val("0");
+    $('#productModal').find('#productDoToleranceMinus').val("0");
+    $('#productModal').find('#productDoToleranceType').val("KG");
+    $('#productModal').find('#state').val("").trigger('change');
+    $('#productModal').find('#uom').val("").trigger('change');
     setRangeSet(0);
     $('#okWeight').val(''); $('#okWeightUnit').val('kg');
     $('#loWeight').val(''); $('#loWeightUnit').val('kg');
@@ -845,11 +996,14 @@ $(function () {
     $('#productImageThumb').attr('src', '');
     $('#productImagePlaceholder').show();
 
-    // clear grade table
+    // clear grade table and rows
     gradeRowCount = 0;
     $('#gradeTable').html('');
+    $('#gradeLocalRowsContainer .dynamic-card').remove();
+    $('#gradeLocalEmptyState').show();
 
-    $('#addModal').modal('show');
+    $('#modalTitle').text('<?=$languageArray['add_products_code'][$language]?>');
+    $('#productModal').modal('show');
     
     $('#productForm').validate({
       errorElement: 'span',
@@ -918,7 +1072,7 @@ $(function () {
 
     // Send the JSON array to the server
     $.ajax({
-        url: 'php/uploadProduct.php',
+        url: 'php/modules/products/uploadProduct.php',
         type: 'POST',
         contentType: 'application/json',
         data: JSON.stringify(data),
@@ -961,7 +1115,7 @@ $(function () {
 
     if (selectedIds.length > 0) {
       if (confirm('Are you sure you want to cancel these items?')) {
-          $.post('php/deleteProduct.php', {userID: selectedIds, type: 'MULTI'}, function(data){
+          $.post('php/modules/products/deleteProduct.php', {userID: selectedIds, type: 'MULTI'}, function(data){
               var obj = JSON.parse(data);
               
               if(obj.status === 'success'){
@@ -986,132 +1140,164 @@ $(function () {
     }     
   });
 
-  // Find and remove selected table rows
-  $("#customerTable").on('click', 'button[id^="remove"]', function () {
-    $(this).parents("tr").remove();
-    $("#customerTable tr").each(function (index) {
-      $(this).find('input[name^="no"]').val(index + 1);
-    });
+  // Find and remove selected customer cards
+  $("#customerCards").on('click', 'button[id^="remove"]', function () {
+    $(this).closest('.cs-card').remove();
+    updateCustomerNumbers();
+    toggleCustomerEmptyState();
   });
 
+  function updateCustomerNumbers() {
+    $("#customerCards .cs-card").each(function (index) {
+      $(this).find('.cs-card-number').text(index + 1);
+      $(this).find('input[name^="no"]').val(index + 1);
+    });
+  }
+
+  function toggleCustomerEmptyState() {
+    $('#customerEmptyState').toggle($('#customerCards .cs-card').length === 0);
+  }
+
   $(".add-customer").click(function(){
+    $('#customerEmptyState').hide();
     var $addContents = $("#customerDetail").clone();
-    $("#customerTable").append($addContents.html());
+    $("#customerCards").append($addContents.html());
 
-    $("#customerTable").find('.details:last').attr("id", "detail" + customerRowCount);
-    $("#customerTable").find('.details:last').attr("data-index", customerRowCount);
-    $("#customerTable").find('#remove:last').attr("id", "remove" + customerRowCount);
-
-    $("#customerTable").find('#customerProductId:last').attr('name', 'customerProductId['+customerRowCount+']').attr("id", "customerProductId" + customerRowCount);
-    $("#customerTable").find('#customerRowType:last').attr('name', 'customerRowType['+customerRowCount+']').attr("id", "customerRowType" + customerRowCount);
-    $("#customerTable").find('#no:last').attr('name', 'no['+customerRowCount+']').attr("id", "no" + customerRowCount).val(customerRowCount+1);
-    $("#customerTable").find('#customers:last').attr('name', 'customers['+customerRowCount+']').attr("id", "customers" + customerRowCount).select2({
-      allowClear: true,
-      placeholder: "Please Select",
-      dropdownParent: $('#customersModal')
+    var $card = $("#customerCards").find('.details:last');
+    $card.attr("id", "detail" + customerRowCount).attr("data-index", customerRowCount);
+    $card.find('.cs-card-number').text(customerRowCount + 1);
+    $card.find('#remove').attr("id", "remove" + customerRowCount);
+    $card.find('#customerProductId').attr('name', 'customerProductId['+customerRowCount+']').attr("id", "customerProductId" + customerRowCount);
+    $card.find('#customerRowType').attr('name', 'customerRowType['+customerRowCount+']').attr("id", "customerRowType" + customerRowCount);
+    $card.find('#no').attr('name', 'no['+customerRowCount+']').attr("id", "no" + customerRowCount).val(customerRowCount+1);
+    $card.find('#customers').attr('name', 'customers['+customerRowCount+']').attr("id", "customers" + customerRowCount).select2({
+      allowClear: true, placeholder: $("#customerDetail").find('#customers').data('placeholder'), dropdownParent: $('#customersModal')
     });
-    $("#customerTable").find('#customerGrade:last').attr('name', 'customerGrade['+customerRowCount+']').attr("id", "customerGrade" + customerRowCount).select2({
-      allowClear: true,
-      placeholder: "-",
-      dropdownParent: $('#customersModal')
+    $card.find('#customerGrade').attr('name', 'customerGrade['+customerRowCount+']').attr("id", "customerGrade" + customerRowCount).select2({
+      allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
     });
-    $("#customerTable").find('#customerPricingType:last').attr('name', 'customerPricingType['+customerRowCount+']').attr("id", "customerPricingType" + customerRowCount);
-    $("#customerTable").find('#customerPrice:last').attr('name', 'customerPrice['+customerRowCount+']').attr("id", "customerPrice" + customerRowCount);
+    $card.find('#customerPricingType').attr('name', 'customerPricingType['+customerRowCount+']').attr("id", "customerPricingType" + customerRowCount);
+    $card.find('#customerCurrency').attr('name', 'customerCurrency['+customerRowCount+']').attr("id", "customerCurrency" + customerRowCount).select2({
+      allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
+    });
+    $card.find('#customerPrice').attr('name', 'customerPrice['+customerRowCount+']').attr("id", "customerPrice" + customerRowCount);
 
-    $("#customerTable").find('#customers' + customerRowCount).on('change', function() {
+    $card.find('#customers' + customerRowCount).on('change', function() {
       var state = $(this).find('option:selected').data('state') || '';
-      $(this).closest('tr').find('.customer-state-display').val(state);
+      $(this).closest('.cs-card').find('.customer-state-display').val(state);
     }).trigger('change');
-
-    $('#customerTable .select2-container .select2-selection--single').css({'padding-top':'4px','padding-bottom':'4px','height':'auto'});
-    $('#customerTable .select2-container .select2-selection__arrow').css({'padding-top':'33px','height':'auto'});
 
     customerRowCount++;
   });
 
-  // Find and remove selected supplier table rows
-  $("#supplierTable").on('click', 'button[id^="removeSupplier"]', function () {
-    $(this).parents("tr").remove();
-    $("#supplierTable tr").each(function (index) {
-      $(this).find('input[name^="supplierNo"]').val(index + 1);
-    });
+  // Find and remove selected supplier cards
+  $("#supplierCards").on('click', 'button[id^="removeSupplier"]', function () {
+    $(this).closest('.cs-card').remove();
+    updateSupplierNumbers();
+    toggleSupplierEmptyState();
   });
 
+  function updateSupplierNumbers() {
+    $("#supplierCards .cs-card").each(function (index) {
+      $(this).find('.cs-card-number').text(index + 1);
+      $(this).find('input[name^="supplierNo"]').val(index + 1);
+    });
+  }
+
+  function toggleSupplierEmptyState() {
+    $('#supplierEmptyState').toggle($('#supplierCards .cs-card').length === 0);
+  }
+
   $(".add-supplier").click(function(){
+    $('#supplierEmptyState').hide();
     var $addContents = $("#supplierDetail").clone();
-    $("#supplierTable").append($addContents.html());
+    $("#supplierCards").append($addContents.html());
 
-    $("#supplierTable").find('.details:last').attr("id", "supplierDetail" + supplierRowCount);
-    $("#supplierTable").find('.details:last').attr("data-index", supplierRowCount);
-    $("#supplierTable").find('#removeSupplier:last').attr("id", "removeSupplier" + supplierRowCount);
-
-    $("#supplierTable").find('#supplierProductId:last').attr('name', 'supplierProductId['+supplierRowCount+']').attr("id", "supplierProductId" + supplierRowCount);
-    $("#supplierTable").find('#supplierRowType:last').attr('name', 'supplierRowType['+supplierRowCount+']').attr("id", "supplierRowType" + supplierRowCount);
-    $("#supplierTable").find('#supplierNo:last').attr('name', 'supplierNo['+supplierRowCount+']').attr("id", "supplierNo" + supplierRowCount).val(supplierRowCount+1);
-    $("#supplierTable").find('#suppliers:last').attr('name', 'suppliers['+supplierRowCount+']').attr("id", "suppliers" + supplierRowCount).select2({
-      allowClear: true,
-      placeholder: "Please Select",
-      dropdownParent: $('#customersModal')
+    var $card = $("#supplierCards").find('.details:last');
+    $card.attr("id", "supplierDetail" + supplierRowCount).attr("data-index", supplierRowCount);
+    $card.find('.cs-card-number').text(supplierRowCount + 1);
+    $card.find('#removeSupplier').attr("id", "removeSupplier" + supplierRowCount);
+    $card.find('#supplierProductId').attr('name', 'supplierProductId['+supplierRowCount+']').attr("id", "supplierProductId" + supplierRowCount);
+    $card.find('#supplierRowType').attr('name', 'supplierRowType['+supplierRowCount+']').attr("id", "supplierRowType" + supplierRowCount);
+    $card.find('#supplierNo').attr('name', 'supplierNo['+supplierRowCount+']').attr("id", "supplierNo" + supplierRowCount).val(supplierRowCount+1);
+    $card.find('#suppliers').attr('name', 'suppliers['+supplierRowCount+']').attr("id", "suppliers" + supplierRowCount).select2({
+      allowClear: true, placeholder: $("#supplierDetail").find('#suppliers').data('placeholder'), dropdownParent: $('#customersModal')
     });
-    $("#supplierTable").find('#supplierGrade:last').attr('name', 'supplierGrade['+supplierRowCount+']').attr("id", "supplierGrade" + supplierRowCount).select2({
-      allowClear: true,
-      placeholder: "-",
-      dropdownParent: $('#customersModal')
+    $card.find('#supplierGrade').attr('name', 'supplierGrade['+supplierRowCount+']').attr("id", "supplierGrade" + supplierRowCount).select2({
+      allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
     });
-    $("#supplierTable").find('#supplierPricingType:last').attr('name', 'supplierPricingType['+supplierRowCount+']').attr("id", "supplierPricingType" + supplierRowCount);
-    $("#supplierTable").find('#supplierPrice:last').attr('name', 'supplierPrice['+supplierRowCount+']').attr("id", "supplierPrice" + supplierRowCount);
+    $card.find('#supplierPricingType').attr('name', 'supplierPricingType['+supplierRowCount+']').attr("id", "supplierPricingType" + supplierRowCount);
+    $card.find('#supplierCurrency').attr('name', 'supplierCurrency['+supplierRowCount+']').attr("id", "supplierCurrency" + supplierRowCount).select2({
+      allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
+    });
+    $card.find('#supplierPrice').attr('name', 'supplierPrice['+supplierRowCount+']').attr("id", "supplierPrice" + supplierRowCount);
 
-    $("#supplierTable").find('#suppliers' + supplierRowCount).on('change', function() {
+    $card.find('#suppliers' + supplierRowCount).on('change', function() {
       var state = $(this).find('option:selected').data('state') || '';
-      $(this).closest('tr').find('.supplier-state-display').val(state);
+      $(this).closest('.cs-card').find('.supplier-state-display').val(state);
     }).trigger('change');
-
-    $('#supplierTable .select2-container .select2-selection--single').css({'padding-top':'4px','padding-bottom':'4px','height':'auto'});
-    $('#supplierTable .select2-container .select2-selection__arrow').css({'padding-top':'33px','height':'auto'});
 
     supplierRowCount++;
   });
 
+  $('#drawerClose, #drawerCancel, #drawerOverlay').on('click', function() {
+    $('#productModal').modal('hide');
+  });
+
+  $('#rangeSetCheckbox').on('change', function() {
+    setRangeSet($(this).is(':checked') ? 1 : 0);
+  });
+
+  // Remove grade row
+  $('#gradeLocalRowsContainer').on('click', '.dynamic-card-remove', function() {
+    var index = $(this).data('index');
+    $(this).closest('.dynamic-card').remove();
+    $('#gradeTable').find('tr[data-index="'+index+'"]').remove();
+    updateGradeEmptyState();
+  });
+
+  // Sync row changes to hidden table
+  $('#gradeLocalRowsContainer').on('change', 'select, input', function() {
+    var index = $(this).closest('.dynamic-card').data('index');
+    syncGradeRowToTable(index);
+  });
+
   // Find and remove selected table rows
   $("#gradeTable").on('click', 'button[id^="remove"]', function () {
+    var index = $(this).closest('tr').data('index');
     $(this).parents("tr").remove();
-
-    $("#gradeTable tr").each(function (index) {
-        $(this).find('input[name^="no"]').val(index + 1);
-    });
+    $('#gradeRowsContainer').find('.dynamic-card[data-index="'+index+'"]').remove();
+    updateGradeEmptyState();
   });
 
   $(".add-grade").click(function(){
+    var gradeType = 'Local';
+
+    // Add visual row
+    $('#gradeLocalRowsContainer').append(renderGradeRow(gradeRowCount, gradeType));
+    $('#gradeLocalEmptyState').hide();
+
+    // Init Select2 on new row
+    $('#gradesRow'+gradeRowCount).select2({ allowClear: true, placeholder: "Please Select", dropdownParent: $('#productModal') });
+    $('#gradePricingCurrencyRow'+gradeRowCount).val(defaultCurrencyId).select2({ allowClear: true, placeholder: "Select", dropdownParent: $('#productModal') });
+    $('#gradePurchasingPricingCurrencyRow'+gradeRowCount).val(defaultCurrencyId).select2({ allowClear: true, placeholder: "Select", dropdownParent: $('#productModal') });
+
+    // Add hidden table row for form submission
     var $addContents = $("#gradeDetail").clone();
     $("#gradeTable").append($addContents.html());
 
-    $("#gradeTable").find('.details:last').attr("id", "detail" + gradeRowCount);
-    $("#gradeTable").find('.details:last').attr("data-index", gradeRowCount);
-    $("#gradeTable").find('#remove:last').attr("id", "remove" + gradeRowCount);
-
-    $("#gradeTable").find('#productGradeId:last').attr('name', 'productGradeId['+gradeRowCount+']').attr("id", "productGradeId" + gradeRowCount);
-    $("#gradeTable").find('#gradeNo:last').attr('name', 'gradeNo['+gradeRowCount+']').attr("id", "gradeNo" + gradeRowCount).val(gradeRowCount+1);
-    $("#gradeTable").find('#grades:last').attr('name', 'grades['+gradeRowCount+']').attr("id", "grades" + gradeRowCount).select2({
-      allowClear: true,
-      placeholder: "Please Select",
-      dropdownParent: $('#addModal')
-    });
-    $("#gradeTable").find('#gradePricingType:last').attr('name', 'gradePricingType['+gradeRowCount+']').attr("id", "gradePricingType" + gradeRowCount);
-    $("#gradeTable").find('#gradePrice:last').attr('name', 'gradePrice['+gradeRowCount+']').attr("id", "gradePrice" + gradeRowCount);
-    $("#gradeTable").find('#gradePurchasingPricingType:last').attr('name', 'gradePurchasingPricingType['+gradeRowCount+']').attr("id", "gradePurchasingPricingType" + gradeRowCount);
-    $("#gradeTable").find('#gradePurchasingPrice:last').attr('name', 'gradePurchasingPrice['+gradeRowCount+']').attr("id", "gradePurchasingPrice" + gradeRowCount);
-
-    // Apply custom styling to Select2 elements in addModal
-    $('#gradeTable .select2-container .select2-selection--single').css({
-      'padding-top': '4px',
-      'padding-bottom': '4px',
-      'height': 'auto'
-    });
-
-    $('#gradeTable .select2-container .select2-selection__arrow').css({
-      'padding-top': '33px',
-      'height': 'auto'
-    });
+    var $tr = $("#gradeTable").find('.details:last');
+    $tr.attr("id", "detail" + gradeRowCount).attr("data-index", gradeRowCount);
+    $tr.find('#gradeNo').attr('name', 'gradeNo['+gradeRowCount+']').attr("id", "gradeNo" + gradeRowCount).val(gradeRowCount+1);
+    $tr.find('#productGradeId').attr('name', 'productGradeId['+gradeRowCount+']').attr("id", "productGradeId" + gradeRowCount);
+    $tr.find('#grades').attr('name', 'grades['+gradeRowCount+']').attr("id", "grades" + gradeRowCount);
+    $tr.find('#gradeType').attr('name', 'gradeType['+gradeRowCount+']').attr("id", "gradeType" + gradeRowCount).val(gradeType);
+    $tr.find('#gradePricingType').attr('name', 'gradePricingType['+gradeRowCount+']').attr("id", "gradePricingType" + gradeRowCount).val('Standard');
+    $tr.find('#gradePricingCurrency').attr('name', 'gradePricingCurrency['+gradeRowCount+']').attr("id", "gradePricingCurrency" + gradeRowCount).val(defaultCurrencyId);
+    $tr.find('#gradePrice').attr('name', 'gradePrice['+gradeRowCount+']').attr("id", "gradePrice" + gradeRowCount).val(0);
+    $tr.find('#gradePurchasingPricingType').attr('name', 'gradePurchasingPricingType['+gradeRowCount+']').attr("id", "gradePurchasingPricingType" + gradeRowCount).val('Standard');
+    $tr.find('#gradePurchasingPricingCurrency').attr('name', 'gradePurchasingPricingCurrency['+gradeRowCount+']').attr("id", "gradePurchasingPricingCurrency" + gradeRowCount).val(defaultCurrencyId);
+    $tr.find('#gradePurchasingPrice').attr('name', 'gradePurchasingPrice['+gradeRowCount+']').attr("id", "gradePurchasingPrice" + gradeRowCount).val(0);
 
     gradeRowCount++;
   });
@@ -1126,7 +1312,7 @@ $(function () {
     e.preventDefault();
     $('#spinnerLoading').show();
     $.ajax({
-      url: 'php/productCustomerSupplier.php',
+      url: 'php/modules/products/productCustomerSupplier.php',
       type: 'POST',
       data: $(this).serialize(),
       success: function(data) {
@@ -1177,7 +1363,7 @@ $(function () {
     if (targetType === 'customer') {
       var pricingType = $('#bulkPricingType').val();
       var sellingPrice = $('#bulkSellingPrice').val();
-      $('#customerTable tr.details').each(function() {
+      $('#customerCards .cs-card.details:visible').each(function() {
         var $row = $(this);
         var customerState = $row.find('select[id^="customers"]').find('option:selected').data('state');
         var rowGrade = $row.find('select[id^="customerGrade"]').val();
@@ -1192,7 +1378,7 @@ $(function () {
     } else {
       var purchasingPricingType = $('#bulkPurchasingPricingType').val();
       var purchasingPrice = $('#bulkPurchasingPrice').val();
-      $('#supplierTable tr.details').each(function() {
+      $('#supplierCards .cs-card.details:visible').each(function() {
         var $row = $(this);
         var supplierState = $row.find('select[id^="suppliers"]').find('option:selected').data('state');
         var rowGrade = $row.find('select[id^="supplierGrade"]').val();
@@ -1209,7 +1395,77 @@ $(function () {
     $('#bulkPriceByStateModal').modal('hide');
     toastr["success"](updated + " row(s) updated.", "Success:");
   });
+
+  $('#bulkDoTolerance').on('click', function() {
+    $('#bulkDoToleranceGain').val(0);
+    $('#bulkDoToleranceLoss').val(0);
+    $('input[name="bulkDoToleranceType"][value="KG"]').prop('checked', true).trigger('change');
+    $('input[name="bulkDoToleranceType"]').closest('.btn').removeClass('active');
+    $('input[name="bulkDoToleranceType"][value="KG"]').closest('.btn').addClass('active');
+    $('#bulkDoToleranceModal').modal('show');
+  });
+
+  $('input[name="bulkDoToleranceType"]').on('change', function() {
+    if ($(this).val() === 'PERCENT') {
+      $('.bulkDoToleranceUnit').text('%');
+    } else {
+      $('.bulkDoToleranceUnit').text('kg');
+    }
+  });
+
+  $('#bulkDoToleranceSave').on('click', function() {
+    var gain = $('#bulkDoToleranceGain').val();
+    var loss = $('#bulkDoToleranceLoss').val();
+    var type = $('input[name="bulkDoToleranceType"]:checked').val();
+    if (gain === '' || loss === '' || Number(gain) < 0 || Number(loss) < 0) {
+      toastr["error"]("Tolerance must be 0 or more.", "Error:");
+      return;
+    }
+    if (!confirm('Apply this DO tolerance to all active products of this company?')) {
+      return;
+    }
+    var $btn = $(this).prop('disabled', true);
+    $.post('php/modules/products/api.php', {
+      action: 'bulkUpdateDoTolerance',
+      doWeightTolerance: gain,
+      doWeightToleranceMinus: loss,
+      doWeightToleranceType: type
+    }, function(data) {
+      $btn.prop('disabled', false);
+      if (data.status === 'success') {
+        toastr["success"](data.message, "Success:");
+        $('#bulkDoToleranceModal').modal('hide');
+        $('#productTable').DataTable().ajax.reload();
+      } else {
+        toastr["error"](data.message, "Error:");
+      }
+    }, 'json');
+  });
 });
+
+function renderGradeRow(index, type) {
+  var html = $('#gradeRowTemplate').html();
+  return html.replace(/{index}/g, index).replace(/{type}/g, type);
+}
+
+function syncGradeRowToTable(index) {
+  var $row = $('#gradeTable').find('tr[data-index="'+index+'"]');
+  $row.find('input[name^="grades"]').val($('#gradesRow'+index).val());
+  $row.find('input[name^="gradePricingType"]').val($('#gradePricingTypeRow'+index).val());
+  $row.find('input[name^="gradePricingCurrency"]').val($('#gradePricingCurrencyRow'+index).val());
+  $row.find('input[name^="gradePrice"]').val($('#gradePriceRow'+index).val());
+  $row.find('input[name^="gradePurchasingPricingType"]').val($('#gradePurchasingPricingTypeRow'+index).val());
+  $row.find('input[name^="gradePurchasingPricingCurrency"]').val($('#gradePurchasingPricingCurrencyRow'+index).val());
+  $row.find('input[name^="gradePurchasingPrice"]').val($('#gradePurchasingPriceRow'+index).val());
+}
+
+function updateGradeEmptyState() {
+  if ($('#gradeLocalRowsContainer .dynamic-card').length === 0) {
+    $('#gradeLocalEmptyState').show();
+  } else {
+    $('#gradeLocalEmptyState').hide();
+  }
+}
 
 function displayPreview(data) {
   // Parse the Excel data
@@ -1274,26 +1530,30 @@ function setProductImagePreview(file) {
 
 function edit(id){
   $('#spinnerLoading').show();
-  $.post('php/getProduct.php', {userID: id}, function(data){
+  $.post('php/modules/products/getProduct.php', {userID: id}, function(data){
     var obj = JSON.parse(data);
     
     if(obj.status === 'success'){
-      $('#addModal').find('#id').val(obj.message.id);
-      $('#addModal').find('#code').val(obj.message.product_code);
-      $('#addModal').find('#product').val(obj.message.product_name);
-      $('#addModal').find('#serial').val(obj.message.product_sn);
-      $('#addModal').find('#batch').val(obj.message.batch_no);
-      $('#addModal').find('#part').val(obj.message.parts_no);
-      $('#addModal').find('#uom').val(obj.message.uom).trigger('change');
-      $('#addModal').find('#remark').val(obj.message.remark);
-      $('#addModal').find('#pricingType').val(obj.message.pricing_type);
-      $('#addModal').find('#price').val(obj.message.price);
-      $('#addModal').find('#purchasingPrice').val(obj.message.purchasing_price);
-      $('#addModal').find('#weight').val(obj.message.weight);
-      $('#addModal').find('#productCategory').val(obj.message.category).trigger('change');
-      $('#addModal').find('#productPackaging').val(obj.message.packaging).trigger('change');
-      $('#addModal').find('#state').val(obj.message.state).trigger('change');
-      $('#addModal').find('#company').val(obj.message.customer).trigger('change');
+      $('#productModal').find('#id').val(obj.message.id);
+      $('#productModal').find('#code').val(obj.message.product_code);
+      $('#productModal').find('#product').val(obj.message.product_name);
+      $('#productModal').find('#uom').val(obj.message.uom).trigger('change');
+      $('#productModal').find('#remark').val(obj.message.remark);
+      $('#productModal').find('#pricingType').val(obj.message.pricing_type);
+      $('#productModal').find('#pricingCurrency').val(obj.message.pricing_currency).trigger('change');
+      $('#productModal').find('#price').val(obj.message.price);
+      $('#productModal').find('#purchasingPricingType').val(obj.message.purchasing_pricing_type);
+      $('#productModal').find('#purchasingPricingCurrency').val(obj.message.purchasing_pricing_currency).trigger('change');
+      $('#productModal').find('#purchasingPrice').val(obj.message.purchasing_price);
+      $('#productModal').find('#weight').val(obj.message.weight);
+      $('#productModal').find('#productCategory').val(obj.message.category).trigger('change');
+      $('#productModal').find('#productPackaging').val(obj.message.packaging).trigger('change');
+      $('#productModal').find('#productColour').val(obj.message.colour || '');
+      $('#productModal').find('#productDoTolerance').val(obj.message.do_weight_tolerance);
+      $('#productModal').find('#productDoToleranceMinus').val(obj.message.do_weight_tolerance_minus);
+      $('#productModal').find('#productDoToleranceType').val(obj.message.do_weight_tolerance_type || 'KG');
+      $('#productModal').find('#state').val(obj.message.state).trigger('change');
+      $('#productModal').find('#company').val(obj.message.customer).trigger('change');
       $('#productImage').val('');
       if (obj.message.product_image) {
         $('#productImageThumb').attr('src', 'php/viewPhoto.php?file=' + obj.message.product_image + '&type=file_table');
@@ -1309,48 +1569,52 @@ function edit(id){
       $('#loWeight').val(obj.message.lo_weight); $('#loWeightUnit').val(obj.message.lo_weight_unit || 'kg');
       $('#hiWeight').val(obj.message.hi_weight); $('#hiWeightUnit').val(obj.message.hi_weight_unit || 'kg');
 
-      // grade table
+      // grade table and rows
       $('#gradeTable').html('');
+      $('#gradeLocalRowsContainer .dynamic-card').remove();
       gradeRowCount = 0;
       if (obj.message.productGrades.length > 0){
         for(var i = 0; i < obj.message.productGrades.length; i++){
           var item = obj.message.productGrades[i];
+          var gradeType = 'Local';
+          var containerId = '#gradeLocalRowsContainer';
+
+          // Add visual row
+          $(containerId).append(renderGradeRow(gradeRowCount, gradeType));
+          $('#gradesRow'+gradeRowCount).val(item.grade_id).select2({ allowClear: true, placeholder: "Please Select", dropdownParent: $('#productModal') });
+          $('#gradePricingTypeRow'+gradeRowCount).val(item.pricing_type || 'Standard');
+          $('#gradePricingCurrencyRow'+gradeRowCount).val(item.pricing_currency).select2({ allowClear: true, placeholder: "Select", dropdownParent: $('#productModal') });
+          $('#gradePriceRow'+gradeRowCount).val(item.price || 0);
+          $('#gradePurchasingPricingTypeRow'+gradeRowCount).val(item.purchasing_pricing_type || 'Standard');
+          $('#gradePurchasingPricingCurrencyRow'+gradeRowCount).val(item.purchasing_pricing_currency).select2({ allowClear: true, placeholder: "Select", dropdownParent: $('#productModal') });
+          $('#gradePurchasingPriceRow'+gradeRowCount).val(item.purchasing_price || 0);
+
+          // Add hidden table row
           var $addContents = $("#gradeDetail").clone();
           $("#gradeTable").append($addContents.html());
 
-          $("#gradeTable").find('.details:last').attr("id", "detail" + gradeRowCount);
-          $("#gradeTable").find('.details:last').attr("data-index", gradeRowCount);
-          $("#gradeTable").find('#remove:last').attr("id", "remove" + gradeRowCount);
-
-          $("#gradeTable").find('#productGradeId:last').attr('name', 'productGradeId['+gradeRowCount+']').attr("id", "productGradeId" + gradeRowCount).val(item.id);
-          $("#gradeTable").find('#gradeNo:last').attr('name', 'gradeNo['+gradeRowCount+']').attr("id", "gradeNo" + gradeRowCount).val(item.no);
-          $("#gradeTable").find('#grades:last').attr('name', 'grades['+gradeRowCount+']').attr("id", "grades" + gradeRowCount).val(item.grade_id).select2({
-            allowClear: true,
-            placeholder: "Please Select",
-            dropdownParent: $('#addModal')
-          });
-          $("#gradeTable").find('#gradePricingType:last').attr('name', 'gradePricingType['+gradeRowCount+']').attr("id", "gradePricingType" + gradeRowCount).val(item.pricing_type || 'Standard');
-          $("#gradeTable").find('#gradePrice:last').attr('name', 'gradePrice['+gradeRowCount+']').attr("id", "gradePrice" + gradeRowCount).val(item.price || 0.00);
-          $("#gradeTable").find('#gradePurchasingPricingType:last').attr('name', 'gradePurchasingPricingType['+gradeRowCount+']').attr("id", "gradePurchasingPricingType" + gradeRowCount).val(item.purchasing_pricing_type || 'Standard');
-          $("#gradeTable").find('#gradePurchasingPrice:last').attr('name', 'gradePurchasingPrice['+gradeRowCount+']').attr("id", "gradePurchasingPrice" + gradeRowCount).val(item.purchasing_price || 0);
-
-          // Apply custom styling to Select2 elements in addModal
-          $('#gradeTable .select2-container .select2-selection--single').css({
-            'padding-top': '4px',
-            'padding-bottom': '4px',
-            'height': 'auto'
-          });
-
-          $('#gradeTable .select2-container .select2-selection__arrow').css({
-            'padding-top': '33px',
-            'height': 'auto'
-          });
+          var $tr = $("#gradeTable").find('.details:last');
+          $tr.attr("id", "detail" + gradeRowCount).attr("data-index", gradeRowCount);
+          $tr.find('#productGradeId').attr('name', 'productGradeId['+gradeRowCount+']').attr("id", "productGradeId" + gradeRowCount).val(item.id);
+          $tr.find('#gradeNo').attr('name', 'gradeNo['+gradeRowCount+']').attr("id", "gradeNo" + gradeRowCount).val(item.no);
+          $tr.find('#grades').attr('name', 'grades['+gradeRowCount+']').attr("id", "grades" + gradeRowCount).val(item.grade_id);
+          $tr.find('#gradeType').attr('name', 'gradeType['+gradeRowCount+']').attr("id", "gradeType" + gradeRowCount).val(gradeType);
+          $tr.find('#gradePricingType').attr('name', 'gradePricingType['+gradeRowCount+']').attr("id", "gradePricingType" + gradeRowCount).val(item.pricing_type || 'Standard');
+          $tr.find('#gradePricingCurrency').attr('name', 'gradePricingCurrency['+gradeRowCount+']').attr("id", "gradePricingCurrency" + gradeRowCount).val(item.pricing_currency);
+          $tr.find('#gradePrice').attr('name', 'gradePrice['+gradeRowCount+']').attr("id", "gradePrice" + gradeRowCount).val(item.price || 0);
+          $tr.find('#gradePurchasingPricingType').attr('name', 'gradePurchasingPricingType['+gradeRowCount+']').attr("id", "gradePurchasingPricingType" + gradeRowCount).val(item.purchasing_pricing_type || 'Standard');
+          $tr.find('#gradePurchasingPricingCurrency').attr('name', 'gradePurchasingPricingCurrency['+gradeRowCount+']').attr("id", "gradePurchasingPricingCurrency" + gradeRowCount).val(item.purchasing_pricing_currency);
+          $tr.find('#gradePurchasingPrice').attr('name', 'gradePurchasingPrice['+gradeRowCount+']').attr("id", "gradePurchasingPrice" + gradeRowCount).val(item.purchasing_price || 0);
 
           gradeRowCount++;
         }
+        $('#gradeLocalEmptyState').hide();
+      } else {
+        $('#gradeLocalEmptyState').show();
       }
 
-      $('#addModal').modal('show');
+      $('#modalTitle').text('<?=$languageArray['edit_product_code'][$language] ?? 'Edit Product'?>');
+      $('#productModal').modal('show');
       
       $('#productForm').validate({
         errorElement: 'span',
@@ -1378,76 +1642,90 @@ function edit(id){
 
 function openCustomers(id) {
   $('#spinnerLoading').show();
-  $('#customerTable').html('');
-  $('#supplierTable').html('');
+  $('#customerCards').html('');
+  $('#supplierCards').html('');
   customerRowCount = 0;
   supplierRowCount = 0;
   $('#customersForm').find('#customerProductId').val(id);
   // Reset to customers tab
   $('#tabCustomersLink').tab('show');
-  $.post('php/getProduct.php', {userID: id}, function(data) {
+  $.post('php/modules/products/getProduct.php', {userID: id}, function(data) {
     var obj = JSON.parse(data);
     if (obj.status === 'success') {
       // Load customers
       var items = obj.message.productCustomers;
+      if (items.length > 0) {
+        $('#customerEmptyState').hide();
+      } else {
+        $('#customerEmptyState').show();
+      }
       for (var i = 0; i < items.length; i++) {
         var item = items[i];
         var $addContents = $("#customerDetail").clone();
-        $("#customerTable").append($addContents.html());
+        $("#customerCards").append($addContents.html());
 
-        $("#customerTable").find('.details:last').attr("id", "detail" + customerRowCount).attr("data-index", customerRowCount);
-        $("#customerTable").find('#remove:last').attr("id", "remove" + customerRowCount);
-        $("#customerTable").find('#no:last').attr('name', 'no['+customerRowCount+']').attr("id", "no" + customerRowCount).val(item.no);
-        $("#customerTable").find('#customerProductId:last').attr('name', 'customerProductId['+customerRowCount+']').attr("id", "customerProductId" + customerRowCount).val(item.id);
-        $("#customerTable").find('#customerRowType:last').attr('name', 'customerRowType['+customerRowCount+']').attr("id", "customerRowType" + customerRowCount);
-        $("#customerTable").find('#customers:last').attr('name', 'customers['+customerRowCount+']').attr("id", "customers" + customerRowCount).val(item.customer_id).select2({
-          allowClear: true, placeholder: "Please Select", dropdownParent: $('#customersModal')
+        var $card = $("#customerCards").find('.details:last');
+        $card.attr("id", "detail" + customerRowCount).attr("data-index", customerRowCount);
+        $card.find('.cs-card-number').text(customerRowCount + 1);
+        $card.find('#remove').attr("id", "remove" + customerRowCount);
+        $card.find('#no').attr('name', 'no['+customerRowCount+']').attr("id", "no" + customerRowCount).val(item.no);
+        $card.find('#customerProductId').attr('name', 'customerProductId['+customerRowCount+']').attr("id", "customerProductId" + customerRowCount).val(item.id);
+        $card.find('#customerRowType').attr('name', 'customerRowType['+customerRowCount+']').attr("id", "customerRowType" + customerRowCount);
+        $card.find('#customers').attr('name', 'customers['+customerRowCount+']').attr("id", "customers" + customerRowCount).val(item.customer_id).select2({
+          allowClear: true, placeholder: $("#customerDetail").find('#customers').data('placeholder'), dropdownParent: $('#customersModal')
         }).on('change', function() {
           var state = $(this).find('option:selected').data('state') || '';
-          $(this).closest('tr').find('.customer-state-display').val(state);
+          $(this).closest('.cs-card').find('.customer-state-display').val(state);
         });
-        var customerStateVal = $("#customerTable").find('#customers' + customerRowCount).find('option:selected').data('state') || '';
-        $("#customerTable").find('.details:last .customer-state-display').val(customerStateVal);
-        $("#customerTable").find('#customerGrade:last').attr('name', 'customerGrade['+customerRowCount+']').attr("id", "customerGrade" + customerRowCount).val(item.grade_id || '').select2({
+        var customerStateVal = $card.find('#customers' + customerRowCount).find('option:selected').data('state') || '';
+        $card.find('.customer-state-display').val(customerStateVal);
+        $card.find('#customerGrade').attr('name', 'customerGrade['+customerRowCount+']').attr("id", "customerGrade" + customerRowCount).val(item.grade_id || '').select2({
           allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
         });
-        $("#customerTable").find('#customerPricingType:last').attr('name', 'customerPricingType['+customerRowCount+']').attr("id", "customerPricingType" + customerRowCount).val(item.pricing_type || 'Standard');
-        $("#customerTable").find('#customerPrice:last').attr('name', 'customerPrice['+customerRowCount+']').attr("id", "customerPrice" + customerRowCount).val(item.price || 0);
-
-        $('#customerTable .select2-container .select2-selection--single').css({'padding-top':'4px','padding-bottom':'4px','height':'auto'});
-        $('#customerTable .select2-container .select2-selection__arrow').css({'padding-top':'33px','height':'auto'});
+        $card.find('#customerPricingType').attr('name', 'customerPricingType['+customerRowCount+']').attr("id", "customerPricingType" + customerRowCount).val(item.pricing_type || 'Standard');
+        $card.find('#customerCurrency').attr('name', 'customerCurrency['+customerRowCount+']').attr("id", "customerCurrency" + customerRowCount).val(item.pricing_currency || '').select2({
+          allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
+        });
+        $card.find('#customerPrice').attr('name', 'customerPrice['+customerRowCount+']').attr("id", "customerPrice" + customerRowCount).val(item.price || 0);
 
         customerRowCount++;
       }
 
       // Load suppliers
       var supplierItems = obj.message.productSuppliers;
+      if (supplierItems.length > 0) {
+        $('#supplierEmptyState').hide();
+      } else {
+        $('#supplierEmptyState').show();
+      }
       for (var j = 0; j < supplierItems.length; j++) {
         var sItem = supplierItems[j];
         var $sContents = $("#supplierDetail").clone();
-        $("#supplierTable").append($sContents.html());
+        $("#supplierCards").append($sContents.html());
 
-        $("#supplierTable").find('.details:last').attr("id", "supplierDetail" + supplierRowCount).attr("data-index", supplierRowCount);
-        $("#supplierTable").find('#removeSupplier:last').attr("id", "removeSupplier" + supplierRowCount);
-        $("#supplierTable").find('#supplierNo:last').attr('name', 'supplierNo['+supplierRowCount+']').attr("id", "supplierNo" + supplierRowCount).val(sItem.no);
-        $("#supplierTable").find('#supplierProductId:last').attr('name', 'supplierProductId['+supplierRowCount+']').attr("id", "supplierProductId" + supplierRowCount).val(sItem.id);
-        $("#supplierTable").find('#supplierRowType:last').attr('name', 'supplierRowType['+supplierRowCount+']').attr("id", "supplierRowType" + supplierRowCount);
-        $("#supplierTable").find('#suppliers:last').attr('name', 'suppliers['+supplierRowCount+']').attr("id", "suppliers" + supplierRowCount).val(sItem.supplier_id).select2({
-          allowClear: true, placeholder: "Please Select", dropdownParent: $('#customersModal')
+        var $sCard = $("#supplierCards").find('.details:last');
+        $sCard.attr("id", "supplierDetail" + supplierRowCount).attr("data-index", supplierRowCount);
+        $sCard.find('.cs-card-number').text(supplierRowCount + 1);
+        $sCard.find('#removeSupplier').attr("id", "removeSupplier" + supplierRowCount);
+        $sCard.find('#supplierNo').attr('name', 'supplierNo['+supplierRowCount+']').attr("id", "supplierNo" + supplierRowCount).val(sItem.no);
+        $sCard.find('#supplierProductId').attr('name', 'supplierProductId['+supplierRowCount+']').attr("id", "supplierProductId" + supplierRowCount).val(sItem.id);
+        $sCard.find('#supplierRowType').attr('name', 'supplierRowType['+supplierRowCount+']').attr("id", "supplierRowType" + supplierRowCount);
+        $sCard.find('#suppliers').attr('name', 'suppliers['+supplierRowCount+']').attr("id", "suppliers" + supplierRowCount).val(sItem.supplier_id).select2({
+          allowClear: true, placeholder: $("#supplierDetail").find('#suppliers').data('placeholder'), dropdownParent: $('#customersModal')
         }).on('change', function() {
           var state = $(this).find('option:selected').data('state') || '';
-          $(this).closest('tr').find('.supplier-state-display').val(state);
+          $(this).closest('.cs-card').find('.supplier-state-display').val(state);
         });
-        var supplierStateVal = $("#supplierTable").find('#suppliers' + supplierRowCount).find('option:selected').data('state') || '';
-        $("#supplierTable").find('.details:last .supplier-state-display').val(supplierStateVal);
-        $("#supplierTable").find('#supplierGrade:last').attr('name', 'supplierGrade['+supplierRowCount+']').attr("id", "supplierGrade" + supplierRowCount).val(sItem.grade_id || '').select2({
+        var supplierStateVal = $sCard.find('#suppliers' + supplierRowCount).find('option:selected').data('state') || '';
+        $sCard.find('.supplier-state-display').val(supplierStateVal);
+        $sCard.find('#supplierGrade').attr('name', 'supplierGrade['+supplierRowCount+']').attr("id", "supplierGrade" + supplierRowCount).val(sItem.grade_id || '').select2({
           allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
         });
-        $("#supplierTable").find('#supplierPricingType:last').attr('name', 'supplierPricingType['+supplierRowCount+']').attr("id", "supplierPricingType" + supplierRowCount).val(sItem.purchasing_pricing_type || 'Standard');
-        $("#supplierTable").find('#supplierPrice:last').attr('name', 'supplierPrice['+supplierRowCount+']').attr("id", "supplierPrice" + supplierRowCount).val(sItem.purchasing_price || 0);
-
-        $('#supplierTable .select2-container .select2-selection--single').css({'padding-top':'4px','padding-bottom':'4px','height':'auto'});
-        $('#supplierTable .select2-container .select2-selection__arrow').css({'padding-top':'33px','height':'auto'});
+        $sCard.find('#supplierPricingType').attr('name', 'supplierPricingType['+supplierRowCount+']').attr("id", "supplierPricingType" + supplierRowCount).val(sItem.purchasing_pricing_type || 'Standard');
+        $sCard.find('#supplierCurrency').attr('name', 'supplierCurrency['+supplierRowCount+']').attr("id", "supplierCurrency" + supplierRowCount).val(sItem.purchasing_pricing_currency || '').select2({
+          allowClear: true, placeholder: "-", dropdownParent: $('#customersModal')
+        });
+        $sCard.find('#supplierPrice').attr('name', 'supplierPrice['+supplierRowCount+']').attr("id", "supplierPrice" + supplierRowCount).val(sItem.purchasing_price || 0);
 
         supplierRowCount++;
       }
@@ -1462,21 +1740,14 @@ function openCustomers(id) {
 function setRangeSet(val) {
   var enabled = val == 1;
   $('#rangeSet').val(enabled ? 1 : 0);
-  $('#rangeSetToggle').css('background', enabled ? '#475569' : '#64748B');
-  $('#rangeSetKnob').css('left', enabled ? '75px' : '1px');
-  $('#rangeSetIcon').attr('class', enabled ? 'fas fa-check text-success' : 'fas fa-times');
-  $('#rangeSetLabel').text(enabled ? 'Enable' : 'Disable').css('right', enabled ? 'auto' : '20px').css('left', enabled ? '20px' : 'auto');
+  $('#rangeSetCheckbox').prop('checked', enabled);
   $('#rangeWeightFields').toggle(enabled);
 }
-
-$('#rangeSetToggle').on('click', function() {
-  setRangeSet($('#rangeSet').val() == 1 ? 0 : 1);
-});
 
 function deactivate(id){
   if (confirm('Are you sure you want to delete this items?')) {
     //$('#spinnerLoading').show();
-    $.post('php/deleteProduct.php', {userID: id}, function(data){
+    $.post('php/modules/products/deleteProduct.php', {userID: id}, function(data){
         var obj = JSON.parse(data);
         
         if(obj.status === 'success'){

@@ -1,5 +1,6 @@
 <?php
 require_once 'php/db_connect.php';
+require_once 'php/lookup.php';
 
 session_start();
 
@@ -14,6 +15,15 @@ else{
   $packages = $_SESSION['packages'] ?? [];
   $products = $_SESSION['products'] ?? [];
   $enableDailySales = $_SESSION['enableDailySales'];
+
+  // Feature Flagging
+  $_SESSION['featureFlags'] = searchCompanyFeatureById($company, $db) ?? [];
+  $allowPrice = $_SESSION['featureFlags']['include_price'] ?? 'N';
+  $allowDeliveryOrder = $_SESSION['featureFlags']['include_delivery_order'] ?? 'N';
+  $allowProcessing = $_SESSION['featureFlags']['include_processing'] ?? 'N';
+  $allowApiIntegration = $_SESSION['featureFlags']['include_api_integration'] ?? 'N';
+
+  // User Details
   $stmt = $db->prepare("SELECT * from users where id = ?");
 	$stmt->bind_param('s', $user);
 	$stmt->execute();
@@ -21,11 +31,32 @@ else{
   $role = 'NORMAL';
   $name = '';
   $username = '';
+  $userAllowAdd = 'N';
+	$userAllowEdit = 'N';
+  $userAllowDelete = 'N';
+  $userAllowPrice = 'N';
+  $userLocationId = null;
+  $userModuleAccess = [];
 	
 	if(($row = $result->fetch_assoc()) !== null){
     $role = $row['role_code'];
     $name = $row['name'];
     $username = $row['username'];
+    $userAllowAdd = $row['allow_add'];
+    $userAllowEdit = $row['allow_edit'];
+    $userAllowDelete = $row['allow_delete'];
+    $userAllowPrice = $row['allow_price'];
+    $userLocationId = $row['location'];
+    $userModuleAccess = json_decode($row['module_access'], true);
+
+    // Store user permissions in session
+    $_SESSION['userAllowAdd'] = $userAllowAdd;
+    $_SESSION['userAllowEdit'] = $userAllowEdit;
+    $_SESSION['userAllowDelete'] = $userAllowDelete;
+    $_SESSION['userAllowPrice'] = $userAllowPrice;
+    $_SESSION['userLocationId'] = $userLocationId;
+    $_SESSION['userModuleAccess'] = $userModuleAccess;
+    $_SESSION['role'] = $role;
   }
 
   // Language
@@ -83,6 +114,10 @@ else{
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
   <link rel="stylesheet" href="dist/css/adminlte.min.css?v=3.2.0">
   
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="assets/css/modal-global.css?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>">
+  <link rel="stylesheet" href="assets/css/page-global.css?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>">
+
   <style>
     body {
       background: #eee;
@@ -1540,29 +1575,42 @@ to get the desired effect
 
 <div class="wrapper">
   <!-- Navbar -->
-  <nav class="main-header navbar navbar-expand navbar-primary navbar-light" style="background-color: white;">
+  <nav class="main-header navbar navbar-expand navbar-modern">
     <!-- Left navbar links -->
     <ul class="navbar-nav custom-navbar-nav">
       <li class="nav-item">
-        <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></i></a>
+        <a class="nav-link pushmenu-btn" data-widget="pushmenu" href="#" role="button">
+          <i class="fas fa-bars"></i>
+        </a>
       </li>
     </ul>
     
     <!-- Right navbar links -->
     <ul class="navbar-nav ml-auto">
       <li class="nav-item dropdown">
-        <a class="nav-link" data-toggle="dropdown" href="#" role="button" style="background-color: #f4f4f4; border-radius: 50%; padding: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
-          <i class="fas fa-user" style="font-size: 16px; color: #666;"></i>
+        <a class="nav-link user-dropdown-toggle" data-toggle="dropdown" href="#" role="button">
+          <div class="user-avatar">
+            <?=strtoupper(substr($name, 0, 1))?>
+          </div>
+          <div class="user-info d-none d-md-block">
+            <span class="user-info-name"><?=$name?></span>
+            <span class="user-info-role"><?=$role?></span>
+          </div>
+          <i class="fas fa-chevron-down ml-2" style="font-size: 0.625rem; color: #94a3b8;"></i>
         </a>
         <div class="dropdown-menu dropdown-menu-right">
-          <h6 class="dropdown-header"><?=$languageArray['welcome_code'][$language]?> <?=$username ?>!</h6>
+          <h6 class="dropdown-header"><?=$languageArray['welcome_code'][$language]?>, <?=$username?>!</h6>
           <a href="#myprofile" data-file="myprofile.php" class="dropdown-item link">
-            <i class="mdi mdi-account-circle text-muted fs-16 align-middle me-1"></i> 
-            <span class="align-middle"><?=$languageArray['profile_code'][$language]?></span>
+            <i class="fas fa-user-circle"></i>
+            <span><?=$languageArray['profile_code'][$language]?></span>
           </a>
-          <a class="dropdown-item" href="php/logout.php">
-            <i class="mdi mdi-logout text-muted fs-16 align-middle me-1"></i> 
-            <span class="align-middle"><?=$languageArray['logout_code'][$language]?></span>
+          <a href="#changepassword" data-file="changePassword.php" class="dropdown-item link">
+            <i class="fas fa-key"></i>
+            <span><?=$languageArray['change_password_code'][$language]?></span>
+          </a>
+          <a class="dropdown-item dropdown-item-logout" href="php/logout.php">
+            <i class="fas fa-sign-out-alt"></i>
+            <span><?=$languageArray['logout_code'][$language]?></span>
           </a>
         </div>
       </li>
@@ -1570,25 +1618,24 @@ to get the desired effect
   </nav>
 
   <!-- Main Sidebar Container -->
-  <!--aside class="main-sidebar sidebar-dark-primary elevation-4"  style="background-color: #ffffff;"-->
-  <aside class="main-sidebar sidebar-dark-primary elevation-4" style="background-color: #3fb84e;">
+  <aside class="main-sidebar elevation-4 sidebar-modern" style="background-color: #3fb84e;">
     <!-- Brand Logo -->
     <a href="#" class="brand-link logo-switch">
-      <img src="assets/mun-meng-white-site-logo.png" alt="Sneakercube Logo" class="brand-image-xl logo-xs"">
-      <img src="assets/mun-meng-white-logo.png" alt="Sneakercube Logo" class="brand-image-xl logo-xl">
+      <img src="assets/wms-logo-white-site-icon.png" alt="WMS Logo" class="brand-image-xl logo-xs">
+      <img src="assets/wms-logo-white-2.png" alt="WMS Logo" class="brand-image-xl logo-xl">
     </a>
 
     <!-- Sidebar -->
     <div class="sidebar">
-      <!-- Sidebar user panel (optional) -->
-      <div class="user-panel">
-          <div class="image" style="align-self: center;">
-            <img src="assets/user-avatar.png" class="img-circle elevation-2" alt="User Image">
-          </div>
-          <div class="info" style="white-space: nowrap;">
-            <p><?=$languageArray['welcome_code'][$language]?></p>
-            <a href="#myprofile" data-file="myprofile.php" id="goToProfile" class="d-block"><?=$name ?></a>
-          </div>
+      <!-- User Panel -->
+      <div class="user-panel d-flex">
+        <div class="image" style="align-self: center;">
+          <img src="assets/user-avatar.png" class="img-circle" alt="User Image">
+        </div>
+        <div class="info">
+          <span class="user-welcome"><?=$languageArray['welcome_code'][$language]?></span>
+          <a href="#myprofile" data-file="myprofile.php" id="goToProfile" class="user-name"><?=$name?></a>
+        </div>
       </div>
 
       <!-- Sidebar Menu -->
@@ -1608,7 +1655,15 @@ to get the desired effect
               <p><?=$languageArray['home_code'][$language]?></p>
             </a>
           </li>
-          <?php if ($module == 'pricing') { ?>
+          <?php if ($module == 'dashboard') { ?>
+          <li class="nav-item">
+            <a href="#dashboard" data-file="dashboard.php" class="nav-link link">
+              <i class="nav-icon fas fa-tachometer-alt"></i>
+              <p><?=$languageArray['dashboard_code'][$language]?></p>
+            </a>
+          </li>
+          <?php } ?>
+          <?php if ($module != 'dashboard' && $module == 'pricing') { ?>
           <li class="nav-item has-treeview menu-open">
             <a href="#" class="nav-link">
               <i class="nav-icon fas fa-tachometer-alt"></i>
@@ -1640,15 +1695,15 @@ to get the desired effect
                 </a>
               </li>
               <li class="nav-item">
-                <a href="#repacking" data-file="repacking.php" class="nav-link link">
-                  <i class="nav-icon fas fa-box-open"></i>
+                <a href="#repacking" data-file="modules/repacking/repacking.php" class="nav-link link">
+                  <i class="nav-icon fas fa-dolly"></i>
                   <p><?=$languageArray['repacking_code'][$language]?></p>
                 </a>
               </li>
             </ul>
           </li>
           <?php } ?>
-          <?php if ($module == 'processing') { ?>
+          <?php if ($module != 'dashboard' && $module == 'processing') { ?>
           <li class="nav-item has-treeview menu-open">
             <a href="#" class="nav-link">
               <i class="nav-icon fas fa-cog"></i>
@@ -1656,11 +1711,19 @@ to get the desired effect
             </a>
             <ul class="nav nav-treeview" style="display: block;">
               <li class="nav-item">
-                <a href="#wholesales" data-file="wholesales.php" class="nav-link link">
+                <a href="#wholesales" data-file="modules/wholesales/wholesales.php" class="nav-link link">
                   <i class="nav-icon fas fa-cubes"></i>
                   <p><?=$languageArray['wholesales_code'][$language]?></p>
                 </a>
               </li>
+              <?php if ($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
+                <li class="nav-item">
+                  <a href="#bulkPriceUpdate" data-file="modules/wholesales/bulkPriceUpdate.php" class="nav-link link">
+                    <i class="nav-icon fas fa-tags"></i>
+                    <p><?=$languageArray['bulk_price_update_code'][$language] ?? 'Bulk Price Update'?></p>
+                  </a>
+                </li>
+              <?php } ?>
               <li class="nav-item">
                 <a href="#grading" data-file="grading.php" class="nav-link link">
                   <i class="nav-icon fas fa-clipboard-check"></i>
@@ -1673,13 +1736,19 @@ to get the desired effect
                   <p><?=$languageArray['batch_packaging_code'][$language]?></p>
                 </a>
               </li>
+              <li class="nav-item">
+                <a href="#repacking" data-file="modules/repacking/repacking.php" class="nav-link link">
+                  <i class="nav-icon fas fa-dolly"></i>
+                  <p><?=$languageArray['repacking_code'][$language]?></p>
+                </a>
+              </li>
             </ul>
           </li>
           <?php } ?>
-          <?php if ($module != 'pricing' && $module != 'processing' && $module != 'accounting' && $module != 'stocks') { ?>
+          <?php if ($module != 'dashboard' && $module != 'pricing' && $module != 'processing' && $module != 'accounting' && $module != 'stocks') { ?>
           <li class="nav-item has-treeview menu-open">
             <a href="#" class="nav-link">
-              <i class="nav-icon fas fa-tachometer-alt"></i>
+              <i class="nav-icon fas fa-weight"></i>
               <p><?=$languageArray['weighing_code'][$language]?><i class="fas fa-angle-left right"></i></p>
             </a>
             <ul class="nav nav-treeview" style="display: block;">
@@ -1690,16 +1759,32 @@ to get the desired effect
                 </a>
               </li> -->
               <?php if ($module == 'wholesale') { ?>
-              <li class="nav-item">
-                <a href="#wholesales" data-file="wholesales.php" class="nav-link link">
-                  <i class="nav-icon fas fa-cubes"></i>
-                  <p><?=$languageArray['wholesales_code'][$language]?></p>
-                </a>
-              </li>
+                <?php if ($allowDeliveryOrder == 'Y') { ?>
+                <li class="nav-item">
+                  <a href="#deliveryOrder" data-file="modules/deliveryOrder/deliveryOrder.php" class="nav-link link">
+                    <i class="nav-icon fas fa-truck-loading"></i>
+                    <p><?=$languageArray['delivery_order_code'][$language] ?? 'Delivery Order'?></p>
+                  </a>
+                </li>
+                <?php } ?>
+                <li class="nav-item">
+                  <a href="#wholesales" data-file="modules/wholesales/wholesales.php" class="nav-link link">
+                    <i class="nav-icon fas fa-cubes"></i>
+                    <p><?=$languageArray['wholesales_code'][$language]?></p>
+                  </a>
+                </li>
+                <?php if ($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
+                <li class="nav-item">
+                  <a href="#bulkPriceUpdate" data-file="modules/wholesales/bulkPriceUpdate.php" class="nav-link link">
+                    <i class="nav-icon fas fa-tags"></i>
+                    <p><?=$languageArray['bulk_price_update_code'][$language] ?? 'Bulk Price Update'?></p>
+                  </a>
+                </li>
+                <?php } ?>
               <?php } ?>
               <?php if ($module == 'weighing') { ?>
               <li class="nav-item">
-                <a href="#weighbridges" data-file="weighbridges.php" class="nav-link link">
+                <a href="#weighbridges" data-file="modules/wb/weighbridges.php" class="nav-link link">
                   <i class="nav-icon fas fa-cubes"></i>
                   <p><?=$languageArray['weighbridge_code'][$language]?></p>
                 </a>
@@ -1707,9 +1792,9 @@ to get the desired effect
               <?php } ?>
               <?php if ($module == 'industrial') { ?>
               <li class="nav-item">
-                <a href="#industrial" data-file="industrial.php" class="nav-link link">
+                <a href="#industrial" data-file="modules/industrial/industrial.php" class="nav-link link">
                   <i class="nav-icon fas fa-cubes"></i>
-                  <p><?=$languageArray['industrial_code'][$language]?></p>
+                  <p><?=$languageArray['pulp_and_paste_code'][$language]?></p>
                 </a>
               </li>
               <?php } ?>
@@ -1750,31 +1835,55 @@ to get the desired effect
             </ul>
           </li>
           <?php } ?>
-          <?php if ($module == 'wholesale') { ?>
+          <?php if ($module != 'dashboard' && $module == 'wholesale') { ?>
+          <li class="nav-item has-treeview menu-open">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-th"></i>
+              <p><?=$languageArray['reports_code'][$language]?><i class="fas fa-angle-left right"></i></p>
+            </a>
+            <ul class="nav nav-treeview" style="display: block;">
+              <?php if ($allowDeliveryOrder == 'Y') { ?>
+              <li class="nav-item">
+                <a href="#doReport" data-file="modules/deliveryOrder/doReport.php" class="nav-link link">
+                  <i class="nav-icon fas fa-file-alt"></i>
+                  <p><?=$languageArray['do_receiving_report_code'][$language] ?? 'Daily Receiving Report'?></p>
+                </a>
+              </li>
+              <?php } ?>
+              <li class="nav-item">
+                <a href="#reports" data-file="modules/wholesales/reports.php" class="nav-link link">
+                  <i class="nav-icon fas fa-chart-bar"></i>
+                  <p><?=$languageArray['weighing_code'][$language]?></p>
+                </a>
+              </li>
+              <?php if (in_array('stocks', $products)) { ?>
+              <li class="nav-item">
+                <a href="#stockBalanceReport" data-file="modules/wholesales/stockBalanceReport.php" class="nav-link link">
+                  <i class="nav-icon fas fa-balance-scale"></i>
+                  <p><?=$languageArray['stock_balance_code'][$language]?></p>
+                </a>
+              </li>
+              <?php } ?>
+            </ul>
+          </li>
+          <?php } ?>
+          <?php if ($module != 'dashboard' && $module == 'weighing') { ?>
           <li class="nav-item">
-            <a href="#reports" data-file="reports.php" class="nav-link link">
+            <a href="#reportsWb" data-file="modules/wb/reports.php" class="nav-link link">
               <i class="nav-icon fas fa-th"></i>
               <p><?=$languageArray['reports_code'][$language]?></p>
             </a>
           </li>
           <?php } ?>
-          <?php if ($module == 'weighing') { ?>
+          <?php if ($module != 'dashboard' && $module == 'industrial') { ?>
           <li class="nav-item">
-            <a href="#reportsWb" data-file="reportsWb.php" class="nav-link link">
+            <a href="#reportsIndustry" data-file="modules/industrial/reports.php" class="nav-link link">
               <i class="nav-icon fas fa-th"></i>
               <p><?=$languageArray['reports_code'][$language]?></p>
             </a>
           </li>
           <?php } ?>
-          <?php if ($module == 'industrial') { ?>
-          <li class="nav-item">
-            <a href="#reportsIndustry" data-file="reportsIndustry.php" class="nav-link link">
-              <i class="nav-icon fas fa-th"></i>
-              <p><?=$languageArray['reports_code'][$language]?></p>
-            </a>
-          </li>
-          <?php } ?>
-          <?php if ($module == 'packing') { ?>
+          <?php if ($module != 'dashboard' && $module == 'packing') { ?>
           <li class="nav-item">
             <a href="#reportsPacking" data-file="reportsPacking.php" class="nav-link link">
               <i class="nav-icon fas fa-cubes"></i>
@@ -1782,7 +1891,7 @@ to get the desired effect
             </a>
           </li>
           <?php } ?>
-          <?php if ($module == 'stocks') { ?>
+          <?php if ($module != 'dashboard' && $module == 'stocks') { ?>
           <li class="nav-item has-treeview menu-open">
             <a href="#" class="nav-link">
               <i class="nav-icon fas fa-chart-bar"></i>
@@ -1793,6 +1902,12 @@ to get the desired effect
                 <a href="#stockDashboard" data-file="stockDashboard.php" class="nav-link link">
                   <i class="nav-icon fas fa-tachometer-alt"></i>
                   <p><?=$languageArray['dashboard_code'][$language]?></p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="#stockAdjustment" data-file="modules/wholesales/stockAdjustment.php" class="nav-link link">
+                  <i class="nav-icon fas fa-sliders-h"></i>
+                  <p><?=$languageArray['stock_adjustment_code'][$language]?></p>
                 </a>
               </li>
               <li class="nav-item">
@@ -1810,7 +1925,7 @@ to get the desired effect
             </ul>
           </li>
           <?php } ?>
-          <?php if ($module == 'accounting') { ?>
+          <?php if ($module != 'dashboard' && $module == 'accounting') { ?>
           <li class="nav-item has-treeview menu-open">
             <a href="#" class="nav-link">
               <i class="nav-icon fas fa-calculator"></i>
@@ -1827,7 +1942,7 @@ to get the desired effect
           </li>
           <?php } ?>
           <?php 
-              if($role == "ADMIN" || $role == "SADMIN" || $role == "MANAGER"){
+              if($module != 'dashboard' && ($role == "ADMIN" || $role == "SADMIN" || $role == "MANAGER")){
                 echo '<li class="nav-item has-treeview">
                 <a href="#" class="nav-link">
                   <i class="nav-icon fas fa-database"></i>
@@ -1935,6 +2050,16 @@ to get the desired effect
                   </li>';
                 }
 
+                if ($allowProcessing == 'Y') {
+                  echo '
+                  <li class="nav-item">
+                    <a href="#processingTypes" data-file="modules/processingTypes/processingTypes.php" class="nav-link link">
+                      <i class="nav-icon fas fa-cogs"></i>
+                      <p>'.$languageArray['processing_types_code'][$language].'</p>
+                    </a>
+                  </li>';
+                }
+
                 if (in_array('basket', $_SESSION['products'])){
                   echo '
                   <li class="nav-item">
@@ -1971,6 +2096,16 @@ to get the desired effect
                           </a>
                         </li>';
 
+                  if ($allowApiIntegration == 'Y'){
+                    echo '
+                        <li class="nav-item">
+                          <a href="#apiIntegrations" data-file="apiIntegrations.php" class="nav-link link">
+                            <i class="nav-icon fas fa-plug"></i>
+                            <p>'.($languageArray['api_integrations_code'][$language] ?? 'API Integrations').'</p>
+                          </a>
+                        </li>';
+                  }
+
                   if ($enableDailySales == 'Y'){
                     echo '
                         <li class="nav-item">
@@ -2005,7 +2140,7 @@ to get the desired effect
               </li>
             </ul>
           </li>
-          <li class="nav-item">
+          <li class="nav-item nav-item-logout">
             <a href="php/logout.php" class="nav-link">
               <i class="nav-icon fas fa-sign-out-alt"></i>
               <p><?=$languageArray['logout_code'][$language]?></p>
@@ -2031,8 +2166,11 @@ to get the desired effect
   <!-- /.control-sidebar -->
 
   <!-- Main Footer -->
-  <footer class="main-footer">
-    <strong>Copyright &copy; 2024 <a href="#">SyncWeight</a> .</strong> All Rights Reserved . <div class="float-right d-none d-sm-inline-block"><b>Version</b> 1.0.0 </div>
+  <footer class="main-footer footer-modern">
+    <strong>Copyright &copy; 2024 <a href="#">SyncWeight</a>.</strong> All rights reserved.
+    <div class="float-right d-none d-sm-inline-block">
+      <span class="version">Version 1.0.0</span>
+    </div>
   </footer>
 </div>
 <!-- ./wrapper -->
@@ -2056,6 +2194,7 @@ to get the desired effect
 <script src="plugins/daterangepicker/daterangepicker.js"></script>
 <script src="plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
 <script src="plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
+<script src="plugins/bootstrap-colorpicker/js/bootstrap-colorpicker.min.js"></script>
 <script src="plugins/chart.js/Chart.min.js"></script>
 <script src="plugins/daterangepicker/daterangepicker.js"></script>
 <script src="plugins/sheets/xlsx.full.min.js"></script>
@@ -2143,6 +2282,8 @@ $(function () {
     $("a[href='#paymentVoucher']").click();
     <?php } else if ($module == 'stocks') { ?>
     $("a[href='#stockDashboard']").click();
+    <?php } else if ($module == 'dashboard') { ?>
+    $("a[href='#dashboard']").click();
     <?php } else { ?>
     window.location.href = 'home.php';
     <?php } ?>

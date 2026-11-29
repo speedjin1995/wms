@@ -12,28 +12,32 @@ else{
   $user = $_SESSION['userID'];
   $company = $_SESSION['customer'];
   $module = $_SESSION['module'];
-  $stmt = $db->prepare("SELECT * from users where id = ?");
-	$stmt->bind_param('s', $user);
-	$stmt->execute();
-	$result = $stmt->get_result();
-  $role = 'NORMAL';
-	$allowAdd = 'N';
-	$allowEdit = 'N';
-  $allowDelete = 'N';
-  $allowPhoto = 'N';
-
-	if(($row = $result->fetch_assoc()) !== null){
-    $role = $row['role_code'];
-    $allowAdd = $row['allow_add'];
-    $allowEdit = $row['allow_edit'];
-    $allowDelete = $row['allow_delete'];
+  $role = $_SESSION['role'] ?? 'NORMAL';
+  $userAllowAdd = $_SESSION['userAllowAdd'] ?? 'N';
+  $userAllowEdit = $_SESSION['userAllowEdit'] ?? 'N';
+  $userAllowDelete = $_SESSION['userAllowDelete'] ?? 'N';
+  $userAllowPrice = $_SESSION['userAllowPrice'] ?? 'N';
+  $userLocationId = $_SESSION['userLocationId'] ?? null;
+  $userModuleAccess = $_SESSION['userModuleAccess'];
+  $categoryIds = [];
+  if (!empty($userModuleAccess['categories'])) {
+    $allowedModules = ['wholesale', 'processing'];
+    foreach ($userModuleAccess['categories'] as $module => $moduleCategories) {
+      if (in_array($module, $allowedModules)) {
+        $categoryIds = array_merge($categoryIds, $moduleCategories);
+      }
+    }
+    $categoryIds = array_unique($categoryIds);
   }
 
+  $allowPhoto = 'N';
+  $allowPresetLabel = 'N';
   if ($role != 'SADMIN'){
-    $categories = $db->query("SELECT * FROM categories WHERE deleted = '0' AND customer = '$company' AND module IN ('wholesale', 'processing') ORDER BY category_name ASC");
-    $categories2 = $db->query("SELECT * FROM categories WHERE deleted = '0' AND customer = '$company' AND module IN ('wholesale', 'processing') ORDER BY category_name ASC");
-    $categories3 = $db->query("SELECT * FROM categories WHERE deleted = '0' AND customer = '$company' AND module IN ('wholesale', 'processing') ORDER BY category_name ASC");
-    $productQuery = "SELECT p.* FROM products p INNER JOIN categories c ON p.category = c.id WHERE p.deleted = '0' AND p.customer = '$company' AND c.module IN ('wholesale', 'processing') AND c.deleted = '0' ORDER BY p.product_name ASC";   
+    $categoryFilter = !empty($categoryIds) ? " AND c.id IN (" . implode(',', array_map('intval', $categoryIds)) . ")" : "";
+    $categories = $db->query("SELECT * FROM categories c WHERE c.deleted = '0' AND c.customer = '$company' AND c.module IN ('wholesale', 'processing')$categoryFilter ORDER BY c.category_name ASC");
+    $categories2 = $db->query("SELECT * FROM categories c WHERE c.deleted = '0' AND c.customer = '$company' AND c.module IN ('wholesale', 'processing')$categoryFilter ORDER BY c.category_name ASC");
+    $categories3 = $db->query("SELECT * FROM categories c WHERE c.deleted = '0' AND c.customer = '$company' AND c.module IN ('wholesale', 'processing')$categoryFilter ORDER BY c.category_name ASC");
+    $productQuery = "SELECT p.* FROM products p INNER JOIN categories c ON p.category = c.id WHERE p.deleted = '0' AND p.customer = '$company' AND c.module IN ('wholesale', 'processing') AND c.deleted = '0'$categoryFilter ORDER BY p.product_name ASC";   
     $productCheck = $db->query($productQuery);
     if ($productCheck->num_rows == 0) {
       $productQuery = "SELECT * FROM products WHERE deleted = '0' AND customer = '$company' ORDER BY product_name ASC";
@@ -42,10 +46,10 @@ else{
     $products2 = $db->query($productQuery);
     $products3 = $db->query($productQuery);
     $products4 = $db->query($productQuery);
-    $grades = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
-    $grades2 = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
-    $grades3 = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
-    $grades4 = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
+    $grades = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
+    $grades2 = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
+    $grades3 = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
+    $grades4 = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' AND g.customer = '$company' ORDER BY p.product_name ASC, g.units ASC");
     $users = $db->query("SELECT * FROM users WHERE deleted = '0' AND customer = '$company' ORDER BY name ASC");
     $locations = $db->query("SELECT * FROM locations WHERE deleted = '0' AND customer = '$company' ORDER BY locations ASC");
     $locations2 = $db->query("SELECT * FROM locations WHERE deleted = '0' AND customer = '$company' ORDER BY locations ASC");
@@ -57,10 +61,11 @@ else{
     $packagings3 = $db->query("SELECT * FROM packaging WHERE deleted = '0' AND customer = '$company' AND packaging_type = 'Original' ORDER BY packaging_name ASC");
     $customers = $db->query("SELECT * FROM customers WHERE deleted = '0' AND customer = '$company' ORDER BY customer_name ASC");
     $shipmentTypes = $db->query("SELECT * FROM shipment_types WHERE deleted = '0' AND customer = '$company' ORDER BY shipment_type ASC");
+    $supplies = $db->query("SELECT * FROM supplies WHERE deleted = '0' AND customer = '$company' ORDER BY supplier_name ASC");
 
-    // Company Detail 
-    $companyDetail = searchCompanyById($company, $db);
-    $allowPhoto = $companyDetail['include_photo'];
+    // Feature Flagging
+    $allowPhoto = $_SESSION['featureFlags']['include_photo'] ?? 'N';
+    $allowPresetLabel = $_SESSION['featureFlags']['packaging_preset_label'] ?? 'N';
   } else {
     $categories = $db->query("SELECT * FROM categories WHERE deleted = '0' AND module IN ('wholesale', 'processing') ORDER BY category_name ASC");
     $categories2 = $db->query("SELECT * FROM categories WHERE deleted = '0' AND module IN ('wholesale', 'processing') ORDER BY category_name ASC");
@@ -69,10 +74,10 @@ else{
     $products2 = $db->query("SELECT * FROM products WHERE deleted = '0' ORDER BY product_name ASC");
     $products3 = $db->query("SELECT * FROM products WHERE deleted = '0' ORDER BY product_name ASC");
     $products4 = $db->query("SELECT * FROM products WHERE deleted = '0' ORDER BY product_name ASC");
-    $grades = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
-    $grades2 = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
-    $grades3 = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
-    $grades4 = $db->query("SELECT DISTINCT g.*, pg.product_id FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
+    $grades = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
+    $grades2 = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
+    $grades3 = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
+    $grades4 = $db->query("SELECT DISTINCT g.*, pg.product_id, pg.type AS grade_type FROM grades g LEFT JOIN product_grades pg ON g.id = pg.grade_id LEFT JOIN products p ON pg.product_id = p.id WHERE g.deleted = '0' AND pg.deleted = '0' ORDER BY p.product_name ASC, g.units ASC");
     $users = $db->query("SELECT * FROM users WHERE deleted = '0' ORDER BY name ASC");
     $locations = $db->query("SELECT * FROM locations WHERE deleted = '0' ORDER BY locations ASC");
     $locations2 = $db->query("SELECT * FROM locations WHERE deleted = '0' ORDER BY locations ASC");
@@ -84,8 +89,10 @@ else{
     $packagings3 = $db->query("SELECT * FROM packaging WHERE deleted = '0' AND packaging_type = 'Original' ORDER BY packaging_name ASC");
     $customers = $db->query("SELECT * FROM customers WHERE deleted = '0' ORDER BY customer_name ASC");
     $shipmentTypes = $db->query("SELECT * FROM shipment_types WHERE deleted = '0' ORDER BY shipment_type ASC");
+    $supplies = $db->query("SELECT * FROM supplies WHERE deleted = '0' ORDER BY supplier_name ASC");
 
     $allowPhoto = 'Y';
+    $allowPresetLabel = 'Y';
   }
 
   $units = $db->query("SELECT * FROM units WHERE deleted = '0'");
@@ -96,318 +103,371 @@ else{
   $languageArray = $_SESSION['languageArray'];
 }
 ?>
-<style>
-  @media screen and (min-width: 676px) {
-    .modal-dialog {
-      max-width: 1800px; /* New width for default modal */
-    }
-  }
-</style>
-
-<div class="content-header">
-  <div class="container-fluid">
-    <div class="row mb-2">
-      <div class="col-sm-6">
-        <h1 class="m-0 text-dark"><?=$languageArray['batch_packaging_code'][$language]?></h1>
-      </div><!-- /.col -->
-    </div><!-- /.row -->
-  </div><!-- /.container-fluid -->
-</div>
-<!-- /.content-header -->
 
 <!-- Main content -->
-<div class="content">
+<div class="content page-modern">
   <div class="container-fluid">
-    <div class="row">
-      <div class="col-lg-12">
-        <div class="card">
-          <div class="card-body">
-            <div class="row">
-              <div class="form-group col-3">
-                <label><?=$languageArray['from_date_code'][$language]?>:</label>
-                <div class="input-group date" id="fromDatePicker" data-target-input="nearest">
-                  <input type="text" class="form-control datetimepicker-input" data-target="#fromDatePicker" id="fromDate"/>
-                  <div class="input-group-append" data-target="#fromDatePicker" data-toggle="datetimepicker">
-                  <div class="input-group-text"><i class="fa fa-calendar"></i></div></div>
-                </div>
-              </div>
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 class="page-title"><i class="fas fa-boxes"></i> <?=$languageArray['batch_packaging_code'][$language]?></h1>
+    </div>
 
-              <div class="form-group col-3">
-                <label><?=$languageArray['to_date_code'][$language]?>:</label>
-                <div class="input-group date" id="toDatePicker" data-target-input="nearest">
-                  <input type="text" class="form-control datetimepicker-input" data-target="#toDatePicker" id="toDate"/>
-                  <div class="input-group-append" data-target="#toDatePicker" data-toggle="datetimepicker">
-                    <div class="input-group-text"><i class="fa fa-calendar"></i></div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-3">
-                <div class="form-group">
-                  <label><?=$languageArray['locations_code'][$language]?></label>
-                  <select class="form-control select2" id="locationFilter" name="locationFilter">
-                    <option value="" disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
-                    <?php
-                    $firstLocation = null;
-                    while($rowLocation=mysqli_fetch_assoc($locations)){ 
-                      if(!$firstLocation) $firstLocation = $rowLocation;
-                    ?>
-                      <option value="<?=$rowLocation['id'] ?>" <?= $firstLocation && $rowLocation['id'] == $firstLocation['id'] ? 'selected' : '' ?>><?=$rowLocation['locations'] ?></option>
-                    <?php } ?>
-                  </select>
-                </div>
-              </div>
-              <div class="col-3">
-                <div class="form-group">
-                  <label><?=$languageArray['production_lines_code'][$language]?></label>
-                  <select class="form-control select2" id="productionLineFilter" name="productionLineFilter">
-                    <option value="" selected disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
-                    <?php while($rowProdLine=mysqli_fetch_assoc($productionLines)){ ?>
-                      <option value="<?=$rowProdLine['id'] ?>"><?=$rowProdLine['production_line'] ?></option>
-                    <?php } ?>
-                  </select>
-                </div>
+    <!-- Filter Card -->
+    <div class="card filter-card">
+      <div class="card-body">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label class="filter-label"><?=$languageArray['from_date_code'][$language]?></label>
+            <div class="input-group date" id="fromDatePicker" data-target-input="nearest">
+              <input type="text" class="form-control datetimepicker-input" data-target="#fromDatePicker" id="fromDate"/>
+              <div class="input-group-append" data-target="#fromDatePicker" data-toggle="datetimepicker">
+                <div class="input-group-text"><i class="fa fa-calendar"></i></div>
               </div>
             </div>
+          </div>
 
-            <div class="row">
-              <div class="col-9"></div>
-              <div class="col-3">
-                <button type="button" class="btn btn-block btn-sm custom-search-btn" id="filterSearch">
-                  <i class="fas fa-search"></i>
-                  <?=$languageArray['search_code'][$language]?>
-                </button>
+          <div class="filter-group">
+            <label class="filter-label"><?=$languageArray['to_date_code'][$language]?></label>
+            <div class="input-group date" id="toDatePicker" data-target-input="nearest">
+              <input type="text" class="form-control datetimepicker-input" data-target="#toDatePicker" id="toDate"/>
+              <div class="input-group-append" data-target="#toDatePicker" data-toggle="datetimepicker">
+                <div class="input-group-text"><i class="fa fa-calendar"></i></div>
               </div>
             </div>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label"><?=$languageArray['locations_code'][$language]?></label>
+            <select class="form-control select2" id="locationFilter" name="locationFilter">
+              <option value="" disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
+              <?php
+              $firstLocation = null;
+              while($rowLocation=mysqli_fetch_assoc($locations)){ 
+                if(!$firstLocation) $firstLocation = $rowLocation;
+              ?>
+                <option value="<?=$rowLocation['id'] ?>" <?= $firstLocation && $rowLocation['id'] == $firstLocation['id'] ? 'selected' : '' ?>><?=$rowLocation['locations'] ?></option>
+              <?php } ?>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label"><?=$languageArray['production_lines_code'][$language]?></label>
+            <select class="form-control select2" id="productionLineFilter" name="productionLineFilter">
+              <option value="" selected disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
+              <?php while($rowProdLine=mysqli_fetch_assoc($productionLines)){ ?>
+                <option value="<?=$rowProdLine['id'] ?>"><?=$rowProdLine['production_line'] ?></option>
+              <?php } ?>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label"><?=$languageArray['category_code'][$language]?></label>
+            <select class="form-control select2" id="categoryFilter" name="categoryFilter">
+              <option value="all"><?=$languageArray['all_code'][$language] ?? 'All'?></option>
+              <?php while($rowCatFilter=mysqli_fetch_assoc($categories3)){ ?>
+                <option value="<?=$rowCatFilter['id']?>"><?=$rowCatFilter['category_name']?></option>
+              <?php } ?>
+            </select>
+          </div>
+
+          <div class="filter-group filter-group-action" style="margin-left:auto;">
+            <label class="filter-label">&nbsp;</label>
+            <button type="button" class="btn btn-filter btn-filter-primary" id="filterSearch">
+              <i class="fas fa-search"></i> <?=$languageArray['search_code'][$language]?>
+            </button>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-lg-12">
-        <div class="card card-info">
-          <div class="card-header">
-            <div class="row">
-              <div class="col-10 custom-card-header-title"><?=$languageArray['batch_packaging_code'][$language]?></div>
-              <?php if($allowAdd == 'Y'){ ?>
-              <div class="col-2">
-                <button type="button" class="btn btn-block btn-sm custom-add-btn" onclick="newEntry()"><i class="fas fa-plus"></i> <?=$languageArray['add_new_code'][$language]?></button>
-              </div>
-              <?php } ?>
-            </div>
-          </div>
-
-          <div class="card-body">
-            <table id="weightTable" class="table table-bordered table-striped display">
-              <thead>
-                <tr>
-                  <th><?=$languageArray['batch_no_code'][$language]?></th>
-                  <th><?=$languageArray['packaging_date_code'][$language]?></th>
-                  <th><?=$languageArray['locations_code'][$language]?></th>
-                  <th><?=$languageArray['production_lines_code'][$language]?></th>
-                  <th><?=$languageArray['status_code'][$language]?></th>
-                  <th width="10%"><?=$languageArray['actions_code'][$language]?></th>
-                </tr>
-              </thead>
-            </table>
-          </div>
+    <!-- Results Card -->
+    <div class="card results-card show-dt-controls">
+      <div class="card-header">
+        <div class="results-header-left">
+          <h3 class="results-title"><i class="fas fa-list"></i> <?=$languageArray['batch_packaging_code'][$language]?></h3>
         </div>
+        <div class="results-header-right">
+          <?php if($userAllowAdd == 'Y'){ ?>
+          <button type="button" class="btn btn-action btn-action-primary" onclick="newEntry()">
+            <i class="fas fa-plus"></i> <?=$languageArray['add_new_code'][$language]?>
+          </button>
+          <?php } ?>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <table id="weightTable" class="table data-table">
+          <thead>
+            <tr>
+              <th><?=$languageArray['batch_no_code'][$language]?></th>
+              <th><?=$languageArray['packaging_date_code'][$language]?></th>
+              <th><?=$languageArray['locations_code'][$language]?></th>
+              <th><?=$languageArray['production_lines_code'][$language]?></th>
+              <th><?=$languageArray['status_code'][$language]?></th>
+              <th style="width:120px;"><?=$languageArray['actions_code'][$language]?></th>
+            </tr>
+          </thead>
+        </table>
       </div>
     </div>
   </div>
 </div>
 
-<div class="modal fade" id="extendModal">
-  <div class="modal-dialog modal-xl" style="max-width: 90%;">
+<div class="modal fade modal-modern" id="extendModal">
+  <div class="modal-dialog modal-xl" style="max-width: 1700px;">
     <div class="modal-content">
-      <form role="form" id="extendForm" novalidate class="custom-model-extend-form">
-        <div class="modal-header bg-gray-dark color-palette">
-          <h4 class="modal-title"><?=$languageArray['add_new_entry_code'][$language]?></h4>
-          <button type="button" class="close custom-close-btn-icon color-palette" data-dismiss="modal" aria-label="Close">
+      <form role="form" id="extendForm" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-boxes mr-2 text-muted"></i><?=$languageArray['add_new_entry_code'][$language]?></h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
         </div>
 
-        <div class="modal-body" >
+        <div class="modal-body">
           <input type="hidden" class="form-control" id="id" name="id">
 
-          <div class="row">
-            <div class="col-md-4">
-              <div class="form-group">
-                <label><?=$languageArray['batch_no_code'][$language]?> *</label>
-                <input type="text" class="form-control" id="batchNo" name="batchNo" readonly>
+          <!-- Order Information Section -->
+          <div class="modal-section">
+            <h6 class="section-title"><i class="fas fa-info-circle mr-2"></i><?=$languageArray['order_information_code'][$language] ?? 'Order Information'?></h6>
+            <div class="row">
+              <div class="col-md-3">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['batch_no_code'][$language]?> <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="batchNo" name="batchNo" readonly>
+                </div>
               </div>
-            </div>
-            <div class="col-md-4">
-              <div class="form-group">
-                <label><?=$languageArray['packaging_date_code'][$language]?> *</label>
-                <div class="input-group date" id="packagingDatePicker" data-target-input="nearest">
-                  <input type="text" class="form-control datetimepicker-input" data-target="#packagingDatePicker" id="packagingDate" name="packagingDate" required/>
-                  <div class="input-group-append" data-target="#packagingDatePicker" data-toggle="datetimepicker">
-                    <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+              <div class="col-md-3">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['packaging_date_code'][$language]?> <span class="text-danger">*</span></label>
+                  <div class="input-group date" id="packagingDatePicker" data-target-input="nearest">
+                    <input type="text" class="form-control datetimepicker-input" data-target="#packagingDatePicker" id="packagingDate" name="packagingDate" required/>
+                    <div class="input-group-append" data-target="#packagingDatePicker" data-toggle="datetimepicker">
+                      <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="col-md-4">
-              <div class="form-group">
-                <label><?=$languageArray['locations_code'][$language]?> *</label>
-                <select class="form-control select2" id="location" name="location">
+              <div class="col-md-3">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['locations_code'][$language]?> <span class="text-danger">*</span></label>
+                  <select class="form-control select2" id="location" name="location">
                     <option value="" selected disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
                     <?php while($rowLocation=mysqli_fetch_assoc($locations2)){ ?>
                       <option value="<?=$rowLocation['id'] ?>"><?=$rowLocation['locations'] ?></option>
                     <?php } ?>
                   </select>
+                </div>
               </div>
-            </div>
-            <div class="col-md-4">
-              <div class="form-group">
-                <label><?=$languageArray['production_lines_code'][$language]?></label>
-                <select class="form-control select2" id="productionLines" name="productionLines">
+              <div class="col-md-3">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['production_lines_code'][$language]?></label>
+                  <select class="form-control select2" id="productionLines" name="productionLines">
                     <option value="" selected disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
                     <?php while($rowProdLine=mysqli_fetch_assoc($productionLines2)){ ?>
                       <option value="<?=$rowProdLine['id'] ?>"><?=$rowProdLine['production_line'] ?></option>
                     <?php } ?>
                   </select>
+                </div>
               </div>
+            </div>
+            <div class="row">
             </div>
           </div>
 
-          <div class="row">
-            <div class="col-md-12">
-              <div class="form-group">
-                <label><?=$languageArray['remark_code'][$language]?></label>
-                <textarea colspan="3" class="form-control" id="remarks" name="remarks" placeholder="<?=$languageArray['enter_remark_code'][$language]?>"></textarea>
+          <!-- Remarks Section -->
+          <div class="modal-section">
+            <h6 class="section-title"><i class="fas fa-comment-alt mr-2"></i><?=$languageArray['remark_code'][$language]?></h6>
+            <div class="row">
+              <div class="col-md-12">
+                <div class="form-group-modern">
+                  <textarea class="form-control" id="remarks" name="remarks" rows="2" placeholder="<?=$languageArray['enter_remark_code'][$language]?>"></textarea>
+                </div>
               </div>
+              <?php if($allowPresetLabel == 'Y') { ?>
+              <div class="col-md-12 mt-2">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['label_code'][$language]?> <?=$languageArray['summary_code'][$language]?></label>
+                  <textarea class="form-control" id="labelSummary" name="labelSummary" readonly placeholder="<?=$languageArray['label_count_message_code'][$language] ?? 'Label counts will appear here'?>" rows="3" style="resize:none;"></textarea>
+                </div>
+              </div>
+              <?php } ?>
             </div>
           </div>
           
-          <hr>
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <h5 class="mb-0"><?=$languageArray['weight_details_code'][$language]?></h5>
-            <div class="d-flex align-items-center gap-2">
-              <button type="button" class="btn btn-success btn-sm custom-add-btn" id="addWeightBtn">
-                <i class="fas fa-plus"></i> <?=$languageArray['add_weight_code'][$language]?>
-              </button>
-              <button type="button" class="btn btn-info btn-sm custom-download-btn" id="bulkAddBtn" style="margin-left: 15px;">
-                <i class="fas fa-layer-group"></i> Bulk Add
-              </button>
+          <!-- Weight Details Section -->
+          <div class="modal-section mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="section-title mb-0"><i class="fas fa-balance-scale mr-2"></i><?=$languageArray['weight_details_code'][$language]?></h6>
+              <div class="d-flex align-items-center" style="gap:0.5rem;">
+                <button type="button" class="btn btn-modern btn-modern-primary btn-sm" id="addWeightBtn">
+                  <i class="fas fa-plus mr-1"></i><?=$languageArray['add_weight_code'][$language]?>
+                </button>
+                <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="bulkAddBtn">
+                  <i class="fas fa-layer-group mr-1"></i><?=$languageArray['bulk_add_code'][$language]?>
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
+                <thead class="thead-light">
+                  <tr class="text-center">
+                    <th style="width:10%;"><?=$languageArray['supplier_code'][$language]?></th>
+                    <th style="width:10%;"><?=$languageArray['category_code'][$language]?></th>
+                    <th style="width:10%;"><?=$languageArray['product_code'][$language]?></th>
+                    <th style="width:8%;"><?=$languageArray['grade_code'][$language]?></th>
+                    <th style="width:10%;"><?=$languageArray['packaging_size_code'][$language]?></th>
+                    <th style="width:8%;"><?=$languageArray['label_code'][$language]?></th>
+                    <th style="width:5%;"><?=$languageArray['unit_per_box_code'][$language]?></th>
+                    <th style="width:5%;"><?=$languageArray['gross_code'][$language]?></th>
+                    <th style="width:5%;"><?=$languageArray['tare_code'][$language]?></th>
+                    <th style="width:5%;"><?=$languageArray['weight_code'][$language]?></th>
+                    <th style="width:8%;"><?=$languageArray['time_code'][$language]?></th>
+                    <?php if($allowPhoto == 'Y') { ?>
+                    <th style="width:4%;"><?=$languageArray['photo_code'][$language]?></th>
+                    <?php } ?>
+                    <th style="width:6%;"><?=$languageArray['actions_code'][$language]?></th>
+                  </tr>
+                </thead>
+                <tbody id="weightDetailsTable"></tbody>
+              </table>
             </div>
           </div>
-          <div class="row">
-            <table class="table table-bordered nowrap table-striped align-middle" style="width:100%">
-              <thead>
-                <tr>
-                  <th width="15%"><?=$languageArray['category_code'][$language]?></th>
-                  <th width="15%"><?=$languageArray['product_code'][$language]?></th>
-                  <th width="10%"><?=$languageArray['grade_code'][$language]?></th>
-                  <th><?=$languageArray['packaging_size_code'][$language]?></th>
-                  <th><?=$languageArray['unit_per_box_code'][$language]?></th>
-                  <th><?=$languageArray['gross_code'][$language]?></th>
-                  <th><?=$languageArray['tare_code'][$language]?></th>
-                  <th><?=$languageArray['weight_code'][$language]?></th>
-                  <th><?=$languageArray['time_code'][$language]?></th>
-                  <?php if($allowPhoto == 'Y') { ?>
-                  <th><?=$languageArray['photo_code'][$language]?></th>
-                  <?php } ?>
-                  <th width="8%"><?=$languageArray['actions_code'][$language]?></th>
-                </tr>
-              </thead>
-              <tbody id="weightDetailsTable">
-                <!-- Weight details will be populated here -->
-              </tbody>
-            </table>
-          </div>
-
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-primary custom-delete-btn" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-          <button type="submit" class="btn btn-primary custom-add-btn" id="saveButton"><?=$languageArray['save_code'][$language]?></button>
+          <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+          <button type="submit" class="btn btn-modern btn-modern-primary" id="saveButton"><i class="fas fa-save mr-1"></i><?=$languageArray['save_code'][$language]?></button>
         </div>
       </form>
     </div> <!-- /.modal-content -->
   </div> <!-- /.modal-dialog -->
 </div> <!-- /.modal -->   
 
-<div class="modal fade" id="bulkAddModal">
-  <div class="modal-dialog" style="max-width: 50%;">
+<div class="modal fade modal-modern" id="bulkAddModal">
+  <div class="modal-dialog" style="max-width:700px;">
     <div class="modal-content">
-      <form id="bulkAddForm" novalidate class="custom-model-extend-form">
-      <div class="modal-header bg-gray-dark color-palette">
-        <h4 class="modal-title"><?=$languageArray['bulk_add_code'][$language]?></h4>
-        <button type="button" class="close custom-close-btn-icon color-palette" data-dismiss="modal" aria-label="Close">
+      <form id="bulkAddForm" novalidate>
+      <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff;">
+        <h5 class="modal-title"><i class="fas fa-layer-group mr-2"></i><?=$languageArray['bulk_add_code'][$language]?></h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label><?=$languageArray['bulk_no_code'][$language]?> *</label>
-          <input type="number" class="form-control" id="bulkNo" min="1" value="1" required>
-        </div>
-        <div class="form-group">
-          <label><?=$languageArray['category_code'][$language]?> *</label>
-          <select class="form-control select2" id="bulkCategory" required>
-            <option value="" selected disabled>Select Category</option>
-          </select>
-          <div class="invalid-feedback">Please select a category.</div>
-        </div>
-        <div class="form-group">
-          <label><?=$languageArray['product_code'][$language]?> *</label>
-          <select class="form-control select2" id="bulkProduct" required>
-            <option value="" selected disabled>Select Product</option>
-          </select>
-          <div class="invalid-feedback">Please select a product.</div>
-        </div>
-        <div class="form-group">
-          <label><?=$languageArray['grade_code'][$language]?> *</label>
-          <select class="form-control select2" id="bulkGrade" required>
-          </select>
-          <div class="invalid-feedback">Please select a grade.</div>
-        </div>
-        <div class="form-group">
-          <label><?=$languageArray['packaging_size_code'][$language]?> *</label>
-          <select class="form-control select2" id="bulkPackagingSize" required>
-            <option value="" selected disabled>Select Packaging</option>
-          </select>
-          <div class="invalid-feedback">Please select a packaging size.</div>
-        </div>
-        <div class="form-group">
-          <label><?=$languageArray['unit_per_box_code'][$language]?> *</label>
-          <input type="number" class="form-control" id="bulkUnitPerBox" step="1" value="0" min="1" required>
-        </div>
-        <div class="form-group">
-          <label><?=$languageArray['weight_code'][$language]?> *</label>
-          <input type="number" class="form-control" id="bulkWeight" step="0.01" value="0.00" min="0.01" required>
-        </div>
-        <div class="form-group">
-          <label><?=$languageArray['time_code'][$language]?> *</label>
-          <input type="time" class="form-control" id="bulkTime" required>
+      <div class="modal-body" style="background: #f8f9ff;">
+        <div class="row">
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['bulk_no_code'][$language]?> <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" id="bulkNo" min="1" value="1" required>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['time_code'][$language]?> <span class="text-danger">*</span></label>
+              <input type="time" class="form-control" id="bulkTime" required>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['supplier_code'][$language]?></label>
+              <select class="form-control select2" id="bulkSupplier">
+                <option value="" selected disabled>Select Supplier</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['category_code'][$language]?> <span class="text-danger">*</span></label>
+              <select class="form-control select2" id="bulkCategory" required>
+                <option value="" selected disabled>Select Category</option>
+              </select>
+              <div class="invalid-feedback"><?=$languageArray['please_select_category_code'][$language]?></div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['product_code'][$language]?> <span class="text-danger">*</span></label>
+              <select class="form-control select2" id="bulkProduct" required>
+                <option value="" selected disabled>Select Product</option>
+              </select>
+              <div class="invalid-feedback"><?=$languageArray['please_select_product_code'][$language]?></div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['grade_code'][$language]?> <span class="text-danger">*</span></label>
+              <select class="form-control select2" id="bulkGrade" required>
+              </select>
+              <div class="invalid-feedback"><?=$languageArray['please_select_grade_code'][$language]?></div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['packaging_size_code'][$language]?> <span class="text-danger">*</span></label>
+              <select class="form-control select2" id="bulkPackagingSize" required>
+                <option value="" selected disabled>Select Packaging</option>
+              </select>
+              <div class="invalid-feedback"><?=$languageArray['please_select_packaging_size_code'][$language]?></div>
+            </div>
+          </div>
+          <?php if($allowPresetLabel == 'Y') { ?>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['label_code'][$language]?></label>
+              <select class="form-control select2" id="bulkLabel">
+                <option value="" selected disabled>Select Label</option>
+                <option value="!">!</option>
+                <option value="@">@</option>
+                <option value="#">#</option>
+                <option value="$">$</option>
+                <option value="%">%</option>
+                <option value="^">^</option>
+                <option value="&amp;">&amp;</option>
+                <option value="*">*</option>
+                <option value="(">(</option>
+                <option value=")">)</option>
+              </select>
+            </div>
+          </div>
+          <?php } ?>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['unit_per_box_code'][$language]?> <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" id="bulkUnitPerBox" step="1" value="0" min="1" required>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern"><?=$languageArray['weight_code'][$language]?> <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" id="bulkWeight" step="0.01" value="0.00" min="0.01" required>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-primary custom-delete-btn" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-        <button type="submit" class="btn btn-success custom-add-btn" id="bulkAddSubmit"><?=$languageArray['add_code'][$language]?></button>
+      <div class="modal-footer" style="background: #f8f9ff; border-top: 1px solid #e0e4f5;">
+        <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+        <button type="submit" class="btn btn-modern" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none;" id="bulkAddSubmit"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_code'][$language]?></button>
       </div>
-    </div>
       </form>
+    </div>
   </div>
 </div>
 
-<div class="modal fade" id="shipmentModal">
-  <div class="modal-dialog" style="max-width: 60%">
+<div class="modal fade modal-modern" id="shipmentModal">
+  <div class="modal-dialog" style="max-width: 600px;">
     <div class="modal-content">
       <form role="form" id="shipmentForm" novalidate>
-        <div class="modal-header bg-gray-dark color-palette">
-          <h4 class="modal-title"><?=$languageArray['shipment_code'][$language]?></h4>
-          <button type="button" class="close bg-gray-dark color-palette" data-dismiss="modal" aria-label="Close">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-shipping-fast mr-2 text-muted"></i><?=$languageArray['shipment_code'][$language]?></h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
         </div>
         <div class="modal-body">
           <input type="hidden" id="shipmentBatchId" name="shipmentBatchId">
-          <div class="form-group">
-            <label><?=$languageArray['loading_date_code'][$language]?> *</label>
+          <div class="form-group-modern">
+            <label class="form-label-modern"><?=$languageArray['loading_date_code'][$language]?> <span class="text-danger">*</span></label>
             <div class="input-group date" id="shipmentLoadingDatePicker" data-target-input="nearest">
               <input type="text" class="form-control datetimepicker-input" data-target="#shipmentLoadingDatePicker" id="shipmentLoadingDate" name="shipmentLoadingDate" required/>
               <div class="input-group-append" data-target="#shipmentLoadingDatePicker" data-toggle="datetimepicker">
@@ -415,8 +475,8 @@ else{
               </div>
             </div>
           </div>
-          <div class="form-group">
-            <label><?=$languageArray['customer_code'][$language]?> *</label>
+          <div class="form-group-modern">
+            <label class="form-label-modern"><?=$languageArray['customer_code'][$language]?> <span class="text-danger">*</span></label>
             <select class="form-control select2" id="shipmentCustomer" name="shipmentCustomer" required>
               <option value="" selected disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
               <?php while($rowCustomer = mysqli_fetch_assoc($customers)){ ?>
@@ -424,8 +484,8 @@ else{
               <?php } ?>
             </select>
           </div>
-          <div class="form-group">
-            <label><?=$languageArray['shipment_types_code'][$language]?> *</label>
+          <div class="form-group-modern">
+            <label class="form-label-modern"><?=$languageArray['shipment_types_code'][$language]?> <span class="text-danger">*</span></label>
             <select class="form-control select2" id="shipmentType" name="shipmentType" required>
               <option value="" selected disabled hidden><?=$languageArray['please_select_code'][$language]?></option>
               <?php while($rowShipment = mysqli_fetch_assoc($shipmentTypes)){ ?>
@@ -433,44 +493,40 @@ else{
               <?php } ?>
             </select>
           </div>
-          <div class="form-group">
-            <label><?=$languageArray['remark_code'][$language]?></label>
-            <textarea class="form-control" id="shipmentRemark" name="shipmentRemark" placeholder="<?=$languageArray['enter_remark_code'][$language]?>"></textarea>
+          <div class="form-group-modern">
+            <label class="form-label-modern"><?=$languageArray['remark_code'][$language]?></label>
+            <textarea class="form-control" id="shipmentRemark" name="shipmentRemark" rows="2" placeholder="<?=$languageArray['enter_remark_code'][$language]?>"></textarea>
           </div>
         </div>
-        <div class="modal-footer justify-content-between bg-gray-dark color-palette">
-          <button type="button" class="btn btn-primary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-          <button type="submit" class="btn btn-info"><?=$languageArray['submit_code'][$language]?></button>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+          <button type="submit" class="btn btn-modern btn-modern-primary"><i class="fas fa-shipping-fast mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
         </div>
       </form>
     </div>
   </div>
 </div>
 
-<div class="modal fade" id="cancelModal">
-  <div class="modal-dialog modal-xl" style="max-width: 90%;">
+<div class="modal fade modal-modern" id="cancelModal">
+  <div class="modal-dialog" style="max-width:500px;">
     <div class="modal-content">
-      <form role="form" id="cancelForm" class="custom-model-extend-form">
-        <div class="modal-header bg-gray-dark color-palette">
-          <h4 class="modal-title"><?=$languageArray['delete_reason_code'][$language]?></h4>
-          <button type="button" class="close custom-close-btn-icon color-palette" data-dismiss="modal" aria-label="Close">
+      <form role="form" id="cancelForm">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-trash-alt mr-2 text-danger"></i><?=$languageArray['delete_reason_code'][$language]?></h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
         </div>
         <div class="modal-body">
-          <div class="row">
-            <div class="col-md-12">
-              <div class="form-group">
-                <label><?=$languageArray['delete_reason_code'][$language]?> *</label>
-                <textarea class="form-control" id="cancelReason" name="cancelReason" rows="3" required></textarea>
-              </div>
-            </div>
-            <input type="hidden" class="form-control" id="id" name="id">
+          <div class="form-group-modern">
+            <label class="form-label-modern"><?=$languageArray['delete_reason_code'][$language]?> <span class="text-danger">*</span></label>
+            <textarea class="form-control" id="cancelReason" name="cancelReason" rows="3" required placeholder="<?=$languageArray['enter_reason_code'][$language] ?? 'Enter reason for deletion...'?>"></textarea>
           </div>
+          <input type="hidden" class="form-control" id="id" name="id">
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-primary custom-delete-btn" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-          <button type="submit" class="btn btn-success custom-add-btn" id="submitCancel"><?=$languageArray['submit_code'][$language]?></button>
+          <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+          <button type="submit" class="btn btn-modern btn-modern-danger" id="submitCancel"><i class="fas fa-trash mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
         </div>
       </form>
     </div>
@@ -481,10 +537,12 @@ else{
 // Values
 var weightCount = 0;
 var allowPhoto = '<?=$allowPhoto?>';
+var allowPresetLabel = '<?=$allowPresetLabel?>';
 var categoryOptions = `<?php while($rowCat=mysqli_fetch_assoc($categories)){ ?><option value="<?=$rowCat['id'] ?>"><?=$rowCat['category_name'] ?></option><?php } ?>`;
+var supplierOptions = `<?php while($rowSupplier=mysqli_fetch_assoc($supplies)){ ?><option value="<?=$rowSupplier['id'] ?>"><?=$rowSupplier['supplier_name'] ?></option><?php } ?>`;
 var productOptions = `<?php while($rowProduct=mysqli_fetch_assoc($products2)){ ?><option value="<?=$rowProduct['id'] ?>" data-category="<?=$rowProduct['category'] ?>"><?=$rowProduct['product_name'] ?></option><?php } ?>`;
 var packagingOptions = `<?php while($rowPkg=mysqli_fetch_assoc($packagings2)){ ?><option value="<?=$rowPkg['id'] ?>" data-weight="<?=$rowPkg['weight'] ?>"><?=$rowPkg['packaging_name'] ?></option><?php } ?>`;
-var gradeOptions = `<?php while($rowGrade=mysqli_fetch_assoc($grades2)){ ?><option value="<?=$rowGrade['id'] ?>" data-product="<?=$rowGrade['product_id'] ?>" data-name="<?=$rowGrade['units'] ?>"><?=$rowGrade['units'] ?></option><?php } ?>`;
+var gradeOptions = `<?php while($rowGrade=mysqli_fetch_assoc($grades2)){ ?><option value="<?=$rowGrade['id'] ?>" data-product="<?=$rowGrade['product_id'] ?>" data-type="<?=$rowGrade['grade_type'] ?? 'Local'?>" data-name="<?=$rowGrade['units'] ?>"><?=$rowGrade['units'] ?></option><?php } ?>`;
 
 $(function () {
   $('#uomhidden').hide();
@@ -517,7 +575,7 @@ $(function () {
         allowClear: true,
         placeholder: "Please Select",
         // Conditionally set dropdownParent based on the element’s location
-        dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal-body') : undefined
+        dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal-content') : undefined
     });
   });
 
@@ -525,6 +583,7 @@ $(function () {
   var toDateI = $('#toDate').val();
   var locationI = $('#locationFilter').val() ? $('#locationFilter').val() : '';
   var productionLineI = $('#productionLineFilter').val() ? $('#productionLineFilter').val() : '';
+  var categoryI = $('#categoryFilter').val() ? $('#categoryFilter').val() : 'all';
 
   var table = $("#weightTable").DataTable({
     "responsive": true,
@@ -535,13 +594,18 @@ $(function () {
     'searching': true,
     'order': [[ 1, 'asc' ]],
     'columnDefs': [ { orderable: false, targets: [0] }],
+    'language': {
+      'emptyTable': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-inbox"></i></div><div class="empty-title"><?=$languageArray['no_records_found_code'][$language] ?? 'No Records Found'?></div><div class="empty-message"><?=$languageArray['no_records_message_code'][$language] ?? 'Try adjusting your search or filter criteria'?></div></div>',
+      'zeroRecords': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-search"></i></div><div class="empty-title"><?=$languageArray['no_matching_records_code'][$language] ?? 'No Matching Records'?></div><div class="empty-message"><?=$languageArray['no_matching_message_code'][$language] ?? 'No results match your current filters.'?></div></div>'
+    },
     'ajax': {
       'url':'php/modules/packagingBatches/filterPackagingBatches.php',
       'data': {
         fromDate: fromDateI,
         toDate: toDateI,
         location: locationI,
-        productionLine: productionLineI
+        productionLine: productionLineI,
+        category: categoryI
       } 
     },
     'columns': [
@@ -553,17 +617,18 @@ $(function () {
       { 
         data: 'id',
         class: 'action-button',
+        orderable: false,
         render: function ( data, type, row ) {
-          var buttons = '<div class="d-flex flex-nowrap" style="gap:4px;">';
-          if(<?=$allowEdit == 'Y' ? 'true' : 'false'?>) {
-            buttons += '<button type="button" id="edit'+data+'" onclick="edit('+data+')" class="btn btn-success btn-sm custom-pencil-icon-btn"><i class="fas fa-pen"></i></button>';
+          var buttons = '<div class="d-flex" style="gap:4px;">';
+          if(<?=$userAllowEdit == 'Y' ? 'true' : 'false'?>) {
+            buttons += '<button type="button" onclick="edit('+data+')" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fas fa-pen"></i></button>';
           }
-          buttons += '<button type="button" id="print'+data+'" onclick="printBatch('+data+')" class="btn btn-warning btn-sm"><i class="fas fa-print"></i></button>';
+          buttons += '<button type="button" onclick="printBatch('+data+')" class="btn btn-sm btn-outline-secondary" title="Print"><i class="fas fa-print"></i></button>';
           if(row.status !== 'completed') {
-            buttons += '<button type="button" id="shipment'+data+'" onclick="openShipmentModal('+data+')" class="btn btn-info btn-sm"><i class="fas fa-shipping-fast"></i></button>';
+            buttons += '<button type="button" onclick="openShipmentModal('+data+')" class="btn btn-sm btn-outline-info" title="Shipment"><i class="fas fa-shipping-fast"></i></button>';
           }
-          if(<?=$allowDelete == 'Y' ? 'true' : 'false'?>) {
-            buttons += '<button type="button" id="deactivate'+data+'" onclick="deactivate('+data+')" class="btn btn-danger btn-sm custom-trash-icon-btn"><i class="fas fa-trash"></i></button>';
+          if(<?=$userAllowDelete == 'Y' ? 'true' : 'false'?>) {
+            buttons += '<button type="button" onclick="deactivate('+data+')" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>';
           }
           buttons += '</div>';
           return buttons;
@@ -610,6 +675,7 @@ $(function () {
     var toDateI = $('#toDate').val();
     var locationI = $('#locationFilter').val() ? $('#locationFilter').val() : '';
     var productionLineI = $('#productionLineFilter').val() ? $('#productionLineFilter').val() : '';
+    var categoryI = $('#categoryFilter').val() ? $('#categoryFilter').val() : 'all';
 
     //Destroy the old Datatable
     $("#weightTable").DataTable().clear().destroy();
@@ -624,13 +690,18 @@ $(function () {
       'searching': true,
       'order': [[ 1, 'asc' ]],
       'columnDefs': [ { orderable: false, targets: [0] }],
+      'language': {
+        'emptyTable': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-inbox"></i></div><div class="empty-title"><?=$languageArray['no_records_found_code'][$language] ?? 'No Records Found'?></div><div class="empty-message"><?=$languageArray['no_records_message_code'][$language] ?? 'Try adjusting your search or filter criteria'?></div></div>',
+        'zeroRecords': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-search"></i></div><div class="empty-title"><?=$languageArray['no_matching_records_code'][$language] ?? 'No Matching Records'?></div><div class="empty-message"><?=$languageArray['no_matching_message_code'][$language] ?? 'No results match your current filters.'?></div></div>'
+      },
       'ajax': {
       'url':'php/modules/packagingBatches/filterPackagingBatches.php',
         'data': {
           fromDate: fromDateI,
           toDate: toDateI,
           location: locationI,
-          productionLine: productionLineI
+          productionLine: productionLineI,
+          category: categoryI
         } 
       },
       'columns': [
@@ -642,17 +713,18 @@ $(function () {
         { 
           data: 'id',
           class: 'action-button',
+          orderable: false,
           render: function ( data, type, row ) {
-            var buttons = '<div class="d-flex flex-nowrap" style="gap:4px;">';
-            if(<?=$allowEdit == 'Y' ? 'true' : 'false'?>) {
-              buttons += '<button type="button" id="edit'+data+'" onclick="edit('+data+')" class="btn btn-success btn-sm"><i class="fas fa-pen"></i></button>';
+            var buttons = '<div class="d-flex" style="gap:4px;">';
+            if(<?=$userAllowEdit == 'Y' ? 'true' : 'false'?>) {
+              buttons += '<button type="button" onclick="edit('+data+')" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fas fa-pen"></i></button>';
             }
-            buttons += '<button type="button" id="print'+data+'" onclick="printBatch('+data+')" class="btn btn-warning btn-sm"><i class="fas fa-print"></i></button>';
+            buttons += '<button type="button" onclick="printBatch('+data+')" class="btn btn-sm btn-outline-secondary" title="Print"><i class="fas fa-print"></i></button>';
             if(row.status !== 'completed') {
-              buttons += '<button type="button" id="shipment'+data+'" onclick="openShipmentModal('+data+')" class="btn btn-info btn-sm"><i class="fas fa-shipping-fast"></i></button>';
+              buttons += '<button type="button" onclick="openShipmentModal('+data+')" class="btn btn-sm btn-outline-info" title="Shipment"><i class="fas fa-shipping-fast"></i></button>';
             }
-            if(<?=$allowDelete == 'Y' ? 'true' : 'false'?>) {
-              buttons += '<button type="button" id="deactivate'+data+'" onclick="deactivate('+data+')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>';
+            if(<?=$userAllowDelete == 'Y' ? 'true' : 'false'?>) {
+              buttons += '<button type="button" onclick="deactivate('+data+')" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>';
             }
             buttons += '</div>';
             return buttons;
@@ -665,22 +737,61 @@ $(function () {
   $.validator.setDefaults({
     submitHandler: function () {
       if($('#extendModal').hasClass('show')){
-        // Validate select2 dropdowns in weight details rows
         var valid = true;
         var errorMsg = '';
         $('#weightDetailsTable tr').each(function(i) {
           var rowNum = i + 1;
-          if (!$(this).find('select[name*="[category]"]').val()) { errorMsg = 'Row ' + rowNum + ': Category is required.'; valid = false; return false; }
-          if (!$(this).find('select[name*="[product]"]').val()) { errorMsg = 'Row ' + rowNum + ': Product is required.'; valid = false; return false; }
-          if (!$(this).find('select[name*="[grade]"]').val()) { errorMsg = 'Row ' + rowNum + ': Grade is required.'; valid = false; return false; }
-          if (!$(this).find('select[name*="[packaging_size]"]').val()) { errorMsg = 'Row ' + rowNum + ': Packaging size is required.'; valid = false; return false; }
+
+          if (!$(this).find('select[name*="[category]"]').val()) {
+            errorMsg = 'Row ' + rowNum + ': Category is required.';
+            valid = false;
+            return false;
+          }
+
+          if (!$(this).find('select[name*="[product]"]').val()) {
+            errorMsg = 'Row ' + rowNum + ': Product is required.';
+            valid = false;
+            return false;
+          }
+
+          if (!$(this).find('select[name*="[grade]"]').val()) {
+            errorMsg = 'Row ' + rowNum + ': Grade is required.';
+            valid = false;
+            return false;
+          }
+
+          if (!$(this).find('select[name*="[packaging_size]"]').val()) {
+            errorMsg = 'Row ' + rowNum + ': Packaging size is required.';
+            valid = false;
+            return false;
+          }
+
           var gross = parseFloat($(this).find('input[name*="[gross]"]').val() || 0);
-          if (gross <= 0) { errorMsg = 'Row ' + rowNum + ': Gross must be greater than 0.'; valid = false; return false; }
+          if (gross <= 0) {
+            errorMsg = 'Row ' + rowNum + ': Gross must be greater than 0.';
+            valid = false;
+            return false;
+          }
+
           var net = parseFloat($(this).find('input[name*="[weight]"]').val() || 0);
-          if (net < 0) { errorMsg = 'Row ' + rowNum + ': Net weight cannot be negative.'; valid = false; return false; }
-          if (net === 0) { errorMsg = 'Row ' + rowNum + ': Net weight is 0. Check gross and tare values.'; valid = false; return false; }
+          if (net < 0) {
+            errorMsg = 'Row ' + rowNum + ': Net weight cannot be negative.';
+            valid = false;
+            return false;
+          }
+
+          if (net === 0) {
+            errorMsg = 'Row ' + rowNum + ': Net weight is 0. Check gross and tare values.';
+            valid = false;
+            return false;
+          }
         });
-        if (!valid) { toastr["error"](errorMsg, "Validation Error:"); return; }
+
+        if (!valid) {
+          toastr["error"](errorMsg, "Validation Error:");
+          return;
+        }
+
         $('#spinnerLoading').show();
         var formData = new FormData($('#extendForm')[0]);
         $.ajax({
@@ -695,11 +806,9 @@ $(function () {
               $('#extendModal').modal('hide');
               toastr["success"](obj.message, "Success:");
               $('#weightTable').DataTable().ajax.reload();
-            }
-            else if(obj.status === 'failed'){
+            } else if(obj.status === 'failed'){
               toastr["error"](obj.message, "Failed:");
-            }
-            else{
+            } else {
               toastr["error"]("Something wrong when edit", "Failed:");
             }
             $('#spinnerLoading').hide();
@@ -709,7 +818,7 @@ $(function () {
             $('#spinnerLoading').hide();
           }
         });
-      }else if($('#shipmentModal').hasClass('show')){
+      } else if($('#shipmentModal').hasClass('show')){
         $('#spinnerLoading').show();
         var loadingDate = $('#shipmentLoadingDate').val();
         var customerId  = $('#shipmentCustomer').val();
@@ -720,15 +829,15 @@ $(function () {
         };
         $.each(shipmentBatchItems, function(i, item) {
           postData['items[' + i + '][packaging_batch_item_id]'] = item.id;
-          postData['items[' + i + '][packaging_batch_id]']      = item.packaging_batch_id;
-          postData['items[' + i + '][customer_id]']             = customerId;
-          postData['items[' + i + '][product_id]']              = item.product_id;
-          postData['items[' + i + '][grade]']                   = item.grade;
-          postData['items[' + i + '][packaging_size]']          = item.packaging_size;
-          postData['items[' + i + '][units_per_box]']           = item.units_per_box;
-          postData['items[' + i + '][weight]']                  = item.weight;
-          postData['items[' + i + '][loading_time]']            = moment().format('HH:mm');
-          postData['items[' + i + '][remarks]']                  = $('#shipmentRemark').val();
+          postData['items[' + i + '][packaging_batch_id]'] = item.packaging_batch_id;
+          postData['items[' + i + '][customer_id]'] = customerId;
+          postData['items[' + i + '][product_id]'] = item.product_id;
+          postData['items[' + i + '][grade]'] = item.grade;
+          postData['items[' + i + '][packaging_size]'] = item.packaging_size;
+          postData['items[' + i + '][units_per_box]'] = item.units_per_box;
+          postData['items[' + i + '][weight]'] = item.weight;
+          postData['items[' + i + '][loading_time]'] = moment().format('HH:mm');
+          postData['items[' + i + '][remarks]'] = $('#shipmentRemark').val();
         });
         $.post('php/modules/loading/loadingOrder.php', postData, function(data){
           var obj = JSON.parse(data);
@@ -743,21 +852,17 @@ $(function () {
           }
           $('#spinnerLoading').hide();
         });
-      }else if($('#cancelModal').hasClass('show')){
+      } else if($('#cancelModal').hasClass('show')){
         $('#spinnerLoading').show();
         $.post('php/modules/packagingBatches/deletePackagingBatch.php', $('#cancelForm').serialize(), function(data){
           var obj = JSON.parse(data);
-
           if(obj.status === 'success'){
             $('#cancelModal').modal('hide');
             toastr["success"](obj.message, "Success:");
             $('#weightTable').DataTable().ajax.reload();
-            
-          }
-          else if(obj.status === 'failed'){
+          } else if(obj.status === 'failed'){
             toastr["error"](obj.message, "Failed:");
-          }
-          else{
+          } else {
             toastr["error"]("Something wrong when delete", "Failed:");
           }
           $('#spinnerLoading').hide();
@@ -772,9 +877,16 @@ $(function () {
     var currentTime = now.getHours().toString().padStart(2, '0') + ':' + 
                       now.getMinutes().toString().padStart(2, '0') + ':' + 
                       now.getSeconds().toString().padStart(2, '0');
+    
     var row = `
       <tr class="details">
         <input type="hidden" name="weightDetails[${idx}][batchItemId]" value="">
+        <td>
+          <select class="form-control select2" id="supplier${idx}" name="weightDetails[${idx}][supplier]" required>
+            <option value="" selected disabled>Select Supplier</option>
+            ${supplierOptions}
+          </select>
+        </td>
         <td>
           <select class="form-control select2" id="category${idx}" name="weightDetails[${idx}][category]" required>
             <option value="" selected disabled>Select Category</option>
@@ -789,9 +901,7 @@ $(function () {
         </td>
         <td>
           <select class="form-control select2" id="grade${idx}" name="weightDetails[${idx}][grade]" required>
-            <?php while($rowGrade=mysqli_fetch_assoc($grades)){ ?>
-              <option value="<?=$rowGrade['id'] ?>" data-product="<?=$rowGrade['product_id'] ?>" data-name="<?=$rowGrade['units'] ?>"><?=$rowGrade['units'] ?></option>
-            <?php } ?>
+            ${gradeOptions}
           </select>
         </td>
         <td>
@@ -801,6 +911,25 @@ $(function () {
               <option value="<?=$rowPkg['id'] ?>" data-weight="<?=$rowPkg['weight'] ?>"><?=$rowPkg['packaging_name'] ?></option>
             <?php } ?>
           </select>
+        </td>
+        <td>
+        ${allowPresetLabel == 'Y' ? 
+          `<select class="form-control select2" id="label${idx}" name="weightDetails[${idx}][label]">
+            <option value="" selected disabled>Select Label</option>
+            <option value="!">!</option>
+            <option value="@">@</option>
+            <option value="#">#</option>
+            <option value="$">$</option>
+            <option value="%">%</option>
+            <option value="^">^</option>
+            <option value="&amp;">&amp;</option>
+            <option value="*">*</option>
+            <option value="(">(</option>
+            <option value=")">)</option>
+          </select>` 
+        : 
+          `<input type="text" class="form-control" id="label${idx}" name="weightDetails[${idx}][label]">`
+        }
         </td>
         <td><input type="number" class="form-control" id="unitPerBox${idx}" name="weightDetails[${idx}][unit_per_box]" step="1" value="0" min="1" required></td>
         <td><input type="number" class="form-control" id="gross${idx}" name="weightDetails[${idx}][gross]" step="0.01" value="0.00" min="0.01" required></td>
@@ -821,13 +950,21 @@ $(function () {
       </tr>
     `;
     $('#weightDetailsTable').append(row);
+    
+    // Store original options for the new grade select
+    var newGradeSelect = $(`#grade${idx}`);
+    newGradeSelect.data('original-options', gradeOptions);
 
     $('.select2').select2({
       allowClear: true,
       placeholder: "Please Select",
-      dropdownParent: $('#extendModal .modal-body'),
+      dropdownParent: $('#extendModal .modal-content'),
       width: '100%'
     });
+  });
+
+  $('#weightDetailsTable').on('change', 'select[name*="[label]"]', function() {
+    updateLabelSummary();
   });
 
   $('#weightDetailsTable').on('input', 'input[id^="gross"], input[id^="tare"]', function() {
@@ -861,7 +998,7 @@ $(function () {
     productSelect.val('').select2({
       allowClear: true,
       placeholder: "Please Select",
-      dropdownParent: $('#extendModal .modal-body'),
+      dropdownParent: $('#extendModal .modal-content'),
       width: '100%'
     });
   });
@@ -872,7 +1009,7 @@ $(function () {
     var productId = $(this).val();
     var productName = $(this).find('option:selected').text();
     
-    // Filter grades by selected product
+    // Filter grades by selected product and type
     var gradeSelect = row.find('select[name*="[grade]"]');
     var currentGrade = gradeSelect.val();
     var currentGradeId = gradeSelect.find(':selected').data('id');
@@ -888,21 +1025,20 @@ $(function () {
     // Reset to original options
     gradeSelect.html(gradeSelect.data('original-options'));
     
-    if(productId) {
-      // Remove options that don't match the selected product
-      gradeSelect.find('option').each(function() {
-        var gradeProduct = $(this).attr('data-product');
-        if(gradeProduct && gradeProduct != productId) {
-          $(this).remove();
-        }
-      });
-    }
-    
+    // Remove options that don't match the selected product and type
+    gradeSelect.find('option').each(function() {
+      var gradeProduct = $(this).attr('data-product');
+      var productMatch = !productId || !gradeProduct || gradeProduct == productId;
+      if(!productMatch) {
+        $(this).remove();
+      }
+    });
+
     // Recreate Select2
     gradeSelect.select2({
       allowClear: true,
       placeholder: "Please Select",
-      dropdownParent: $('#extendModal .modal-body'),
+      dropdownParent: $('#extendModal .modal-content'),
       width: '100%'
     });
     
@@ -934,13 +1070,19 @@ $(function () {
   // Bulk Add
   var now = new Date();
   $('#bulkAddBtn').on('click', function() {
+    $('#bulkSupplier').html('<option value="" selected disabled>Select Supplier</option>' + supplierOptions);
     $('#bulkCategory').html('<option value="" selected disabled>Select Category</option>' + categoryOptions);
     $('#bulkProduct').html('<option value="" selected disabled>Select Product</option>' + productOptions);
     $('#bulkGrade').html(gradeOptions);
     $('#bulkPackagingSize').html('<option value="" selected disabled>Select Packaging</option>' + packagingOptions);
 
-    ['#bulkCategory','#bulkProduct','#bulkGrade','#bulkPackagingSize'].forEach(function(id) {
-      $(id).val(null).select2({ allowClear: true, placeholder: 'Please Select', dropdownParent: $('#bulkAddModal .modal-body'), width: '100%' });
+    ['#bulkSupplier','#bulkCategory','#bulkProduct','#bulkGrade','#bulkPackagingSize','#bulkLabel'].forEach(function(id) {
+      $(id).val(null).select2({ 
+        allowClear: true, 
+        placeholder: 'Please Select', 
+        dropdownParent: $('#bulkAddModal .modal-content'), 
+        width: '100%' 
+      });
     });
 
     $('#bulkAddModal').find('#bulkNo').val(1);
@@ -960,7 +1102,12 @@ $(function () {
         $(this).remove();
       }
     });
-    productSelect.val('').select2({ allowClear: true, placeholder: "Please Select", dropdownParent: $('#bulkAddModal .modal-body'), width: '100%' });
+    productSelect.val('').select2({ 
+      allowClear: true, 
+      placeholder: "Please Select", 
+      dropdownParent: $('#bulkAddModal .modal-content'), 
+      width: '100%' 
+    });
     $('#bulkGrade').val('').trigger('change');
   });
 
@@ -969,11 +1116,18 @@ $(function () {
     var gradeSelect = $('#bulkGrade');
     gradeSelect.html(gradeOptions);
     gradeSelect.find('option').each(function() {
-      if ($(this).attr('data-product') && $(this).attr('data-product') != productId) {
+      var gradeProduct = $(this).attr('data-product');
+      var productMatch = !productId || !gradeProduct || gradeProduct == productId;
+      if(!productMatch) {
         $(this).remove();
       }
     });
-    gradeSelect.val('').select2({ allowClear: true, placeholder: "Please Select", dropdownParent: $('#bulkAddModal .modal-body'), width: '100%' });
+    gradeSelect.val('').select2({ 
+      allowClear: true, 
+      placeholder: "Please Select", 
+      dropdownParent: $('#bulkAddModal .modal-content'), 
+      width: '100%' 
+    });
   });
 
   $('#bulkAddForm').on('submit', function(e) {
@@ -990,25 +1144,40 @@ $(function () {
         el.closest('.form-group').find('.invalid-feedback').hide();
       }
     });
-    if (!valid) return;
-    var bulkNo = parseInt($('#bulkNo').val());
-    if (!bulkNo || bulkNo < 1) { alert('Please enter a valid bulk number.'); return; }
 
+    if (!valid) return;
+
+    var bulkNo = parseInt($('#bulkNo').val());
+    if (!bulkNo || bulkNo < 1) {
+      alert('Please enter a valid bulk number.');
+      return;
+    }
+
+    var supplierVal = $('#bulkSupplier').val();
+    var supplierText = $('#bulkSupplier option:selected').text();
     var categoryVal = $('#bulkCategory').val();
     var categoryText = $('#bulkCategory option:selected').text();
     var productVal = $('#bulkProduct').val();
     var productText = $('#bulkProduct option:selected').text();
     var gradeVal = $('#bulkGrade').val();
     var packagingVal = $('#bulkPackagingSize').val();
+    var labelVal = $('#bulkLabel').val();
     var unitPerBox = $('#bulkUnitPerBox').val();
     var weight = $('#bulkWeight').val();
     var time = $('#bulkTime').val();
 
     for (var i = 0; i < bulkNo; i++) {
       var idx = weightCount++;
+      
       var row = `
         <tr class="details">
           <input type="hidden" name="weightDetails[${idx}][batchItemId]" value="">
+          <td>
+            <select class="form-control select2" id="supplier${idx}" name="weightDetails[${idx}][supplier]" required>
+              <option value="" selected disabled>Select Supplier</option>
+              ${supplierOptions}
+            </select>
+          </td>
           <td>
             <select class="form-control select2" id="category${idx}" name="weightDetails[${idx}][category]" required>
               <option value="" selected disabled>Select Category</option>
@@ -1032,6 +1201,25 @@ $(function () {
               ${packagingOptions}
             </select>
           </td>
+          <td>
+          ${allowPresetLabel == 'Y' ? 
+            `<select class="form-control select2" id="label${idx}" name="weightDetails[${idx}][label]">
+              <option value="" selected disabled>Select Label</option>
+              <option value="!">!</option>
+              <option value="@">@</option>
+              <option value="#">#</option>
+              <option value="$">$</option>
+              <option value="%">%</option>
+              <option value="^">^</option>
+              <option value="&amp;">&amp;</option>
+              <option value="*">*</option>
+              <option value="(">(</option>
+              <option value=")">)</option>
+            </select>` 
+          : 
+            `<input type="text" class="form-control" id="label${idx}" name="weightDetails[${idx}][label]">`
+          }
+          </td>
           <td><input type="number" class="form-control" id="unitPerBox${idx}" name="weightDetails[${idx}][unit_per_box]" step="1" value="${unitPerBox}" min="1" required></td>
           <td><input type="number" class="form-control" id="gross${idx}" name="weightDetails[${idx}][gross]" step="0.01" value="${parseFloat(weight).toFixed(2)}" min="0.01" required></td>
           <td><input type="number" class="form-control" id="tare${idx}" name="weightDetails[${idx}][tare]" step="0.01" value="0.00"></td>
@@ -1052,36 +1240,45 @@ $(function () {
 
       var tr = $('#weightDetailsTable tr:last');
 
-      // Set category and filter products
+      // Set Supplier
+      var supplierSelect = tr.find(`select[name="weightDetails[${idx}][supplier]"]`);
+      supplierSelect.val(supplierVal);
+
+      // Set Category
       var catSelect = tr.find(`select[name="weightDetails[${idx}][category]"]`);
       catSelect.val(categoryVal);
 
       var prodSelect = tr.find(`select[name="weightDetails[${idx}][product]"]`);
       prodSelect.data('original-options', prodSelect.html());
       prodSelect.find('option').each(function() {
-        if ($(this).val() && $(this).data('category') != categoryVal) { $(this).remove(); }
+        if ($(this).val() && $(this).data('category') != categoryVal) {
+          $(this).remove();
+        }
       });
       prodSelect.val(productVal);
 
-      // Filter and set grade
       var gradeSelect = tr.find(`select[name="weightDetails[${idx}][grade]"]`);
       gradeSelect.data('original-options', gradeSelect.html());
       gradeSelect.find('option').each(function() {
-        if ($(this).attr('data-product') && $(this).attr('data-product') != productVal) { $(this).remove(); }
+        if ($(this).attr('data-product') && $(this).attr('data-product') != productVal) {
+          $(this).remove();
+        }
       });
       gradeSelect.val(gradeVal);
 
       tr.find(`select[name="weightDetails[${idx}][packaging_size]"]`).val(packagingVal);
+      if (allowPresetLabel == 'Y') {
+        tr.find(`select[name="weightDetails[${idx}][label]"]`).val(labelVal);
+      }
     }
 
     $('.select2').select2({
       allowClear: true,
       placeholder: "Please Select",
-      dropdownParent: $('#extendModal .modal-body'),
+      dropdownParent: $('#extendModal .modal-content'),
       width: '100%'
     });
 
-    // Set values after Select2 init
     $('#weightDetailsTable tr').slice(-bulkNo).each(function(i) {
       var idx = weightCount - bulkNo + i;
       $(this).find(`select[name="weightDetails[${idx}][category]"]`).val(categoryVal).trigger('change.select2');
@@ -1090,6 +1287,7 @@ $(function () {
       $(this).find(`select[name="weightDetails[${idx}][packaging_size]"]`).val(packagingVal).trigger('change.select2');
     });
 
+    updateLabelSummary();
     $('#bulkAddModal').modal('hide');
   });
 
@@ -1128,67 +1326,103 @@ $(function () {
 function format (row) {
   var statusCls = { pending: 'warning', partial: 'info', completed: 'success' };
   var returnString = `
-  <div class="row">
-    <div class="col-6">
-      <p><strong><?=$languageArray['batch_no_code'][$language]?>:</strong> ${row.batch_no}</p>
-      <p><strong><?=$languageArray['locations_code'][$language]?>:</strong> ${row.locations || ''}</p>
-      <p><strong><?=$languageArray['production_lines_code'][$language]?>:</strong> ${row.production_lines || ''}</p>
+  <div class="expanded-row-content">
+    <!-- Header -->
+    <div class="expanded-header">
+      <div>
+        <div class="expanded-header-title">${row.batch_no}</div>
+        <div class="expanded-header-subtitle">${row.locations || '-'}</div>
+      </div>
+      <div class="expanded-actions">
+        ${<?=$userAllowEdit == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="edit('+row.id+')" class="btn btn-sm btn-outline-primary"><i class="fas fa-pen"></i></button>' : ''}
+        <button type="button" onclick="printBatch(${row.id})" class="btn btn-sm btn-outline-secondary"><i class="fas fa-print"></i></button>
+        ${row.status !== 'completed' ? '<button type="button" onclick="openShipmentModal('+row.id+')" class="btn btn-sm btn-outline-info"><i class="fas fa-shipping-fast"></i></button>' : ''}
+        ${<?=$userAllowDelete == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="deactivate('+row.id+')" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>' : ''}
+      </div>
     </div>
-    <div class="col-6">
-      <p><strong><?=$languageArray['packaging_date_code'][$language]?>:</strong> ${row.packaging_date || ''}</p>
-      <p><strong><?=$languageArray['status_code'][$language]?>:</strong> <span class="badge badge-${statusCls[row.status] || 'secondary'}">${row.status}</span></p>
-      <p><strong><?=$languageArray['remark_code'][$language]?>:</strong> ${row.remarks || ''}</p>
+
+    <!-- KPI Summary -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label"><?=$languageArray['packaging_date_code'][$language]?></div>
+        <div class="kpi-value">${row.packaging_date || '-'}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><?=$languageArray['production_lines_code'][$language]?></div>
+        <div class="kpi-value">${row.production_lines || '-'}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><?=$languageArray['status_code'][$language]?></div>
+        <div class="kpi-value"><span class="badge badge-${statusCls[row.status] || 'secondary'}">${row.status}</span></div>
+      </div>
     </div>
-  </div>
-  <hr>
-  <div class="row mb-2">
-    <div class="col-md-3">
-      <select class="form-control" id="productFilter_${row.id}" onchange="filterWeightTable('${row.id}')">
-        <option value=""><?=$languageArray['all_products_code'][$language]?></option>
-      </select>
+
+    <!-- Order Info -->
+    <div class="info-section">
+      <div class="info-section-title"><?=$languageArray['order_information_code'][$language] ?? 'Order Information'?></div>
+      <div class="info-grid">
+        <div><span class="info-item-label"><?=$languageArray['batch_no_code'][$language]?></span><span class="info-item-value">${row.batch_no || '-'}</span></div>
+        <div><span class="info-item-label"><?=$languageArray['locations_code'][$language]?></span><span class="info-item-value">${row.locations || '-'}</span></div>
+        <div><span class="info-item-label"><?=$languageArray['production_lines_code'][$language]?></span><span class="info-item-value">${row.production_lines || '-'}</span></div>
+      </div>
+      ${row.remarks ? '<div class="info-remark"><span class="info-item-label"><?=$languageArray['remark_code'][$language]?></span><span class="info-item-value">' + row.remarks + '</span></div>' : ''}
+      ${allowPresetLabel == 'Y' && row.label_remark ? '<div class="info-remark"><span class="info-item-label"><?=$languageArray['label_code'][$language]?> <?=$languageArray['summary_code'][$language]?></span><span class="info-item-value" style="white-space:pre-line;">' + row.label_remark + '</span></div>' : ''}
     </div>
-    <div class="col-md-3">
-      <select class="form-control" id="gradeFilter_${row.id}" onchange="filterWeightTable('${row.id}')">
-        <option value=""><?=$languageArray['all_grades_code'][$language]?></option>
-      </select>
-    </div>
-  </div>
-  <div class="row">
-    <table class="table table-bordered table-striped align-middle" id="weightTable_${row.id}" style="width:100%">
-      <thead>
-        <tr>
-          <th><?=$languageArray['product_code'][$language]?></th>
-          <th><?=$languageArray['grade_code'][$language]?></th>
-          <th><?=$languageArray['packaging_size_code'][$language]?></th>
-          <th><?=$languageArray['unit_per_box_code'][$language]?></th>
-          <th><?=$languageArray['weight_code'][$language]?></th>
-          <th><?=$languageArray['time_code'][$language]?></th>
-          <th><?=$languageArray['status_code'][$language]?></th>
-          ${allowPhoto == 'Y' ? '<th><?=$languageArray['photo_code'][$language]?></th>' : ''}
-        </tr>
-      </thead>
-      <tbody>`;
+
+    <!-- Weight Details -->
+    <div class="details-section">
+      <div class="details-header">
+        <span class="details-title"><?=$languageArray['weight_details_code'][$language]?></span>
+        <div class="details-filters">
+          <select class="form-control form-control-sm details-filter-select" id="productFilter_${row.id}" onchange="filterWeightTable('${row.id}')">
+            <option value=""><?=$languageArray['all_products_code'][$language]?></option>
+          </select>
+          <select class="form-control form-control-sm details-filter-select" id="gradeFilter_${row.id}" onchange="filterWeightTable('${row.id}')">
+            <option value=""><?=$languageArray['all_grades_code'][$language]?></option>
+          </select>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table details-table mb-0" id="weightTable_${row.id}">
+          <thead>
+            <tr>
+              <th><?=$languageArray['product_code'][$language]?></th>
+              <th><?=$languageArray['grade_code'][$language]?></th>
+              <th><?=$languageArray['packaging_size_code'][$language]?></th>
+              <th><?=$languageArray['label_code'][$language]?></th>
+              <th class="text-right"><?=$languageArray['unit_per_box_code'][$language]?></th>
+              <th class="text-right"><?=$languageArray['weight_code'][$language]?></th>
+              <th class="text-center"><?=$languageArray['time_code'][$language]?></th>
+              <th class="text-center"><?=$languageArray['status_code'][$language]?></th>
+              ${allowPhoto == 'Y' ? '<th class="text-center"><?=$languageArray['photo_code'][$language]?></th>' : ''}
+            </tr>
+          </thead>
+          <tbody>`;
 
   for (var i = 0; i < row.weightDetails.length; i++) {
     var d = row.weightDetails[i];
     var itemCls = { pending: 'warning', completed: 'success' };
     returnString += `
-      <tr>
-        <td>${d.product_name}</td>
-        <td>${d.grade_name}</td>
-        <td>${d.packaging_size_name}</td>
-        <td>${d.units_per_box}</td>
-        <td>${parseFloat(d.weight).toFixed(2)}</td>
-        <td>${d.packing_time}</td>
-        <td><span class="badge badge-${itemCls[d.status] || 'secondary'}">${d.status}</span></td>
-        ${allowPhoto == 'Y' ? '<td>' + (d.photo_path ? '<a href="php/viewPhoto.php?file=' + d.photo_path + '" target="_blank" class="btn btn-success btn-sm custom-pencil-icon-btn"><i class="fas fa-image"></i></a>' : '') + '</td>' : ''}
-      </tr>`;
+            <tr>
+              <td>${d.product_name}</td>
+              <td><span class="grade-badge">${d.grade_name}</span></td>
+              <td>${d.packaging_size_name}</td>
+              <td>${d.label}</td>
+              <td class="text-right text-mono">${d.units_per_box}</td>
+              <td class="text-right text-mono text-primary font-weight-bold">${parseFloat(d.weight).toFixed(2)}</td>
+              <td class="text-center text-muted">${d.packing_time}</td>
+              <td class="text-center"><span class="badge badge-${itemCls[d.status] || 'secondary'}">${d.status}</span></td>
+              ${allowPhoto == 'Y' ? '<td class="text-center">' + (d.photo_path ? '<a href="php/viewPhoto.php?file=' + d.photo_path + '" target="_blank" class="btn btn-outline-secondary btn-sm btn-photo"><i class="fas fa-image"></i></a>' : '-') + '</td>' : ''}
+            </tr>`;
   }
 
   returnString += `
-      </tbody>
-    </table>
-  </div>`;
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  `;
 
   return returnString;
 }
@@ -1199,6 +1433,7 @@ function newEntry(){
   $('#extendModal').find('#packagingDate').val("");
   $('#packagingDatePicker').datetimepicker('date', moment());
   $('#extendModal').find('#remarks').val("");
+  $('#extendModal').find('#labelSummary').val("");
   $('#extendModal').find('#location').val("").trigger('change');
   $('#extendModal').find('#productionLines').val("").trigger('change');
   $('#weightDetailsTable').empty();
@@ -1228,6 +1463,7 @@ function edit(id) {
       $('#extendModal').find('#id').val(obj.message.id);
       $('#extendModal').find('#batchNo').val(obj.message.batch_no);
       $('#extendModal').find('#remarks').val(obj.message.remarks);
+      $('#extendModal').find('#labelSummary').val(obj.message.label_remark);
       $('#extendModal').find('#location').val(obj.message.location).trigger('change');
       $('#extendModal').find('#productionLines').val(obj.message.production_line).trigger('change');
       
@@ -1249,6 +1485,12 @@ function edit(id) {
           var row = `
             <tr class="details">
               <input type="hidden" name="weightDetails[${idx}][batchId]" value="${detail.id || ''}">
+              <td>
+                <select class="form-control select2" id="supplier${idx}" name="weightDetails[${idx}][supplier]" required>
+                  <option value="" selected disabled>Select Supplier</option>
+                  ${supplierOptions}
+                </select>
+              </td>
               <td>
                 <select class="form-control select2" id="category${idx}" name="weightDetails[${idx}][category]" required>
                   <option value="" selected disabled>Select Category</option>
@@ -1274,6 +1516,25 @@ function edit(id) {
                   ${packagingOptions}
                 </select>
               </td>
+              <td>
+              ${allowPresetLabel == 'Y' ? 
+                `<select class="form-control select2" id="label${idx}" name="weightDetails[${idx}][label]">
+                  <option value="" selected disabled>Select Label</option>
+                  <option value="!">!</option>
+                  <option value="@">@</option>
+                  <option value="#">#</option>
+                  <option value="$">$</option>
+                  <option value="%">%</option>
+                  <option value="^">^</option>
+                  <option value="&amp;">&amp;</option>
+                  <option value="*">*</option>
+                  <option value="(">(</option>
+                  <option value=")">)</option>
+                </select>` 
+              : 
+                `<input type="text" class="form-control" id="label${idx}" name="weightDetails[${idx}][label]" value="${detail.label || ''}">`
+              }
+              </td>
               <td><input type="number" class="form-control" id="unitPerBox${idx}" name="weightDetails[${idx}][unit_per_box]" value="${detail.units_per_box || 0}" step="1" min="1" required></td>
               <td><input type="number" class="form-control" id="gross${idx}" name="weightDetails[${idx}][gross]" value="${(parseFloat(detail.gross)||0).toFixed(2)}" step="0.01" min="0.01" required></td>
               <td><input type="number" class="form-control" id="tare${idx}" name="weightDetails[${idx}][tare]" value="${(parseFloat(detail.tare)||0).toFixed(2)}" step="0.01"></td>
@@ -1293,6 +1554,9 @@ function edit(id) {
           `;
           tbody.append(row);
 
+          // Set supplier
+          tbody.find(`select[name="weightDetails[${idx}][supplier]"]`).val(detail.supplier_id);
+
           // Set category
           tbody.find(`select[name="weightDetails[${idx}][category]"]`).val(detail.category_id);
 
@@ -1310,7 +1574,9 @@ function edit(id) {
           var gradeSelect = tbody.find(`select[name="weightDetails[${idx}][grade]"]`);
           gradeSelect.data('original-options', gradeSelect.html());
           gradeSelect.find('option').each(function() {
-            if ($(this).attr('data-product') && $(this).attr('data-product') != detail.product_id) {
+            var optProduct = $(this).attr('data-product');
+            var productMatch = !optProduct || optProduct == detail.product_id;
+            if (!productMatch) {
               $(this).remove();
             }
           });
@@ -1318,6 +1584,11 @@ function edit(id) {
 
           // Set packaging size
           tbody.find(`select[name="weightDetails[${idx}][packaging_size]"]`).val(detail.packaging_size);
+
+          // Set label
+          if (allowPresetLabel == 'Y') {
+            tbody.find(`select[name="weightDetails[${idx}][label]"]`).val(detail.label || '');
+          }
         }
       }
       
@@ -1326,7 +1597,7 @@ function edit(id) {
           allowClear: true,
           placeholder: "Please Select",
           // Conditionally set dropdownParent based on the element’s location
-          dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal-body') : undefined
+          dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal-content') : undefined
         });
       });
       
@@ -1356,6 +1627,21 @@ function edit(id) {
   });
 }
 
+function updateLabelSummary() {
+  var counts = {};
+  $('#weightDetailsTable tr').each(function() {
+    var val = $(this).find('select[name*="[label]"]').val();
+    if (val) {
+      counts[val] = (counts[val] || 0) + 1;
+    }
+  });
+  var parts = [];
+  $.each(counts, function(label, count) {
+    parts.push(label + ' : ' + count);
+  });
+  $('#labelSummary').val(parts.join('\n'));
+}
+
 function reindexWeightDetails() {
   $('#weightDetailsTable tr').each(function(index) {
     $(this).find('input, select').each(function() {
@@ -1371,6 +1657,7 @@ function removeWeightDetail(button) {
   $(button).closest('tr').remove();
   reindexWeightDetails();
   updateTotals();
+  updateLabelSummary();
 }
 
 function updateTotals() {
@@ -1551,7 +1838,7 @@ function openShipmentModal(id) {
         $(sel).select2({ 
           allowClear: true, 
           placeholder: 'Please Select', 
-          dropdownParent: $('#shipmentModal .modal-body'), 
+          dropdownParent: $('#shipmentModal .modal-content'), 
           width: '100%' 
         });
       });

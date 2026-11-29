@@ -2645,3 +2645,1653 @@ DELIMITER ;
 ALTER TABLE `packaging_batch_items` ADD `gross` VARCHAR(100) NOT NULL DEFAULT '0.00' AFTER `units_per_box`;
 
 ALTER TABLE `packaging_batch_items` ADD `tare` VARCHAR(100) NOT NULL DEFAULT '0.00' AFTER `weight`;
+
+-- 12/07/2026 --
+ALTER TABLE `packaging_batch_items` ADD `label` VARCHAR(100) NULL AFTER `packaging_size`;
+
+-- 14/07/2026 --
+ALTER TABLE `companies` ADD `include_integration` VARCHAR(1) NOT NULL DEFAULT 'N' AFTER `include_sec_remark`, ADD `integration_list` TEXT NULL AFTER `include_integration`;
+
+-- 21/07/2026 --
+ALTER TABLE `companies` ADD `grading_mode` VARCHAR(20) NOT NULL DEFAULT 'Standard' AFTER `packing_mode`, ADD `batch_packaging_mode` VARCHAR(20) NOT NULL DEFAULT 'Standard' AFTER `grading_mode`;
+
+-- 03/08/2026 --
+ALTER TABLE `wholesales` ADD `payment_method` VARCHAR(100) NULL AFTER `category`;
+
+ALTER TABLE `wholesales_log` ADD `payment_method` VARCHAR(100) NULL AFTER `category`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_WHOLESALES` AFTER INSERT ON `wholesales` FOR EACH ROW INSERT INTO wholesales_log (
+    wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, location, category, payment_method, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.location, NEW.category, NEW.payment_method, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_WHOLESALES` BEFORE UPDATE ON `wholesales` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO wholesales_log (
+        wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, location, category, payment_method, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.location, NEW.category,NEW.payment_method, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `companies` ADD `include_payment` VARCHAR(1) NOT NULL DEFAULT 'N' AFTER `include_integration`;
+
+-- 05/08/2026 --
+ALTER TABLE `products` ADD `pricing_currency` INT(11) NULL AFTER `pricing_type`;
+ALTER TABLE `products` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+ALTER TABLE `products_log` ADD `pricing_currency` INT(11) NULL AFTER `pricing_type`;
+ALTER TABLE `products_log` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCTS` AFTER INSERT ON `products` FOR EACH ROW INSERT INTO products_log (
+    product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCTS` BEFORE UPDATE ON `products` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into products_log table
+    INSERT INTO products_log (
+      product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `product_customers` ADD `pricing_currency` INT(11) NULL AFTER `pricing_type`;
+ALTER TABLE `product_customers` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+ALTER TABLE `product_customers_log` ADD `pricing_currency` INT(11) NULL AFTER `pricing_type`;
+ALTER TABLE `product_customers_log` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCT_CUSTOMERS` AFTER INSERT ON `product_customers` FOR EACH ROW INSERT INTO product_customers_log (
+    product_customer_id, product_id, customer_id, grade_id, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_id, NEW.customer_id, NEW.grade_id, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCT_CUSTOMERS` BEFORE UPDATE ON `product_customers` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Skip if bulk soft-delete flag is set
+    IF @skip_customer_log IS NULL THEN
+      -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+      IF NEW.deleted = 1 THEN
+          SET action_value = 3;
+      ELSE
+          SET action_value = 2;
+      END IF;
+
+      -- Insert into product_customers_log table
+      INSERT INTO product_customers_log (
+        product_customer_id, product_id, customer_id, grade_id, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+      ) 
+      VALUES (
+          NEW.id, NEW.product_id, NEW.customer_id, NEW.grade_id, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, action_value, NEW.modified_by, NEW.modified_datetime
+      );
+    END IF;
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `product_suppliers` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+ALTER TABLE `product_suppliers_log` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCT_SUPPLIERS` AFTER INSERT ON `product_suppliers` FOR EACH ROW INSERT INTO product_suppliers_log (
+    product_supplier_id, product_id, supplier_id, grade_id, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_id, NEW.supplier_id, NEW.grade_id, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCT_SUPPLIERS` BEFORE UPDATE ON `product_suppliers` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Skip if bulk soft-delete flag is set
+    IF @skip_supplier_log IS NULL THEN
+        -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+        IF NEW.deleted = 1 THEN
+            SET action_value = 3;
+        ELSE
+            SET action_value = 2;
+        END IF;
+
+        -- Insert into product_suppliers_log table
+        INSERT INTO product_suppliers_log (
+          product_supplier_id, product_id, supplier_id, grade_id, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+        ) 
+        VALUES (
+            NEW.id, NEW.product_id, NEW.supplier_id, NEW.grade_id, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, action_value, NEW.modified_by, NEW.modified_datetime
+        );
+    END IF;
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `product_grades` ADD `pricing_currency` INT(11) NULL AFTER `pricing_type`;
+ALTER TABLE `product_grades` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+ALTER TABLE `product_grades_log` ADD `pricing_currency` INT(11) NULL AFTER `pricing_type`;
+ALTER TABLE `product_grades_log` ADD `purchasing_pricing_currency` INT(11) NULL AFTER `purchasing_pricing_type`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCT_GRADES` AFTER INSERT ON `product_grades` FOR EACH ROW INSERT INTO product_grades_log (
+    product_grade_id, product_id, grade_id, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_id, NEW.grade_id, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCT_GRADES` BEFORE UPDATE ON `product_grades` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Skip if bulk soft-delete flag is set
+    IF @skip_grade_log IS NULL THEN
+      -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+      IF NEW.deleted = 1 THEN
+          SET action_value = 3;
+      ELSE
+          SET action_value = 2;
+      END IF;
+
+      -- Insert into product_grades_log table
+      INSERT INTO product_grades_log (
+        product_grade_id, product_id, grade_id, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+      ) 
+      VALUES (
+          NEW.id, NEW.product_id, NEW.grade_id, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, action_value, NEW.modified_by, NEW.modified_datetime
+      );
+    END IF;
+END
+$$
+DELIMITER ;
+
+-- 09/08/2026 --
+ALTER TABLE `customers` ADD `customer_type` VARCHAR(10) NOT NULL DEFAULT 'Normal' AFTER `pending_bins`;
+ALTER TABLE `customers_log` ADD `customer_type` VARCHAR(10) NOT NULL DEFAULT 'Normal' AFTER `pending_bins`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_CUSTOMER` AFTER INSERT ON `customers` FOR EACH ROW INSERT INTO customers_log (
+    customer_id, customer_code, reg_no, customer_name, customer_address, customer_address2, customer_address3, customer_address4, states, customer_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, currency, parent, customer, is_manual, pending_bins, customer_type, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.customer_code, NEW.reg_no, NEW.customer_name, NEW.customer_address, NEW.customer_address2, NEW.customer_address3, NEW.customer_address4, NEW.states, NEW.customer_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.currency, NEW.parent, NEW.customer, NEW.is_manual, NEW.pending_bins, NEW.customer_type, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_CUSTOMER` BEFORE UPDATE ON `customers` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into customers_log table
+    INSERT INTO customers_log (
+      customer_id, customer_code, reg_no, customer_name, customer_address, customer_address2, customer_address3, customer_address4, states, customer_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, currency, parent, customer, is_manual, pending_bins, customer_type, action_id, action_by, event_date
+    ) 
+    VALUES (
+      NEW.id, NEW.customer_code, NEW.reg_no, NEW.customer_name, NEW.customer_address, NEW.customer_address2, NEW.customer_address3, NEW.customer_address4, NEW.states, NEW.customer_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.currency, NEW.parent, NEW.customer, NEW.is_manual, NEW.pending_bins, NEW.customer_type, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `supplies` ADD `supplier_type` VARCHAR(10) NOT NULL DEFAULT 'Normal' AFTER `currency`;
+ALTER TABLE `supplies_log` ADD `supplier_type` VARCHAR(10) NOT NULL DEFAULT 'Normal' AFTER `currency`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_SUPPLIER` AFTER INSERT ON `supplies` FOR EACH ROW INSERT INTO supplies_log (
+    supplier_id, supplier_code, reg_no, supplier_name, supplier_address, supplier_address2, supplier_address3, supplier_address4, states, supplier_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, billing_state, billing_pic, billing_phone, billing_fax, currency, supplier_type, parent, customer, is_manual, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.supplier_code, NEW.reg_no, NEW.supplier_name, NEW.supplier_address, NEW.supplier_address2, NEW.supplier_address3, NEW.supplier_address4, NEW.states, NEW.supplier_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.billing_state, NEW.billing_pic, NEW.billing_phone, NEW.billing_fax, NEW.currency, NEW.supplier_type, NEW.parent, NEW.customer, NEW.is_manual, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_SUPPLIER` BEFORE UPDATE ON `supplies` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into supplies_log table
+    INSERT INTO supplies_log (
+      supplier_id, supplier_code, reg_no, supplier_name, supplier_address, supplier_address2, supplier_address3, supplier_address4, states, supplier_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, billing_state, billing_pic, billing_phone, billing_fax, currency, supplier_type, parent, customer, is_manual, action_id, action_by, event_date
+    ) 
+    VALUES (
+      NEW.id, NEW.supplier_code, NEW.reg_no, NEW.supplier_name, NEW.supplier_address, NEW.supplier_address2, NEW.supplier_address3, NEW.supplier_address4, NEW.states, NEW.supplier_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.billing_state, NEW.billing_pic, NEW.billing_phone, NEW.billing_fax, NEW.currency, NEW.supplier_type, NEW.parent, NEW.customer, NEW.is_manual, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `product_grades` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `grade_id`;
+ALTER TABLE `product_grades_log` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `grade_id`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCT_GRADES` AFTER INSERT ON `product_grades` FOR EACH ROW INSERT INTO product_grades_log (
+    product_grade_id, product_id, grade_id, type, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_id, NEW.grade_id, NEW.type, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCT_GRADES` BEFORE UPDATE ON `product_grades` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Skip if bulk soft-delete flag is set
+    IF @skip_grade_log IS NULL THEN
+      -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+      IF NEW.deleted = 1 THEN
+          SET action_value = 3;
+      ELSE
+          SET action_value = 2;
+      END IF;
+
+      -- Insert into product_grades_log table
+      INSERT INTO product_grades_log (
+        product_grade_id, product_id, grade_id, type, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+      ) 
+      VALUES (
+          NEW.id, NEW.product_id, NEW.grade_id, NEW.type, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, action_value, NEW.modified_by, NEW.modified_datetime
+      );
+    END IF;
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `product_suppliers` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `grade_id`;
+ALTER TABLE `product_suppliers_log` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `grade_id`;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCT_SUPPLIERS` AFTER INSERT ON `product_suppliers` FOR EACH ROW INSERT INTO product_suppliers_log (
+    product_supplier_id, product_id, supplier_id, grade_id, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_id, NEW.supplier_id, NEW.grade_id, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCT_SUPPLIERS` BEFORE UPDATE ON `product_suppliers` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Skip if bulk soft-delete flag is set
+    IF @skip_supplier_log IS NULL THEN
+        -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+        IF NEW.deleted = 1 THEN
+            SET action_value = 3;
+        ELSE
+            SET action_value = 2;
+        END IF;
+
+        -- Insert into product_suppliers_log table
+        INSERT INTO product_suppliers_log (
+          product_supplier_id, product_id, supplier_id, grade_id, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+        ) 
+        VALUES (
+            NEW.id, NEW.product_id, NEW.supplier_id, NEW.grade_id, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, action_value, NEW.modified_by, NEW.modified_datetime
+        );
+    END IF;
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `product_customers` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `grade_id`;
+ALTER TABLE `product_customers_log` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `grade_id`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCT_CUSTOMERS` AFTER INSERT ON `product_customers` FOR EACH ROW INSERT INTO product_customers_log (
+    product_customer_id, product_id, customer_id, grade_id, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_id, NEW.customer_id, NEW.grade_id, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCT_CUSTOMERS` BEFORE UPDATE ON `product_customers` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Skip if bulk soft-delete flag is set
+    IF @skip_customer_log IS NULL THEN
+      -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+      IF NEW.deleted = 1 THEN
+          SET action_value = 3;
+      ELSE
+          SET action_value = 2;
+      END IF;
+
+      -- Insert into product_customers_log table
+      INSERT INTO product_customers_log (
+        product_customer_id, product_id, customer_id, grade_id, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, deleted, action_id, action_by, event_date
+      ) 
+      VALUES (
+          NEW.id, NEW.product_id, NEW.customer_id, NEW.grade_id, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.deleted, action_value, NEW.modified_by, NEW.modified_datetime
+      );
+    END IF;
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `packaging_batches` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `production_line`;
+ALTER TABLE `packaging_batch_logs` ADD `type` VARCHAR(10) NOT NULL DEFAULT 'Local' AFTER `production_line`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PACKAGING_BATCH` AFTER INSERT ON `packaging_batches` FOR EACH ROW INSERT INTO packaging_batch_logs (
+  packaging_batch_id, batch_no, packaging_date, remarks, location, production_line, type, company, deleted, delete_reason, status, action_id, action_by, event_date
+) 
+VALUES (
+  NEW.id, NEW.batch_no, NEW.packaging_date, NEW.remarks, NEW.location, NEW.production_line, NEW.type, NEW.company, NEW.deleted, NEW.delete_reason, NEW.status, 1, NEW.created_by, NEW.created_date
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PACKAGING_BATCH` BEFORE UPDATE ON `packaging_batches` FOR EACH ROW BEGIN
+  DECLARE action_value INT;
+
+  IF NEW.deleted = 1 THEN
+      SET action_value = 3;
+  ELSE
+      SET action_value = 2;
+  END IF;
+
+  INSERT INTO packaging_batch_logs (
+    packaging_batch_id, batch_no, packaging_date, remarks, location, production_line, type, company, deleted, delete_reason, status, action_id, action_by, event_date
+  ) 
+  VALUES (
+    NEW.id, NEW.batch_no, NEW.packaging_date, NEW.remarks, NEW.location, NEW.production_line, NEW.type, NEW.company, NEW.deleted, NEW.delete_reason, NEW.status, action_value, NEW.modified_by, NOW()
+  );
+END
+$$
+DELIMITER ;
+
+-- 15/08/2026 --
+CREATE TABLE `integration_configs` (
+  `id` int(11) NOT NULL,
+  `company_id` int(11) NOT NULL,
+  `integration_type` varchar(30) NOT NULL,
+  `module` varchar(20) NOT NULL,
+  `status` varchar(20) NOT NULL,
+  `name` varchar(30) NOT NULL,
+  `description` text DEFAULT NULL,
+  `config_json` longtext NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_datetime` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted` int(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `integration_configs` ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `integration_configs` MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+-- 21/08/2026 --
+ALTER TABLE `companies` ADD COLUMN `running_no_type` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '0=simple sequential, 1=per entity monthly reset' AFTER indicator;
+
+CREATE TABLE `running_no_entity` (
+  `id` int(11) NOT NULL,
+  `company_id` int(11) NOT NULL,
+  `module` varchar(30) NOT NULL,
+  `transaction_status` varchar(30) NOT NULL,
+  `entity_id` int(11) NOT NULL,
+  `prefix` varchar(10) NOT NULL,
+  `value` int(11) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `running_no_entity` ADD PRIMARY KEY (`id`); 
+
+ALTER TABLE `running_no_entity` MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `statuses` ADD `entity_type` VARCHAR(10) NOT NULL AFTER `status`;
+
+UPDATE statuses SET entity_type = 'Customer' WHERE status IN ('OUTGOING', 'DISPATCH', 'STOCK-BAL', 'NITROGEN', 'REJECT', 'Dispatch', 'SALES');
+
+UPDATE statuses SET entity_type = 'Supplier' WHERE status IN ('INCOMING', 'RECEIVING', 'Receiving', 'PURCHASE');
+
+ALTER TABLE `customers` ADD `invoice_code` VARCHAR(10) NULL AFTER `customer_type`;
+
+ALTER TABLE `customers_log` ADD `invoice_code` VARCHAR(10) NULL AFTER `customer_type`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_CUSTOMER` AFTER INSERT ON `customers` FOR EACH ROW INSERT INTO customers_log (
+    customer_id, customer_code, reg_no, customer_name, customer_address, customer_address2, customer_address3, customer_address4, states, customer_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, currency, parent, customer, is_manual, pending_bins, customer_type, invoice_code, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.customer_code, NEW.reg_no, NEW.customer_name, NEW.customer_address, NEW.customer_address2, NEW.customer_address3, NEW.customer_address4, NEW.states, NEW.customer_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.currency, NEW.parent, NEW.customer, NEW.is_manual, NEW.pending_bins, NEW.customer_type, NEW.invoice_code, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_CUSTOMER` BEFORE UPDATE ON `customers` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into customers_log table
+    INSERT INTO customers_log (
+      customer_id, customer_code, reg_no, customer_name, customer_address, customer_address2, customer_address3, customer_address4, states, customer_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, currency, parent, customer, is_manual, pending_bins, customer_type, invoice_code, action_id, action_by, event_date
+    ) 
+    VALUES (
+      NEW.id, NEW.customer_code, NEW.reg_no, NEW.customer_name, NEW.customer_address, NEW.customer_address2, NEW.customer_address3, NEW.customer_address4, NEW.states, NEW.customer_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.currency, NEW.parent, NEW.customer, NEW.is_manual, NEW.pending_bins, NEW.customer_type, NEW.invoice_code, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `supplies` ADD `invoice_code` VARCHAR(10) NULL AFTER `supplier_type`;
+
+ALTER TABLE `supplies_log` ADD `invoice_code` VARCHAR(10) NULL AFTER `supplier_type`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_SUPPLIER` AFTER INSERT ON `supplies` FOR EACH ROW INSERT INTO supplies_log (
+    supplier_id, supplier_code, reg_no, supplier_name, supplier_address, supplier_address2, supplier_address3, supplier_address4, states, supplier_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, billing_state, billing_pic, billing_phone, billing_fax, currency, supplier_type, invoice_code, parent, customer, is_manual, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.supplier_code, NEW.reg_no, NEW.supplier_name, NEW.supplier_address, NEW.supplier_address2, NEW.supplier_address3, NEW.supplier_address4, NEW.states, NEW.supplier_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.billing_state, NEW.billing_pic, NEW.billing_phone, NEW.billing_fax, NEW.currency, NEW.supplier_type, NEW.invoice_code, NEW.parent, NEW.customer, NEW.is_manual, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_SUPPLIER` BEFORE UPDATE ON `supplies` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into supplies_log table
+    INSERT INTO supplies_log (
+      supplier_id, supplier_code, reg_no, supplier_name, supplier_address, supplier_address2, supplier_address3, supplier_address4, states, supplier_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, billing_state, billing_pic, billing_phone, billing_fax, currency, supplier_type, invoice_code, parent, customer, is_manual, action_id, action_by, event_date
+    ) 
+    VALUES (
+      NEW.id, NEW.supplier_code, NEW.reg_no, NEW.supplier_name, NEW.supplier_address, NEW.supplier_address2, NEW.supplier_address3, NEW.supplier_address4, NEW.states, NEW.supplier_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.billing_state, NEW.billing_pic, NEW.billing_phone, NEW.billing_fax, NEW.currency, NEW.supplier_type, NEW.invoice_code, NEW.parent, NEW.customer, NEW.is_manual, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+-- 27/08/2026 --
+ALTER TABLE `companies` ADD `include_pcs_basket` VARCHAR(1) NOT NULL DEFAULT 'N' AFTER `include_invoice`;
+
+-- 28/08/2026 --
+ALTER TABLE `users` ADD `allow_price` VARCHAR(1) NOT NULL DEFAULT 'Y' AFTER `allow_delete`;
+
+ALTER TABLE `users` ADD `module_access` TEXT NULL AFTER `allow_price`;
+
+-- 31/08/2026 --
+ALTER TABLE `companies` ADD `column_setup` LONGTEXT NULL AFTER `running_no_type`;
+
+ALTER TABLE `products` ADD `colour` VARCHAR(10) NULL AFTER `state`;
+
+ALTER TABLE `products_log` ADD `colour` VARCHAR(10) NULL AFTER `state`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCTS` AFTER INSERT ON `products` FOR EACH ROW INSERT INTO products_log (
+    product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, colour, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, NEW.colour, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCTS` BEFORE UPDATE ON `products` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into products_log table
+    INSERT INTO products_log (
+      product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, colour, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, NEW.colour, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+-- 01/09/2026 --
+ALTER TABLE `wholesales` 
+ADD `empty_baskets_weight` DECIMAL(10,2) NULL AFTER `payment_method`,
+ADD `basket_count` INT NULL AFTER `empty_baskets_weight`,
+ADD `avg_basket_weight` DECIMAL(10,2) NULL AFTER `basket_count`;
+
+ALTER TABLE `wholesales_log` 
+ADD `empty_baskets_weight` DECIMAL(10,2) NULL AFTER `payment_method`,
+ADD `basket_count` INT NULL AFTER `empty_baskets_weight`,
+ADD `avg_basket_weight` DECIMAL(10,2) NULL AFTER `basket_count`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_WHOLESALES` AFTER INSERT ON `wholesales` FOR EACH ROW INSERT INTO wholesales_log (
+    wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, location, category, payment_method, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.location, NEW.category, NEW.payment_method, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_WHOLESALES` BEFORE UPDATE ON `wholesales` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO wholesales_log (
+        wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, location, category, payment_method, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.location, NEW.category, NEW.payment_method, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `company_features` (
+  `id` int(11) NOT NULL,
+  `company` int(11) NOT NULL,
+  `feature` varchar(50) NOT NULL,
+  `value` varchar(1) NOT NULL DEFAULT 'N',
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `company_features` ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `company_features` MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+-- First, clean up duplicate rows (keep the earliest one)
+TRUNCATE TABLE company_features;
+
+-- Insert features for all companies from existing columns
+INSERT INTO company_features (company, feature, value)
+SELECT id, 'include_price', COALESCE(include_price, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_photo', COALESCE(include_photo, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_barcode', COALESCE(include_barcode, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_sec_remark', COALESCE(include_sec_remark, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_sec_validation', COALESCE(include_sec_validation, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_invoice', COALESCE(include_invoice, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_payment', COALESCE(include_payment, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_pcs_basket', COALESCE(include_pcs_basket, 'N') FROM companies
+UNION ALL
+SELECT id, 'allow_manual_post', COALESCE(allow_manual_post, 'N') FROM companies
+UNION ALL
+SELECT id, 'include_integration', COALESCE(include_integration, 'N') FROM companies;
+
+-- 02/09/2026 --
+ALTER TABLE `packaging_batch_items` ADD `supplier_id` INT(11) NULL AFTER `packaging_batch_id`;
+
+ALTER TABLE `packaging_batches` ADD `label_remark` TEXT NULL AFTER `remarks`;
+
+ALTER TABLE `packaging_batch_logs` ADD `label_remark` TEXT NULL AFTER `remarks`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PACKAGING_BATCH` AFTER INSERT ON `packaging_batches` FOR EACH ROW INSERT INTO packaging_batch_logs (
+  packaging_batch_id, batch_no, packaging_date, remarks, label_remark, location, production_line, type, company, deleted, delete_reason, status, action_id, action_by, event_date
+) 
+VALUES (
+  NEW.id, NEW.batch_no, NEW.packaging_date, NEW.remarks, NEW.label_remark, NEW.location, NEW.production_line, NEW.type, NEW.company, NEW.deleted, NEW.delete_reason, NEW.status, 1, NEW.created_by, NEW.created_date
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PACKAGING_BATCH` BEFORE UPDATE ON `packaging_batches` FOR EACH ROW BEGIN
+  DECLARE action_value INT;
+
+  IF NEW.deleted = 1 THEN
+      SET action_value = 3;
+  ELSE
+      SET action_value = 2;
+  END IF;
+
+  INSERT INTO packaging_batch_logs (
+    packaging_batch_id, batch_no, packaging_date, remarks, label_remark, location, production_line, type, company, deleted, delete_reason, status, action_id, action_by, event_date
+  ) 
+  VALUES (
+    NEW.id, NEW.batch_no, NEW.packaging_date, NEW.remarks, NEW.label_remark, NEW.location, NEW.production_line, NEW.type, NEW.company, NEW.deleted, NEW.delete_reason, NEW.status, action_value, NEW.modified_by, NOW()
+  );
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `stock_adjustment_daily` (
+  `id` int(11) NOT NULL,
+  `adjustment_date` datetime NOT NULL,
+  `product` int(11) NOT NULL,
+  `grade` int(11) NOT NULL,
+  `adjustment` varchar(10) NOT NULL DEFAULT 0,
+  `company` int(11) NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted` int(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `stock_adjustment_daily` ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `stock_adjustment_daily` MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `stock_adjustment_daily` ADD COLUMN `balance_before` varchar(10) NOT NULL DEFAULT 0 AFTER `grade`;
+
+-- 20/09/2026 --
+CREATE TABLE `stock_adjustments` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `adjustment_no` varchar(50) NOT NULL,
+  `adjustment_date` date NOT NULL,
+  `remark` text DEFAULT NULL,
+  `total_items` int(11) DEFAULT 0,
+  `total_qty` varchar(20) DEFAULT '0',
+  `total_cost` varchar(20) DEFAULT '0',
+  `company` int(11) NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime DEFAULT CURRENT_TIMESTAMP,
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_datetime` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `stock_adjustment_log` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `stk_adjustment_id` int(11) NOT NULL,
+  `adjustment_no` varchar(50) NOT NULL,
+  `adjustment_date` date NOT NULL,
+  `remark` text DEFAULT NULL,
+  `total_items` int(11) DEFAULT 0,
+  `total_qty` varchar(20) DEFAULT '0',
+  `total_cost` varchar(20) DEFAULT '0',
+  `company` int(11) NOT NULL,
+  `action_id` varchar(5) NOT NULL,
+  `action_by` varchar(15) NOT NULL,
+  `event_date` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_STK_ADJ` AFTER INSERT ON `stock_adjustments` FOR EACH ROW 
+  INSERT INTO stock_adjustment_log (
+    stk_adjustment_id, adjustment_no, adjustment_date, remark, total_items, total_qty, total_cost, company, action_id, action_by, event_date
+  ) 
+  VALUES (
+    NEW.id, NEW.adjustment_no, NEW.adjustment_date, NEW.remark, NEW.total_items, NEW.total_qty, NEW.total_cost, NEW.company, 1, NEW.created_by, NOW()
+  )
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_STK_ADJ` BEFORE UPDATE ON `stock_adjustments` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO stock_adjustment_log (
+        stk_adjustment_id, adjustment_no, adjustment_date, remark, total_items, total_qty, total_cost, company, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.adjustment_no, NEW.adjustment_date, NEW.remark, NEW.total_items, NEW.total_qty, NEW.total_cost, NEW.company, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `stock_adjustment_items` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `adjustment_id` int(11) NOT NULL,
+  `product_id` int(11) NOT NULL,
+  `grade` varchar(50) DEFAULT NULL,
+  `quantity_before` varchar(20) DEFAULT '0',
+  `adjustment_qty` varchar(20) DEFAULT '0',
+  `quantity_after` varchar(20) DEFAULT '0',
+  `unit_cost` varchar(20) DEFAULT '0',
+  `total_cost` varchar(20) DEFAULT '0',
+  `reason` varchar(255) DEFAULT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `modified_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime DEFAULT CURRENT_TIMESTAMP,
+  `modified_datetime` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `stock_adjustment_item_log` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `item_id` int(11) NOT NULL,
+  `adjustment_id` int(11) NOT NULL,
+  `product_id` int(11) NOT NULL,
+  `grade` varchar(50) DEFAULT NULL,
+  `quantity_before` varchar(20) DEFAULT '0',
+  `adjustment_qty` varchar(20) DEFAULT '0',
+  `quantity_after` varchar(20) DEFAULT '0',
+  `unit_cost` varchar(20) DEFAULT '0',
+  `total_cost` varchar(20) DEFAULT '0',
+  `reason` varchar(255) DEFAULT NULL,
+  `action_id` varchar(5) NOT NULL,
+  `action_by` varchar(15) NOT NULL,
+  `event_date` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_STK_ADJ_ITEM` AFTER INSERT ON `stock_adjustment_items` FOR EACH ROW 
+  INSERT INTO stock_adjustment_item_log (
+    item_id, adjustment_id, product_id, grade, quantity_before, adjustment_qty, quantity_after, unit_cost, total_cost, reason, action_id, action_by, event_date
+  ) 
+  VALUES (
+    NEW.id, NEW.adjustment_id, NEW.product_id, NEW.grade, NEW.quantity_before, NEW.adjustment_qty, NEW.quantity_after, NEW.unit_cost, NEW.total_cost, NEW.reason, 1, NEW.created_by, NOW()
+  )
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_STK_ADJ_ITEM` BEFORE UPDATE ON `stock_adjustment_items` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO stock_adjustment_item_log (
+        item_id, adjustment_id, product_id, grade, quantity_before, adjustment_qty, quantity_after, unit_cost, total_cost, reason, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.adjustment_id, NEW.product_id, NEW.grade, NEW.quantity_before, NEW.adjustment_qty, NEW.quantity_after, NEW.unit_cost, NEW.total_cost, NEW.reason, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+-- 21/09/2026 --
+ALTER TABLE `customers` ADD `ssm` VARCHAR(30) NULL AFTER `reg_no`, ADD `ssm_file` TEXT NULL AFTER `ssm`, ADD `ic_no` VARCHAR(20) NULL AFTER `ssm_file`;
+ALTER TABLE `customers` ADD `ctos_report_no` VARCHAR(100) NULL AFTER `ic_no`;
+ALTER TABLE `customers_log` ADD `ssm` VARCHAR(30) NULL AFTER `reg_no`, ADD `ssm_file` TEXT NULL AFTER `ssm`, ADD `ic_no` VARCHAR(20) NULL AFTER `ssm_file`;
+ALTER TABLE `customers_log` ADD `ctos_report_no` VARCHAR(100) NULL AFTER `ic_no`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_CUSTOMER` AFTER INSERT ON `customers` FOR EACH ROW INSERT INTO customers_log (
+    customer_id, customer_code, reg_no, ssm, ssm_file, ic_no, ctos_report_no, customer_name, customer_address, customer_address2, customer_address3, customer_address4, states, customer_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, currency, parent, customer, is_manual, pending_bins, customer_type, invoice_code, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.customer_code, NEW.reg_no, NEW.ssm, NEW.ssm_file, NEW.ic_no, NEW.ctos_report_no, NEW.customer_name, NEW.customer_address, NEW.customer_address2, NEW.customer_address3, NEW.customer_address4, NEW.states, NEW.customer_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.currency, NEW.parent, NEW.customer, NEW.is_manual, NEW.pending_bins, NEW.customer_type, NEW.invoice_code, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_CUSTOMER` BEFORE UPDATE ON `customers` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into customers_log table
+    INSERT INTO customers_log (
+        customer_id, customer_code, reg_no, ssm, ssm_file, ic_no, ctos_report_no, customer_name, customer_address, customer_address2, customer_address3, customer_address4, states, customer_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, currency, parent, customer, is_manual, pending_bins, customer_type, invoice_code, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.customer_code, NEW.reg_no, NEW.ssm, NEW.ssm_file, NEW.ic_no, NEW.ctos_report_no, NEW.customer_name, NEW.customer_address, NEW.customer_address2, NEW.customer_address3, NEW.customer_address4, NEW.states, NEW.customer_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.currency, NEW.parent, NEW.customer, NEW.is_manual, NEW.pending_bins, NEW.customer_type, NEW.invoice_code, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `supplies` ADD `ssm` VARCHAR(30) NULL AFTER `reg_no`, ADD `ssm_file` TEXT NULL AFTER `ssm`, ADD `ic_no` VARCHAR(20) NULL AFTER `ssm_file`;
+ALTER TABLE `supplies` ADD `ctos_report_no` VARCHAR(100) NULL AFTER `ic_no`;
+ALTER TABLE `supplies_log` ADD `ssm` VARCHAR(30) NULL AFTER `reg_no`, ADD `ssm_file` TEXT NULL AFTER `ssm`, ADD `ic_no` VARCHAR(20) NULL AFTER `ssm_file`;
+ALTER TABLE `supplies_log` ADD `ctos_report_no` VARCHAR(100) NULL AFTER `ic_no`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_SUPPLIER` AFTER INSERT ON `supplies` FOR EACH ROW INSERT INTO supplies_log (
+    supplier_id, supplier_code, reg_no, ssm, ssm_file, ic_no, ctos_report_no, supplier_name, supplier_address, supplier_address2, supplier_address3, supplier_address4, states, supplier_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, billing_state, billing_pic, billing_phone, billing_fax, currency, supplier_type, invoice_code, parent, customer, is_manual, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.supplier_code, NEW.reg_no, NEW.ssm, NEW.ssm_file, NEW.ic_no, NEW.ctos_report_no, NEW.supplier_name, NEW.supplier_address, NEW.supplier_address2, NEW.supplier_address3, NEW.supplier_address4, NEW.states, NEW.supplier_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.billing_state, NEW.billing_pic, NEW.billing_phone, NEW.billing_fax, NEW.currency, NEW.supplier_type, NEW.invoice_code, NEW.parent, NEW.customer, NEW.is_manual, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_SUPPLIER` BEFORE UPDATE ON `supplies` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into supplies_log table
+    INSERT INTO supplies_log (
+      supplier_id, supplier_code, reg_no, ssm, ssm_file, ic_no, ctos_report_no, supplier_name, supplier_address, supplier_address2, supplier_address3, supplier_address4, states, supplier_phone, pic, fax, billing_name, billing_address, billing_address2, billing_address3, billing_address4, billing_state, billing_pic, billing_phone, billing_fax, currency, supplier_type, invoice_code, parent, customer, is_manual, action_id, action_by, event_date
+    ) 
+    VALUES (
+      NEW.id, NEW.supplier_code, NEW.reg_no, NEW.ssm, NEW.ssm_file, NEW.ic_no, NEW.ctos_report_no, NEW.supplier_name, NEW.supplier_address, NEW.supplier_address2, NEW.supplier_address3, NEW.supplier_address4, NEW.states, NEW.supplier_phone, NEW.pic, NEW.fax, NEW.billing_name, NEW.billing_address, NEW.billing_address2, NEW.billing_address3, NEW.billing_address4, NEW.billing_state, NEW.billing_pic, NEW.billing_phone, NEW.billing_fax, NEW.currency, NEW.supplier_type, NEW.invoice_code, NEW.parent, NEW.customer, NEW.is_manual, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+-- 22/09/2026 --
+ALTER TABLE `stock_adjustments` ADD `type` VARCHAR(10) NOT NULL AFTER `adjustment_date`;
+ALTER TABLE `stock_adjustment_log` ADD `type` VARCHAR(10) NOT NULL AFTER `adjustment_date`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_STK_ADJ` AFTER INSERT ON `stock_adjustments` FOR EACH ROW 
+  INSERT INTO stock_adjustment_log (
+    stk_adjustment_id, adjustment_no, adjustment_date, type, remark, total_items, total_qty, total_cost, company, action_id, action_by, event_date
+  ) 
+  VALUES (
+    NEW.id, NEW.adjustment_no, NEW.adjustment_date, NEW.type, NEW.remark, NEW.total_items, NEW.total_qty, NEW.total_cost, NEW.company, 1, NEW.created_by, NOW()
+  )
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_STK_ADJ` BEFORE UPDATE ON `stock_adjustments` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO stock_adjustment_log (
+        stk_adjustment_id, adjustment_no, adjustment_date, type, remark, total_items, total_qty, total_cost, company, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.adjustment_no, NEW.adjustment_date, NEW.type, NEW.remark, NEW.total_items, NEW.total_qty, NEW.total_cost, NEW.company, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `raw_stock_balance` ADD `type` VARCHAR(10) DEFAULT 'Local' AFTER `grade`;
+
+ALTER TABLE `stock_movements` ADD `type` VARCHAR(10) DEFAULT 'Local' AFTER `grade`;
+
+ALTER TABLE `wholesales` ADD `type` VARCHAR(10) DEFAULT 'Local' AFTER `supplier`;
+
+ALTER TABLE `wholesales_log` ADD `type` VARCHAR(10) DEFAULT 'Local' AFTER `supplier`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_WHOLESALES` AFTER INSERT ON `wholesales` FOR EACH ROW INSERT INTO wholesales_log (
+    wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, location, category, payment_method, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.location, NEW.category, NEW.payment_method, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_WHOLESALES` BEFORE UPDATE ON `wholesales` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO wholesales_log (
+        wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, location, category, payment_method, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.location, NEW.category, NEW.payment_method, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+UPDATE raw_stock_balance SET type = 'Local';
+
+UPDATE stock_movements SET type = 'Local';
+
+-- 04/10/2026 -- 
+CREATE TABLE `repacking` (
+  `id` int(11) NOT NULL,
+  `repacking_no` varchar(20) NOT NULL,
+  `repacking_date` date NOT NULL,
+  `source_category` int(11) DEFAULT NULL,
+  `target_category` int(11) DEFAULT NULL,
+  `source_product` int(11) NOT NULL,
+  `source_grade` int(11) DEFAULT NULL,
+  `source_weight` decimal(12,2) NOT NULL,
+  `type` varchar(10) NOT NULL DEFAULT 'Local',
+  `company` int(11) NOT NULL,
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  `created_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_datetime` datetime DEFAULT NULL ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `repacking` ADD PRIMARY KEY (`id`), ADD UNIQUE KEY `repacking_no` (`repacking_no`), ADD KEY `company` (`company`);
+
+ALTER TABLE `repacking` MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+CREATE TABLE `repacking_items` (
+  `id` int(11) NOT NULL,
+  `repacking_id` int(11) NOT NULL,
+  `product_id` int(11) NOT NULL,
+  `grade_id` int(11) DEFAULT NULL,
+  `weight` decimal(12,2) NOT NULL,
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  `created_by` int(11) DEFAULT NULL,
+  `modified_by` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `repacking_items` ADD PRIMARY KEY (`id`), ADD KEY `repacking_id` (`repacking_id`);
+
+ALTER TABLE `repacking_items` MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+CREATE TABLE `repacking_log` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `repacking_id` int(11) NOT NULL,
+  `repacking_no` varchar(20) NOT NULL,
+  `repacking_date` date NOT NULL,
+  `source_category` int(11) DEFAULT NULL,
+  `target_category` int(11) DEFAULT NULL,
+  `source_product` int(11) NOT NULL,
+  `source_grade` int(11) DEFAULT NULL,
+  `source_weight` decimal(12,2) NOT NULL,
+  `type` varchar(10) NOT NULL,
+  `company` int(11) NOT NULL,
+  `action_id` varchar(5) NOT NULL,
+  `action_by` varchar(15) NOT NULL,
+  `event_date` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_REPACKING` AFTER INSERT ON `repacking` FOR EACH ROW
+BEGIN
+    INSERT INTO repacking_log (
+        repacking_id, repacking_no, repacking_date, source_category, target_category, source_product, source_grade, source_weight, type, company, action_id, action_by, event_date
+    ) VALUES (
+        NEW.id, NEW.repacking_no, NEW.repacking_date, NEW.source_category, NEW.target_category, NEW.source_product, NEW.source_grade, NEW.source_weight, NEW.type, NEW.company, 1, NEW.created_by, NOW()
+    );
+
+    -- Picked up by the item triggers of the same save
+    SET @repacking_log_id = LAST_INSERT_ID();
+END
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_REPACKING` BEFORE UPDATE ON `repacking` FOR EACH ROW
+BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO repacking_log (
+        repacking_id, repacking_no, repacking_date, source_category, target_category, source_product, source_grade, source_weight, type, company, action_id, action_by, event_date
+    ) VALUES (
+        NEW.id, NEW.repacking_no, NEW.repacking_date, NEW.source_category, NEW.target_category, NEW.source_product, NEW.source_grade, NEW.source_weight, NEW.type, NEW.company, action_value, NEW.modified_by, NOW()
+    );
+
+    -- Picked up by the item triggers of the same save
+    SET @repacking_log_id = LAST_INSERT_ID();
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `repacking_items_log` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `item_id` int(11) NOT NULL,
+  `repacking_id` int(11) NOT NULL,
+  `repacking_log_id` int(11) DEFAULT NULL,
+  `product_id` int(11) NOT NULL,
+  `grade_id` int(11) DEFAULT NULL,
+  `weight` decimal(12,2) NOT NULL,
+  `action_id` varchar(5) NOT NULL,
+  `action_by` varchar(15) NOT NULL,
+  `event_date` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `repacking_log_id` (`repacking_log_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_REPACKING_ITEM` AFTER INSERT ON `repacking_items` FOR EACH ROW
+INSERT INTO repacking_items_log (
+    item_id, repacking_id, repacking_log_id, product_id, grade_id, weight, action_id, action_by, event_date
+) VALUES (
+    NEW.id, NEW.repacking_id, @repacking_log_id, NEW.product_id, NEW.grade_id, NEW.weight, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_REPACKING_ITEM` BEFORE UPDATE ON `repacking_items` FOR EACH ROW
+BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO repacking_items_log (
+        item_id, repacking_id, repacking_log_id, product_id, grade_id, weight, action_id, action_by, event_date
+    ) VALUES (
+        NEW.id, NEW.repacking_id, @repacking_log_id, NEW.product_id, NEW.grade_id, NEW.weight, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+-- 17/10/2026 --
+UPDATE message_resource SET en='Target Product', zh='目标产品', my='Produk Sasaran', ne='இலக்கு தயாரிப்பு', ja='対象製品' WHERE message_key_code='target_products_packed_code';
+UPDATE message_resource SET en='Product', zh='产品', my='Produk', ne='தயாரிப்பு', ja='製品' WHERE message_key_code='product_bulk_code';
+
+ALTER TABLE `companies` ADD `stock_level` VARCHAR(10) NOT NULL DEFAULT 'GRADE' AFTER `photo_upload_mode`;
+ALTER TABLE `grading_stock_balance` ADD `type` VARCHAR(20) NOT NULL DEFAULT 'Local' AFTER `grade`;
+ALTER TABLE `grading` ADD `type` VARCHAR(20) NOT NULL DEFAULT 'Local' AFTER `location`;
+ALTER TABLE `grading_log` ADD `type` VARCHAR(20) NOT NULL DEFAULT 'Local' AFTER `indicator`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_GRADING` AFTER INSERT ON `grading` FOR EACH ROW INSERT INTO grading_log (
+  grading_id, grading_no, location, indicator, type, start_date, end_date, product_category, remark, company, deleted, delete_reason, action_id, action_by, event_date
+)
+VALUES (
+  NEW.id, NEW.grading_no, NEW.location, NEW.indicator, NEW.type, NEW.start_date, NEW.end_date, NEW.product_category, NEW.remark, NEW.company, NEW.deleted, NEW.delete_reason, 1, NEW.created_by, NEW.created_date
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_GRADING` BEFORE UPDATE ON `grading` FOR EACH ROW BEGIN
+  DECLARE action_value INT;
+
+  IF NEW.deleted = 1 THEN
+      SET action_value = 3;
+  ELSE
+      SET action_value = 2;
+  END IF;
+
+  INSERT INTO grading_log (
+      grading_id, grading_no, location, indicator, type, start_date, end_date, product_category, remark, company, deleted, delete_reason, action_id, action_by, event_date
+  )
+  VALUES (
+      NEW.id, NEW.grading_no, NEW.location, NEW.indicator, NEW.type, NEW.start_date, NEW.end_date, NEW.product_category, NEW.remark, NEW.company, NEW.deleted, NEW.delete_reason, action_value, NEW.modified_by, NOW()
+  );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `repacking` ADD `graded_posted` TINYINT(1) NOT NULL DEFAULT 0 AFTER `type`;
+
+-- Stock movement source table (raw vs graded) so reversals never mix the two
+ALTER TABLE `stock_movements` ADD `stock_table` VARCHAR(10) NULL AFTER `type`;
+UPDATE `stock_movements` SET `stock_table` = 'raw' WHERE `module` = 'wholesales' AND `stock_table` IS NULL;
+UPDATE `stock_movements` SET `stock_table` = 'graded' WHERE `module` IN ('grading', 'packaging') AND `stock_table` IS NULL;
+
+-- 18/10/2026 --
+ALTER TABLE `stock_adjustments` ADD `stock_table` VARCHAR(10) NOT NULL DEFAULT 'raw' AFTER `type`, ADD `stock_level` VARCHAR(10) NOT NULL DEFAULT 'GRADE' AFTER `stock_table`;
+ALTER TABLE `stock_adjustment_log` ADD `stock_table` VARCHAR(10) NOT NULL DEFAULT 'raw' AFTER `type`, ADD `stock_level` VARCHAR(10) NOT NULL DEFAULT 'GRADE' AFTER `stock_table`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_STK_ADJ` AFTER INSERT ON `stock_adjustments` FOR EACH ROW 
+  INSERT INTO stock_adjustment_log (
+    stk_adjustment_id, adjustment_no, adjustment_date, type, stock_table, stock_level, remark, total_items, total_qty, total_cost, company, action_id, action_by, event_date
+  ) 
+  VALUES (
+    NEW.id, NEW.adjustment_no, NEW.adjustment_date, NEW.type, NEW.stock_table, NEW.stock_level, NEW.remark, NEW.total_items, NEW.total_qty, NEW.total_cost, NEW.company, 1, NEW.created_by, NOW()
+  )
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_STK_ADJ` BEFORE UPDATE ON `stock_adjustments` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO stock_adjustment_log (
+        stk_adjustment_id, adjustment_no, adjustment_date, type, stock_table, stock_level, remark, total_items, total_qty, total_cost, company, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.adjustment_no, NEW.adjustment_date, NEW.type, NEW.stock_table, NEW.stock_level, NEW.remark, NEW.total_items, NEW.total_qty, NEW.total_cost, NEW.company, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+-- 27/10/2026 --
+CREATE TABLE `delivery_orders` (
+  `id` int(11) NOT NULL,
+  `do_no` varchar(50) NOT NULL,
+  `do_date` date NOT NULL,
+  `remark` text DEFAULT NULL,
+  `company` int(11) NOT NULL,
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  `created_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_datetime` datetime DEFAULT NULL ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `delivery_orders` ADD PRIMARY KEY (`id`), ADD KEY `company_do_no` (`company`, `do_no`);
+
+ALTER TABLE `delivery_orders` MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `wholesales` ADD `do_id` INT(11) NULL AFTER `pv_id`, ADD KEY `do_id` (`do_id`);
+
+ALTER TABLE `wholesales_log` ADD `do_id` INT(11) NULL AFTER `pv_id`;
+
+CREATE TABLE `delivery_order_items` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `do_id` int(11) NOT NULL,
+  `company` int(11) NOT NULL,
+  `supplier` int(11) NOT NULL,
+  `category` int(11) DEFAULT NULL,
+  `product` int(11) NOT NULL,
+  `grade_id` int(11) NOT NULL,
+  `weight_details` text DEFAULT NULL,
+  `total_do_weight` decimal(12,2) NOT NULL DEFAULT 0,
+  `total_received_weight` decimal(12,2) NOT NULL DEFAULT 0,
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  `created_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_datetime` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `do_id` (`do_id`, `company`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_WHOLESALES` AFTER INSERT ON `wholesales` FOR EACH ROW INSERT INTO wholesales_log (
+    wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, do_id, location, category, payment_method, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.do_id, NEW.location, NEW.category, NEW.payment_method, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_WHOLESALES` BEFORE UPDATE ON `wholesales` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO wholesales_log (
+        wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, do_id, location, category, payment_method, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.do_id, NEW.location, NEW.category, NEW.payment_method, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `products` ADD `do_weight_tolerance` DECIMAL(10,2) NOT NULL DEFAULT 0.80 AFTER `colour`;
+ALTER TABLE `products` ADD `do_weight_tolerance_type` VARCHAR(10) NOT NULL DEFAULT 'KG' AFTER `do_weight_tolerance`;
+ALTER TABLE `products_log` ADD `do_weight_tolerance` DECIMAL(10,2) NULL AFTER `colour`;
+ALTER TABLE `products_log` ADD `do_weight_tolerance_type` VARCHAR(10) NULL AFTER `do_weight_tolerance`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCTS` AFTER INSERT ON `products` FOR EACH ROW INSERT INTO products_log (
+    product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, colour, do_weight_tolerance, do_weight_tolerance_type, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, NEW.colour, NEW.do_weight_tolerance, NEW.do_weight_tolerance_type, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCTS` BEFORE UPDATE ON `products` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into products_log table
+    INSERT INTO products_log (
+      product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, colour, do_weight_tolerance, do_weight_tolerance_type, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, NEW.colour, NEW.do_weight_tolerance, NEW.do_weight_tolerance_type, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+-- 29/10/2026 --
+ALTER TABLE `products` ADD `do_weight_tolerance_minus` DECIMAL(10,2) NOT NULL DEFAULT 0.80 AFTER `do_weight_tolerance`;
+ALTER TABLE `products` MODIFY `do_weight_tolerance` DECIMAL(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE `products` MODIFY `do_weight_tolerance_minus` DECIMAL(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE `products_log` ADD `do_weight_tolerance_minus` DECIMAL(10,2) NULL AFTER `do_weight_tolerance`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PRODUCTS` AFTER INSERT ON `products` FOR EACH ROW INSERT INTO products_log (
+    product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, colour, do_weight_tolerance, do_weight_tolerance_minus, do_weight_tolerance_type, action_id, action_by, event_date
+)
+VALUES (
+    NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, NEW.colour, NEW.do_weight_tolerance, NEW.do_weight_tolerance_minus, NEW.do_weight_tolerance_type, 1, NEW.created_by, NEW.created_datetime
+)
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PRODUCTS` BEFORE UPDATE ON `products` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    -- Check if deleted = 1, set action_id to 3, otherwise set to 2
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    -- Insert into products_log table
+    INSERT INTO products_log (
+      product_id, product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, is_manual, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, packaging, category, product_image, state, colour, do_weight_tolerance, do_weight_tolerance_minus, do_weight_tolerance_type, action_id, action_by, event_date
+    )
+    VALUES (
+        NEW.id, NEW.product_code, NEW.product_name, NEW.product_sn, NEW.batch_no, NEW.parts_no, NEW.uom, NEW.remark, NEW.pricing_type, NEW.pricing_currency, NEW.price, NEW.purchasing_pricing_type, NEW.purchasing_pricing_currency, NEW.purchasing_price, NEW.weight, NEW.customer, NEW.is_manual, NEW.range_set, NEW.ok_weight, NEW.ok_weight_unit, NEW.lo_weight, NEW.lo_weight_unit, NEW.hi_weight, NEW.hi_weight_unit, NEW.packaging, NEW.category, NEW.product_image, NEW.state, NEW.colour, NEW.do_weight_tolerance, NEW.do_weight_tolerance_minus, NEW.do_weight_tolerance_type, action_value, NEW.modified_by, NEW.modified_datetime
+    );
+END
+$$
+DELIMITER ;
+
+-- 29/10/2026 (part 2) --
+-- API connector: outside REST/SOAP APIs defined as data. Credentials company = 0 is the platform default; a tenant row overrides it.
+DROP TABLE IF EXISTS `api_integrations`;
+
+CREATE TABLE `api_connectors` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `code` varchar(50) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `protocol` enum('rest','soap','graphql') NOT NULL DEFAULT 'rest',
+  `base_url` varchar(500) NOT NULL,
+  `default_headers` text DEFAULT NULL COMMENT 'JSON',
+  `timeout_ms` int(11) NOT NULL DEFAULT 30000,
+  `connect_timeout_ms` int(11) NOT NULL DEFAULT 10000,
+  `retry_max` tinyint(4) NOT NULL DEFAULT 0,
+  `retry_base_ms` int(11) NOT NULL DEFAULT 500,
+  `breaker_threshold` int(11) NOT NULL DEFAULT 5,
+  `breaker_cooldown_s` int(11) NOT NULL DEFAULT 60,
+  `allow_http` tinyint(1) NOT NULL DEFAULT 0,
+  `tenant_configurable` tinyint(1) NOT NULL DEFAULT 0,
+  `options` text DEFAULT NULL COMMENT 'JSON: allow_private',
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  `deleted_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_code` (`code`, `deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `api_connector_operations` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `connector_id` int(11) NOT NULL,
+  `code` varchar(50) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `http_method` enum('GET','POST','PUT','PATCH','DELETE') NOT NULL DEFAULT 'GET',
+  `path_template` varchar(500) NOT NULL DEFAULT '',
+  `soap_operation` varchar(100) DEFAULT NULL,
+  `soap_action` varchar(255) DEFAULT NULL,
+  `retry_safe` tinyint(1) NOT NULL DEFAULT 0,
+  `timeout_ms` int(11) DEFAULT NULL,
+  `exposed` tinyint(1) NOT NULL DEFAULT 0,
+  `request_spec` text DEFAULT NULL COMMENT 'JSON mapping',
+  `response_spec` text DEFAULT NULL COMMENT 'JSON mapping',
+  `error_spec` text DEFAULT NULL COMMENT 'JSON mapping',
+  `options` text DEFAULT NULL COMMENT 'JSON: headers, body_format',
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  `deleted_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_connector_code` (`connector_id`, `code`, `deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `api_connector_credentials` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `connector_id` int(11) NOT NULL,
+  `company` int(11) NOT NULL DEFAULT 0,
+  `auth_type` enum('none','api_key','bearer','basic','header','oauth2_cc','ws_security','mtls') NOT NULL DEFAULT 'none',
+  `auth_config` text DEFAULT NULL COMMENT 'JSON, non-secret',
+  `secret` text DEFAULT NULL COMMENT 'AES-256-GCM encrypted JSON',
+  `key_version` smallint(6) DEFAULT NULL,
+  `secret_hint` varchar(10) DEFAULT NULL,
+  `options` text DEFAULT NULL COMMENT 'JSON',
+  `token_cipher` text DEFAULT NULL COMMENT 'OAuth token cache, encrypted',
+  `token_expires_at` datetime DEFAULT NULL,
+  `breaker_state` enum('closed','open','half_open') NOT NULL DEFAULT 'closed',
+  `breaker_failures` int(11) NOT NULL DEFAULT 0,
+  `breaker_opened_at` datetime DEFAULT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  `deleted_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_connector_company` (`connector_id`, `company`, `deleted_at`),
+  KEY `idx_company` (`company`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `api_call_logs` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `call_id` char(16) NOT NULL,
+  `company` int(11) NOT NULL DEFAULT 0,
+  `user_id` int(11) DEFAULT NULL,
+  `connector_id` int(11) NOT NULL,
+  `operation_id` int(11) DEFAULT NULL,
+  `ok` tinyint(1) NOT NULL DEFAULT 0,
+  `error_code` varchar(30) DEFAULT NULL,
+  `http_status` smallint(6) DEFAULT NULL,
+  `attempts` tinyint(4) NOT NULL DEFAULT 1,
+  `latency_ms` int(11) NOT NULL DEFAULT 0,
+  `req_bytes` int(11) NOT NULL DEFAULT 0,
+  `resp_bytes` int(11) NOT NULL DEFAULT 0,
+  `request_body` text DEFAULT NULL,
+  `response_body` text DEFAULT NULL,
+  `request_at` datetime DEFAULT NULL,
+  `response_at` datetime DEFAULT NULL,
+  `error_message` varchar(255) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_connector_created` (`connector_id`, `created_at`),
+  KEY `idx_company_created` (`company`, `created_at`),
+  KEY `idx_error_created` (`error_code`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- 01/11/2026 --
+ALTER TABLE `api_connector_credentials` MODIFY `auth_type` enum('none','api_key','bearer','basic','header','oauth2_cc','ws_security','mtls','jwt') NOT NULL DEFAULT 'none';
+
+ALTER TABLE `api_connectors` ADD COLUMN `tenant_auth_type` varchar(20) DEFAULT NULL COMMENT "api_key, bearer, basic, header or jwt" AFTER `tenant_configurable`, ADD COLUMN `tenant_auth_config` text DEFAULT NULL COMMENT "JSON preset, vendor only" AFTER `tenant_auth_type`;
+
+ALTER TABLE `api_call_logs` MODIFY `request_body` longtext DEFAULT NULL, MODIFY `response_body` longtext DEFAULT NULL;
+
+-- 19/11/2026 --
+ALTER TABLE stock_movements
+  ADD KEY idx_company_product_grade (company, product_id, grade),
+  ADD KEY idx_company_created (company, created_date),
+  ADD KEY idx_module_source (module, source_id),
+  ADD KEY idx_original_movement (original_movement_id);
+
+ALTER TABLE stock_balances
+  ADD KEY idx_company_deleted_product (company, deleted, product_id, grade);
+ALTER TABLE raw_stock_balance
+  ADD KEY idx_company_deleted_product (company, deleted, product_id, grade);
+ALTER TABLE grading_stock_balance
+  ADD KEY idx_company_deleted_product (company, deleted, product_id, grade);
+
+ALTER TABLE packaging_batches
+  ADD KEY idx_company_deleted_date (company, deleted, packaging_date),
+  ADD KEY idx_company_batchno (company, batch_no);
+ALTER TABLE packaging_batch_items
+  ADD KEY idx_batch_deleted (packaging_batch_id, deleted),
+  ADD KEY idx_product_grade (product_id, grade),
+  ADD KEY idx_supplier (supplier_id);
+
+ALTER TABLE grading
+  ADD KEY idx_company_deleted_date (company, deleted, start_date),
+  ADD KEY idx_company_gradingno (company, grading_no);
+ALTER TABLE grading_items
+  ADD KEY idx_grading_deleted (grading_id, deleted),
+  ADD KEY idx_wholesales (wholesales_id);
+
+ALTER TABLE loading_orders
+  ADD KEY idx_company_deleted_date (company, deleted, loading_date);
+ALTER TABLE loading_order_items
+  ADD KEY idx_order_deleted (loading_order_id, deleted),
+  ADD KEY idx_pbi (packaging_batch_item_id);
+
+ALTER TABLE delivery_orders
+  ADD KEY idx_company_deleted_date (company, deleted, do_date);
+ALTER TABLE payment_vouchers
+  ADD KEY idx_company_deleted_date (company, deleted, voucher_date),
+  ADD KEY idx_entity (entity_id);
+ALTER TABLE repacking_items ADD KEY idx_repacking_deleted (repacking_id, deleted);
+ALTER TABLE stock_adjustments
+  ADD KEY idx_company_deleted_date (company, deleted, adjustment_date);
+ALTER TABLE stock_adjustment_items ADD KEY idx_adj_deleted (adjustment_id, deleted);
+ALTER TABLE stock_transfers ADD KEY idx_company_deleted (company, deleted, created_date);
+ALTER TABLE stock_transfer_items ADD KEY idx_transfer (stock_transfer_id, deleted);
+
+ALTER TABLE products          ADD KEY idx_customer_deleted (customer, deleted);
+ALTER TABLE product_suppliers ADD KEY idx_product_deleted (product_id, deleted), ADD KEY idx_supplier (supplier_id);
+ALTER TABLE product_customers ADD KEY idx_product_deleted (product_id, deleted), ADD KEY idx_customer (customer_id);
+ALTER TABLE categories        ADD KEY idx_customer_deleted (customer, deleted);
+ALTER TABLE locations         ADD KEY idx_customer_deleted (customer, deleted);
+ALTER TABLE drivers           ADD KEY idx_customer_deleted (customer, deleted);
+ALTER TABLE bin_type          ADD KEY idx_customer_deleted (customer, deleted);
+
+-- 21/11/2026 --
+CREATE TABLE `processing_types` (
+  `id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `name` varchar(100) NOT NULL,
+  `description` text NULL,
+  `customer` int(11) NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_datetime` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  KEY idx_customer_deleted (customer, deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `processing_types_log` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `processing_type_id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `description` text NULL,
+  `customer` int(11) NOT NULL,
+  `action_id` int(1) NOT NULL,
+  `action_by` int(11) DEFAULT NULL,
+  `event_date` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PROCESSING_TYPES` AFTER INSERT ON `processing_types` FOR EACH ROW INSERT INTO processing_types_log (
+  processing_type_id, name, description, customer, action_id, action_by, event_date
+)
+VALUES (
+  NEW.id, NEW.name, NEW.description, NEW.customer, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PROCESSING_TYPES` BEFORE UPDATE ON `processing_types` FOR EACH ROW BEGIN
+  DECLARE action_value INT;
+
+  IF NEW.deleted = 1 THEN
+      SET action_value = 3;
+  ELSE
+      SET action_value = 2;
+  END IF;
+
+  INSERT INTO processing_types_log (
+      processing_type_id, name, description, customer, action_id, action_by, event_date
+  )
+  VALUES (
+      NEW.id, NEW.name, NEW.description, NEW.customer, action_value, NEW.modified_by, NOW()
+  );
+END
+$$
+DELIMITER ;
+
+ALTER TABLE `wholesales` ADD `processing_type` INT(11) NULL AFTER `payment_method`;
+ALTER TABLE `wholesales_log` ADD `processing_type` INT(11) NULL AFTER `payment_method`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_WHOLESALES` AFTER INSERT ON `wholesales` FOR EACH ROW INSERT INTO wholesales_log (
+    wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, do_id, location, category, payment_method, processing_type, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.do_id, NEW.location, NEW.category, NEW.payment_method, NEW.processing_type, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_WHOLESALES` BEFORE UPDATE ON `wholesales` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO wholesales_log (
+        wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, total_item, total_weight, total_reject, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, do_id, location, category, payment_method, processing_type, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.do_id, NEW.location, NEW.category, NEW.payment_method, NEW.processing_type, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;
+
+INSERT INTO `statuses` (`module`, `status`, `entity_type`, `prefix`)
+SELECT 'wholesale', 'PROCESSING', 'Supplier', 'PC' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `statuses` WHERE `module` = 'wholesale' AND `status` = 'PROCESSING');
+
+-- 24/11/2026 --
+ALTER TABLE `wholesales` ADD `weight_out_details` TEXT NULL DEFAULT '[]' AFTER `reject_details`, ADD `total_weight_out` VARCHAR(10) NOT NULL DEFAULT '0.0' AFTER `total_reject`;
+ALTER TABLE `wholesales_log` ADD `weight_out_details` TEXT NULL DEFAULT '[]' AFTER `reject_details`, ADD `total_weight_out` VARCHAR(10) NOT NULL DEFAULT '0.0' AFTER `total_reject`;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_WHOLESALES` AFTER INSERT ON `wholesales` FOR EACH ROW INSERT INTO wholesales_log (
+    wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, weight_out_details, total_item, total_weight, total_reject, total_weight_out, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, do_id, location, category, payment_method, processing_type, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+) 
+VALUES (
+    NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.weight_out_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_weight_out, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.do_id, NEW.location, NEW.category, NEW.payment_method, NEW.processing_type, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_WHOLESALES` BEFORE UPDATE ON `wholesales` FOR EACH ROW BEGIN
+    DECLARE action_value INT;
+
+    IF NEW.deleted = 1 THEN
+        SET action_value = 3;
+    ELSE
+        SET action_value = 2;
+    END IF;
+
+    INSERT INTO wholesales_log (
+        wholesale_id, serial_no, po_no, security_bills, status, customer, supplier, type, product, package, vehicle_no, driver, driver_ic, other_customer, other_supplier, units, weight_details, reject_details, weight_out_details, total_item, total_weight, total_reject, total_weight_out, total_price, pv_unit_price, remark, created_datetime, created_by, start_time, end_time, checked_by, company, weighted_by, indicator, deleted, delete_reason, records_type, pv_id, do_id, location, category, payment_method, processing_type, empty_baskets_weight, basket_count, avg_basket_weight, action_id, action_by, event_date
+    ) 
+    VALUES (
+        NEW.id, NEW.serial_no, NEW.po_no, NEW.security_bills, NEW.status, NEW.customer, NEW.supplier, NEW.type, NEW.product, NEW.package, NEW.vehicle_no, NEW.driver, NEW.driver_ic, NEW.other_customer, NEW.other_supplier, NEW.units, NEW.weight_details, NEW.reject_details, NEW.weight_out_details, NEW.total_item, NEW.total_weight, NEW.total_reject, NEW.total_weight_out, NEW.total_price, NEW.pv_unit_price, NEW.remark, NEW.created_datetime, NEW.created_by, NEW.start_time, NEW.end_time, NEW.checked_by, NEW.company, NEW.weighted_by, NEW.indicator, NEW.deleted, NEW.delete_reason, NEW.records_type, NEW.pv_id, NEW.do_id, NEW.location, NEW.category, NEW.payment_method, NEW.processing_type, NEW.empty_baskets_weight, NEW.basket_count, NEW.avg_basket_weight, action_value, NEW.modified_by, NOW()
+    );
+END
+$$
+DELIMITER ;

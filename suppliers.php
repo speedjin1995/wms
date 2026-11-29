@@ -11,6 +11,7 @@ else{
   $company = $_SESSION['customer'];
   $user = $_SESSION['userID'];
   $role = $_SESSION['role'];
+  $module = $_SESSION['module'];
   $states = $db->query("SELECT * FROM states ORDER BY states ASC");
   $states2 = $db->query("SELECT * FROM states ORDER BY states ASC");
   $companies = $db->query("SELECT * FROM companies WHERE deleted = 0 ORDER BY name ASC");
@@ -28,59 +29,54 @@ else{
   $languageArray = $_SESSION['languageArray'];
   
   $includeInvoice = 'N';
+  $runningNoType = 0;
+  $allowEntityRegValidation = 'N';
   if ($company_stmt = $db->prepare("SELECT * FROM companies WHERE id = ?")) {
     $company_stmt->bind_param("i", $company);
     $company_stmt->execute();
     $company_result = $company_stmt->get_result();
     $rowCompany = mysqli_fetch_assoc($company_result);
     $includeInvoice = $rowCompany['include_invoice'];
+    $runningNoType = $rowCompany['running_no_type'];
   }
+
+  $allowEntityRegValidation = $_SESSION['featureFlags']['allow_entity_registration_validation'] ?? 'N';
 }
 ?>
 
-<div class="content-header">
-  <div class="container-fluid">
-      <div>
-    <div class="col-sm-6">
-      <h1><?=$languageArray['suppliers_code'][$language]?></h1>
-    </div><!-- /.col -->
-      </div><!-- /.row -->
-  </div><!-- /.container-fluid -->
-</div><!-- /.content-header -->
+<div class="content-header" style="padding-bottom: 0;">
+    <div class="container-fluid">
+        <!-- Breadcrumb or minimal header can go here if needed -->
+    </div>
+</div>
 
 <!-- Main content -->
-<section class="content">
+<section class="content page-modern">
 	<div class="container-fluid">
-    <div class="row">
+        <div class="row">
 			<div class="col-12">
-				<div class="card">
-					<div class="card-header categories-card-header">
-              <div class="row">
-                <div class="col-3"></div>
-                <div class="col-3">
-                  <button type="button" id="multiDeactivate" class="btn btn-block btn-sm custom-delete-btn">
-                    <?=$languageArray['delete_supplier_code'][$language]?>
-                  </button>
-                </div>
-                <div class="col-3">
-                  <a href="template/Supplier_Template.xlsx" download>
-                    <button type="button" class="btn btn-block btn-sm custom-download-btn">
-                      <?=$languageArray['download_template_code'][$language]?>
-                    </button>
-                  </a>
-                </div>
-                <div class="col-3">
-                  <button type="button" id="uploadExcel" class="btn btn-block btn-sm custom-add-btn">
-                    <?=$languageArray['upload_excel_code'][$language]?>
-                  </button>
-                </div>
-                <div class="col-3">
-                    <button type="button" class="btn btn-block btn-sm custom-search-btn" id="addSuppliers"><?=$languageArray['add_suppliers_code'][$language]?></button>
-                </div>
-              </div>
+				<div class="card results-card show-dt-controls">
+					<div class="card-header">
+            <div class="results-header-left">
+              <h3 class="results-title"><i class="fas fa-truck mr-2"></i><?=$languageArray['suppliers_code'][$language]?></h3>
+            </div>
+            <div class="results-header-right d-flex flex-wrap" style="gap: 0.5rem;">
+              <a href="template/Supplier_Template.xlsx" download class="btn btn-action btn-action-warning">
+                <i class="fas fa-download"></i> <?=$languageArray['download_template_code'][$language]?>
+              </a>
+              <button type="button" id="uploadExcel" class="btn btn-action btn-action-success">
+                <i class="fas fa-upload"></i> <?=$languageArray['upload_excel_code'][$language]?>
+              </button>
+              <button type="button" id="multiDeactivate" class="btn btn-action btn-action-danger">
+                <i class="fas fa-trash-alt"></i> <?=$languageArray['delete_supplier_code'][$language]?>
+              </button>
+              <button type="button" class="btn btn-action btn-action-primary" id="addSuppliers">
+                <i class="fas fa-plus"></i> <?=$languageArray['add_suppliers_code'][$language]?>
+              </button>
+            </div>
           </div>
 					<div class="card-body">
-						<table id="supplierTable" class="table table-bordered table-striped">
+						<table id="supplierTable" class="table data-table">
 							<thead>
 								<tr>
                   <th><input type="checkbox" id="selectAllCheckbox" class="selectAllCheckbox"></th>
@@ -91,7 +87,7 @@ else{
 									<th><?=$languageArray['address_code'][$language]?></th>
 									<th><?=$languageArray['phone_code'][$language]?></th>
 									<th><?=$languageArray['pic_code'][$language]?></th>
-									<th width="10%"><?=$languageArray['actions_code'][$language]?></th>
+								<th width="15%"><?=$languageArray['actions_code'][$language]?></th>
 								</tr>
 							</thead>
 						</table>
@@ -102,7 +98,7 @@ else{
 	</div><!-- /.container-fluid -->
 </section><!-- /.content -->
 
-<div class="modal fade" id="uploadModal">
+<div class="modal fade modal-modern" id="uploadModal">
   <div class="modal-dialog" style="max-width: 90vw">
     <div class="modal-content">
       <form role="form" id="uploadForm" class="custom-model-extend-form">
@@ -119,21 +115,19 @@ else{
               <div id="previewTable" style="overflow: auto;"></div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-primary custom-close-btn" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-            <button type="button" class="btn btn-success custom-save-btn" id="uploadSupplier"><?=$languageArray['submit_code'][$language]?></button>
+          <div class="modal-footer justify-content-between">
+            <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+            <button type="button" class="btn btn-modern btn-modern-primary" id="uploadSupplier"><?=$languageArray['submit_code'][$language]?></button>
           </div>
       </form>
     </div>
-    <!-- /.modal-content -->
   </div>
-  <!-- /.modal-dialog -->
 </div>
 
-<div class="modal fade" id="errorModal" style="display:none">
+<div class="modal fade modal-modern" id="errorModal" style="display:none">
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
-      <form role="form" id="uploadForm" class="custom-model-extend-form">
+      <form role="form" id="errorForm">
           <div class="modal-header">
             <h4 class="modal-title"><?=$languageArray['error_log_code'][$language]?></h4>
             <button type="button" class="close custom-close-btn-icon" data-dismiss="modal" aria-label="Close">
@@ -149,56 +143,57 @@ else{
           </div>
       </form>
     </div>
-    <!-- /.modal-content -->
   </div>
-  <!-- /.modal-dialog -->
 </div>
 
-<div class="modal fade" id="addModal">
-    <div class="modal-dialog modal-xl">
-      <div class="modal-content">
-        <form role="form" id="supplierForm" class="custom-model-extend-form">
-            <div class="modal-header bg-gray-dark color-palette">
-              <h4 class="modal-title"><?=$languageArray['add_suppliers_code'][$language]?></h4>
-              <button type="button" class="close custom-close-btn-icon color-palette" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div class="modal-body">
-              <input type="hidden" id="id" name="id">
+<div class="modal fade modal-modern" id="addModal">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <form role="form" id="supplierForm">
+          <div class="modal-header">
+            <h5 class="modal-title"><?=$languageArray['add_suppliers_code'][$language]?></h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="id" name="id">
 
-              <!-- Company (SADMIN only) -->
-              <div class="row" <?php if($role != 'SADMIN'){ echo 'style="display:none;"'; } ?>>
-                <div class="col-md-12">
-                  <div class="form-group">
-                    <label><?=$languageArray['company_code'][$language]?> <span class="text-danger">*</span></label>
-                    <select class="form-control select2" style="width:100%;" id="company" name="company" required>
-                      <?php while($rowCompany=mysqli_fetch_assoc($companies)){ ?>
-                        <option value="<?=$rowCompany['id'] ?>" <?php if($rowCompany['id'] == $company) echo 'selected'; ?>><?=$rowCompany['name'] ?></option>
-                      <?php } ?>
-                    </select>
-                  </div>
+            <!-- Company (SADMIN only) -->
+            <div class="row" <?php if($role != 'SADMIN'){ echo 'style="display:none;"'; } ?>>
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label class="form-label-modern"><?=$languageArray['company_code'][$language]?> <span class="text-danger">*</span></label>
+                  <select class="form-control select2" style="width:100%;" id="company" name="company" required>
+                    <?php while($rowCompany=mysqli_fetch_assoc($companies)){ ?>
+                      <option value="<?=$rowCompany['id'] ?>" <?php if($rowCompany['id'] == $company) echo 'selected'; ?>><?=$rowCompany['name'] ?></option>
+                    <?php } ?>
+                  </select>
                 </div>
               </div>
+            </div>
 
-              <!-- Row 1: Code, Reg No, Parent -->
+            <!-- Basic Information -->
+            <div class="modal-section">
+              <div class="section-title"><i class="fas fa-user mr-2"></i><?=$languageArray['basic_information_code'][$language] ?? 'Basic Information'?></div>
               <div class="row">
-                <div class="col-md-3">
+                <div class="col-md-6">
                   <div class="form-group">
-                    <label><?=$languageArray['supplier_code_code'][$language]?> <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="code" id="code" placeholder="<?=$languageArray['enter_supplier_code_code'][$language]?>" required>
-                  </div>
-                </div>
-                <div class="col-md-3">
-                  <div class="form-group">
-                    <label><?=$languageArray['reg_no_code'][$language]?></label>
-                    <input type="text" class="form-control" name="reg_no" id="reg_no" placeholder="<?=$languageArray['enter_reg_no_code'][$language]?>">
+                    <label class="form-label-modern"><?=$languageArray['supplier_name_code'][$language]?> <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="name" id="name" placeholder="Supplier name" required>
                   </div>
                 </div>
                 <div class="col-md-6">
                   <div class="form-group">
-                    <label><?=$languageArray['parent_code'][$language]?></label>
+                    <label class="form-label-modern"><?=$languageArray['supplier_code_code'][$language]?> <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="code" id="code" placeholder="Supplier code" required>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-group mb-0">
+                    <label class="form-label-modern"><?=$languageArray['parent_code'][$language]?></label>
                     <select class="form-control select2" style="width:100%;" id="parent" name="parent">
+                      <option value="">Select Parent</option>
                       <?php while($rowSupplier=mysqli_fetch_assoc($suppliers)){ ?>
                         <option value="<?=$rowSupplier['id'] ?>"><?=$rowSupplier['supplier_name'] ?></option>
                       <?php } ?>
@@ -206,204 +201,269 @@ else{
                   </div>
                 </div>
               </div>
+            </div>
 
-              <!-- Row 2: Name -->
+            <!-- Company Registration Section -->
+            <div class="modal-section">
+              <div class="section-title"><i class="fas fa-building mr-2"></i><?=$languageArray['company_registration_code'][$language] ?? 'Company Registration'?></div>
               <div class="row">
-                <div class="col-md-12">
-                  <div class="form-group">
-                    <label><?=$languageArray['supplier_name_code'][$language]?> <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="name" id="name" placeholder="<?=$languageArray['enter_supplier_name_code'][$language]?>" required>
+                <div class="col-md-4">
+                  <div class="form-group mb-3">
+                    <label class="form-label-modern"><?=$languageArray['reg_no_code'][$language]?></label>
+                    <input type="text" class="form-control" name="regNo" id="regNo" placeholder="<?=$languageArray['reg_no_code'][$language]?>">
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="form-group mb-3">
+                    <label class="form-label-modern"><?=$languageArray['ctos_report_no'][$language] ?? 'CTOS Report No.'?></label>
+                    <input type="text" class="form-control" name="ctosReportNo" id="ctosReportNo" placeholder="<?=$languageArray['ctos_report_no'][$language] ?? 'CTOS Report No.'?>">
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="form-group mb-3">
+                    <label class="form-label-modern"><?=$languageArray['ic_no_code'][$language] ?? 'IC No.'?></label>
+                    <input type="text" class="form-control" name="icNo" id="icNo" placeholder="000000-00-0000" data-inputmask="'mask': '999999-99-9999'">
                   </div>
                 </div>
               </div>
-
-              <hr>
-
-              <!-- Row 3: Address 1 & 2 -->
-              <p class="font-weight-bold mb-2"><?=$languageArray['delivery_address_code'][$language]?></p>
               <div class="row">
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label><?=$languageArray['address_code'][$language]?></label>
-                    <input type="text" class="form-control" name="address" id="address" placeholder="<?=$languageArray['enter_address_code'][$language]?>">
+                <div class="col-md-4">
+                  <div class="form-group mb-0">
+                    <label class="form-label-modern"><?=$languageArray['ssm_no_code'][$language] ?? 'SSM No.'?></label>
+                    <input type="text" class="form-control" name="ssmNo" id="ssmNo" placeholder="<?=$languageArray['ssm_no_code'][$language] ?? 'SSM No.'?>">
                   </div>
                 </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label><?=$languageArray['address_code'][$language]?> 2</label>
-                    <input type="text" class="form-control" name="address2" id="address2" placeholder="<?=$languageArray['enter_address_code'][$language]?> 2">
+                <div class="col-md-8">
+                  <div class="form-group mb-0">
+                    <label class="form-label-modern"><?=$languageArray['ssm_cert_code'][$language] ?? 'SSM Certificate'?></label>
+                    <div class="d-flex align-items-center" style="gap: 0.5rem;">
+                      <div class="custom-file" style="max-width: 280px;">
+                        <input type="file" class="custom-file-input" id="ssmFile" name="ssmFile" accept=".pdf,.png,.jpg,.jpeg">
+                        <label class="custom-file-label" for="ssmFile" id="ssmFileLabel"><?=$languageArray['choose_file_code'][$language] ?? 'Choose file'?></label>
+                      </div>
+                      <div id="ssmFilePreview" class="d-flex align-items-center" style="display:none !important; gap: 0.375rem;">
+                        <a href="#" id="ssmFileLink" target="_blank" class="btn btn-outline-info btn-sm" title="<?=$languageArray['view_file_code'][$language] ?? 'View File'?>"><i class="fas fa-eye mr-1"></i><?=$languageArray['view_file_code'][$language] ?? 'View'?></a>
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="removeSsmFile" title="<?=$languageArray['remove_file_code'][$language] ?? 'Remove File'?>"><i class="fas fa-times"></i></button>
+                        <input type="hidden" name="ssmFilePath" id="ssmFilePath" value="">
+                      </div>
+                    </div>
+                    <small class="form-text text-muted mt-1"><?=$languageArray['allowed_formats_code'][$language] ?? 'Allowed formats'?>: PDF, PNG, JPG (Max 10MB)</small>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <!-- Row 4: Address 3, 4, State -->
+            <!-- Delivery Address -->
+            <div class="modal-section">
+              <div class="section-title"><i class="fas fa-map-marker-alt mr-2"></i><?=$languageArray['delivery_address_code'][$language]?></div>
               <div class="row">
-                <div class="col-md-4">
+                <div class="col-md-6">
                   <div class="form-group">
-                    <label><?=$languageArray['address_code'][$language]?> 3</label>
-                    <input type="text" class="form-control" name="address3" id="address3" placeholder="<?=$languageArray['enter_address_code'][$language]?> 3">
+                    <label class="form-label-modern"><?=$languageArray['address_code'][$language]?></label>
+                    <input type="text" class="form-control" name="address" id="address" placeholder="Street address">
                   </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-6">
                   <div class="form-group">
-                    <label><?=$languageArray['address_code'][$language]?> 4</label>
-                    <input type="text" class="form-control" name="address4" id="address4" placeholder="<?=$languageArray['enter_address_code'][$language]?> 4">
+                    <label class="form-label-modern"><?=$languageArray['address_code'][$language]?> 2</label>
+                    <input type="text" class="form-control" name="address2" id="address2" placeholder="City">
                   </div>
                 </div>
-                <div class="col-md-4">
+              </div>
+              <div class="row">
+                <div class="col-md-3">
                   <div class="form-group">
-                    <label><?=$languageArray['states_code'][$language]?></label>
+                    <label class="form-label-modern"><?=$languageArray['address_code'][$language]?> 3</label>
+                    <input type="text" class="form-control" name="address3" id="address3" placeholder="Postcode">
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['address_code'][$language]?> 4</label>
+                    <input type="text" class="form-control" name="address4" id="address4" placeholder="Country">
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['states_code'][$language]?></label>
                     <select class="form-control select2" style="width:100%;" id="states" name="states">
-                      <option selected="selected">-</option>
+                      <option value="">Select State</option>
                       <?php while($rowCustomer2=mysqli_fetch_assoc($states)){ ?>
                         <option value="<?=$rowCustomer2['id'] ?>"><?=$rowCustomer2['states'] ?></option>
                       <?php } ?>
                     </select>
                   </div>
                 </div>
-              </div>
-
-              <!-- Row 5: Phone, Fax, PIC -->
-              <div class="row">
-                <div class="col-md-4">
+                <div class="col-md-3">
                   <div class="form-group">
-                    <label><?=$languageArray['phone_code'][$language]?></label>
-                    <input type="text" class="form-control" name="phone" id="phone" placeholder="<?=$languageArray['enter_phone_code'][$language]?>">
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="form-group">
-                    <label>Fax</label>
+                    <label class="form-label-modern">Fax</label>
                     <input type="text" class="form-control" name="fax" id="fax" placeholder="Fax number">
                   </div>
                 </div>
-                <div class="col-md-4">
+              </div>
+              <div class="row">
+                <div class="col-md-3">
                   <div class="form-group">
-                    <label><?=$languageArray['pic_code'][$language]?></label>
-                    <input type="text" class="form-control" id="email" name="email" placeholder="<?=$languageArray['enter_pic_code'][$language]?>">
+                    <label class="form-label-modern"><?=$languageArray['phone_code'][$language]?></label>
+                    <input type="text" class="form-control" name="phone" id="phone" placeholder="Phone number">
                   </div>
                 </div>
-              </div>
-
-              <hr>
-
-              <!-- Row 6: Billing Address -->
-              <div <?= ($includeInvoice == 'Y' ? '' : 'style="display:none;"') ?>>
-                <p class="font-weight-bold mb-2"><?=$languageArray['billing_address_code'][$language]?></p>
-                <div class="row">
-                  <div class="col-md-12">
-                    <div class="form-group">
-                      <label>Billing Name</label>
-                      <input type="text" class="form-control" name="billingName" id="billingName" placeholder="Billing name">
-                    </div>
-                  </div>
-                </div>
-                <div class="row">
-                  <div class="col-md-6">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_address_code'][$language]?></label>
-                      <input type="text" class="form-control" name="billingAddress" id="billingAddress" placeholder="<?=$languageArray['enter_billing_address_code'][$language]?> 1">
-                    </div>
-                  </div>
-                  <div class="col-md-6">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_address_code'][$language]?> 2</label>
-                      <input type="text" class="form-control" name="billingAddress2" id="billingAddress2" placeholder="<?=$languageArray['enter_billing_address_code'][$language]?> 2">
-                    </div>
-                  </div>
-                </div>
-                <div class="row">
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_address_code'][$language]?> 3</label>
-                      <input type="text" class="form-control" name="billingAddress3" id="billingAddress3" placeholder="<?=$languageArray['enter_billing_address_code'][$language]?> 3">
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_address_code'][$language]?> 4</label>
-                      <input type="text" class="form-control" name="billingAddress4" id="billingAddress4" placeholder="<?=$languageArray['enter_billing_address_code'][$language]?> 4">
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_state_code'][$language]?></label>
-                      <select class="form-control select2" style="width:100%;" id="billingStates" name="billingStates">
-                        <option selected="selected">-</option>
-                        <?php while($rowCustomer2=mysqli_fetch_assoc($states2)){ ?>
-                          <option value="<?=$rowCustomer2['id'] ?>"><?=$rowCustomer2['states'] ?></option>
-                        <?php } ?>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div class="row">
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_phone_code'][$language]?></label>
-                      <input type="text" class="form-control" name="billingPhone" id="billingPhone" placeholder="01x-xxxxxxx">
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_fax_code'][$language]?></label>
-                      <input type="text" class="form-control" name="billingFax" id="billingFax" placeholder="Fax number">
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label><?=$languageArray['billing_pic_code'][$language]?></label>
-                      <input type="text" class="form-control" id="billingPic" name="billingPic" placeholder="PIC">
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label><?=$languageArray['currency_code'][$language]?></label>
-                      <select class="form-control select2" style="width:100%;" id="currency" name="currency">
-                        <option selected="selected">-</option>
-                        <?php while($rowCurrency=mysqli_fetch_assoc($currencies)){ ?>
-                          <option value="<?=$rowCurrency['id'] ?>"><?=$rowCurrency['currency'] ?></option>
-                        <?php } ?>
-                      </select>
-                    </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['pic_code'][$language]?></label>
+                    <input type="text" class="form-control" id="email" name="email" placeholder="Person In Charge">
                   </div>
                 </div>
               </div>
             </div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-danger custom-close-btn" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
-              <button type="submit" class="btn btn-primary custom-save-btn" name="submit" id="submitMember"><?=$languageArray['submit_code'][$language]?></button>
+            <!-- Billing Address -->
+            <div class="modal-section" <?= ($includeInvoice == 'Y' ? '' : 'style="display:none;"') ?>>
+              <div class="section-title d-flex align-items-center justify-content-between">
+                <span><i class="fas fa-file-invoice mr-2"></i><?=$languageArray['billing_address_code'][$language]?></span>
+                <div class="form-check mb-0">
+                  <input type="checkbox" class="form-check-input" id="sameAsDelivery">
+                  <label class="form-check-label font-weight-normal" for="sameAsDelivery"><?=$languageArray['same_as_delivery_address_code'][$language]?></label>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_name_code'][$language]?></label>
+                    <input type="text" class="form-control" name="billingName" id="billingName" placeholder="Billing name">
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['currency_code'][$language]?></label>
+                    <select class="form-control select2" style="width:100%;" id="currency" name="currency">
+                      <option value="">Select Currency</option>
+                      <?php while($rowCurrency=mysqli_fetch_assoc($currencies)){ ?>
+                        <option value="<?=$rowCurrency['id'] ?>"><?=$rowCurrency['currency'] ?></option>
+                      <?php } ?>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_pic_code'][$language]?></label>
+                    <input type="text" class="form-control" id="billingPic" name="billingPic" placeholder="Person In Charge">
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_address_code'][$language]?></label>
+                    <input type="text" class="form-control" name="billingAddress" id="billingAddress" placeholder="Street address">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_address_code'][$language]?> 2</label>
+                    <input type="text" class="form-control" name="billingAddress2" id="billingAddress2" placeholder="City">
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_address_code'][$language]?> 3</label>
+                    <input type="text" class="form-control" name="billingAddress3" id="billingAddress3" placeholder="Postcode">
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_address_code'][$language]?> 4</label>
+                    <input type="text" class="form-control" name="billingAddress4" id="billingAddress4" placeholder="Country">
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_state_code'][$language]?></label>
+                    <select class="form-control select2" style="width:100%;" id="billingStates" name="billingStates">
+                      <option value="">Select State</option>
+                      <?php while($rowCustomer2=mysqli_fetch_assoc($states2)){ ?>
+                        <option value="<?=$rowCustomer2['id'] ?>"><?=$rowCustomer2['states'] ?></option>
+                      <?php } ?>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_fax_code'][$language]?></label>
+                    <input type="text" class="form-control" name="billingFax" id="billingFax" placeholder="Fax number">
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label class="form-label-modern"><?=$languageArray['billing_phone_code'][$language]?></label>
+                    <input type="text" class="form-control" name="billingPhone" id="billingPhone" placeholder="Phone number">
+                  </div>
+                </div>
+              </div>
             </div>
-        </form>
-      </div>
-      <!-- /.modal-content -->
+          </div>
+          <div class="modal-footer justify-content-between">
+            <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+            <button type="submit" class="btn btn-modern btn-modern-primary" name="submit" id="submitMember"><?=$languageArray['submit_code'][$language]?></button>
+          </div>
+      </form>
     </div>
-    <!-- /.modal-dialog -->
+    <!-- /.modal-content -->
+  </div>
+  <!-- /.modal-dialog -->
+</div>
+
+<div class="modal fade modal-modern" id="runningNoModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-hashtag mr-2"></i><?=$languageArray['running_no_code'][$language]?? 'Running No' ?> — <span id="runningNoSupplierName"></span></h5>
+        <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="runningNoEntityId">
+        <div class="modal-section">
+          <div class="section-title"><i class="fas fa-tag mr-2"></i><?=$languageArray['invoice_code'][$language] ?? 'Invoice Code' ?></div>
+          <div class="form-group mb-0">
+            <input type="text" class="form-control" id="runningNoInvoiceCode" maxlength="50" placeholder="e.g. SUP-001">
+          </div>
+        </div>
+        <div class="modal-section">
+          <div class="section-title"><i class="fas fa-list-ol mr-2"></i><?=$languageArray['running_no_code'][$language] ?? 'Running Numbers' ?></div>
+          <table class="table table-bordered table-sm mb-0">
+          <thead>
+            <tr>
+              <th><?=$languageArray['status_code'][$language] ?? 'Status' ?></th>
+              <th><?=$languageArray['prefix_code'][$language] ?? 'Prefix' ?></th>
+              <th><?=$languageArray['next_value_code'][$language] ?? 'Next Value' ?></th>
+            </tr>
+          </thead>
+          <tbody id="runningNoBody"></tbody>
+          </table>
+          <div class="alert alert-light border mt-2 mb-0 py-2 px-3" style="font-size: 0.8125rem;">
+            <i class="fas fa-info-circle text-info mr-1"></i>
+            <strong><?=$languageArray['format_code'][$language] ?? 'Format' ?>:</strong> 
+            <code>[Prefix]-[Invoice Code]-[YYMM]/[Value]</code>
+            <br><small class="text-muted">e.g. IV-APL-2608/25001</small>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+        <button type="button" class="btn btn-modern btn-modern-primary" id="saveRunningNo"><?=$languageArray['submit_code'][$language]?></button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- jQuery -->
-<script src="plugins/jquery/jquery.min.js"></script>
-<script src="plugins/jquery-validation/jquery.validate.min.js"></script>
-<!-- Bootstrap -->
-<script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-<!-- AdminLTE -->
-<script src="dist/js/adminlte.js"></script>
-<!-- OPTIONAL SCRIPTS -->
-<script src="plugins/select2/js/select2.full.min.js"></script>
-<script src="plugins/bootstrap4-duallistbox/jquery.bootstrap-duallistbox.min.js"></script>
-<script src="plugins/moment/moment.min.js"></script>
-<script src="plugins/inputmask/jquery.inputmask.min.js"></script>
-<script src="plugins/datatables/jquery.dataTables.min.js"></script>
-<script src="plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
-<script src="plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
-<script src="plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script src="plugins/toastr/toastr.min.js"></script>
-<script src="plugins/daterangepicker/daterangepicker.js"></script>
-<script src="plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
-<script src="plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
-<script src="plugins/chart.js/Chart.min.js"></script>
-<script src="plugins/daterangepicker/daterangepicker.js"></script>
 <script>
+
+var runningNoType = <?= (int)($runningNoType ?? 0) ?>;
+var requireRegistration = <?= $allowEntityRegValidation == 'Y' ? 'true' : 'false' ?>;// Feature flag: require at least one registration field
 $(function () {
   $('#selectAllCheckbox').on('change', function() {
     var checkboxes = $('#supplierTable tbody input[type="checkbox"]');
@@ -415,7 +475,7 @@ $(function () {
         allowClear: true,
         placeholder: "Please Select",
         // Conditionally set dropdownParent based on the element’s location
-        dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal-body') : undefined
+        dropdownParent: $(this).closest('.modal').length ? $(this).closest('.modal') : undefined
     });
   });
 
@@ -425,6 +485,10 @@ $(function () {
     'processing': true,
     'serverSide': true,
     'serverMethod': 'post',
+    'language': {
+      'emptyTable': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-inbox"></i></div><div class="empty-title"><?=$languageArray['no_records_found_code'][$language] ?? 'No Records Found'?></div><div class="empty-message"><?=$languageArray['no_records_message_code'][$language] ?? 'Try adjusting your search or filter criteria'?></div></div>',
+      'zeroRecords': '<div class="datatable-empty-state"><div class="empty-icon"><i class="fas fa-search"></i></div><div class="empty-title"><?=$languageArray['no_matching_records_code'][$language] ?? 'No Matching Records'?></div><div class="empty-message"><?=$languageArray['no_matching_message_code'][$language] ?? 'No results match your current filters. Try different criteria.'?></div></div>'
+    },
     'ajax': {
         'url':'php/modules/suppliers/loadSupplier.php'
     },
@@ -448,7 +512,14 @@ $(function () {
       { 
           data: 'id',
           render: function ( data, type, row ) {
-              return '<div class="row"><div class="col-5"><button type="button" id="edit'+data+'" onclick="edit('+data+')" class="btn btn-success btn-sm custom-pencil-icon-btn"><i class="fas fa-pen"></i></button></div><div class="col-5"><button type="button" id="deactivate'+data+'" onclick="deactivate('+data+')" class="btn btn-danger btn-sm custom-trash-icon-btn"><i class="fas fa-trash"></i></button></div></div>';
+              var html = '<div class="d-flex" style="gap:4px;">'
+                + '<button type="button" onclick="edit('+data+')" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fas fa-pen"></i></button>';
+              if (runningNoType === 1) {
+                html += '<button onclick="openRunningNo(' + data + ', \'' + row.supplier_name.replace(/'/g, "\\'") + '\')" class="btn btn-sm btn-outline-secondary" title="Running No"><i class="fas fa-hashtag"></i></button>';
+              }
+              html += '<button type="button" onclick="deactivate('+data+')" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>'
+                + '</div>';
+              return html;
           }
       }
     ],
@@ -460,41 +531,112 @@ $(function () {
   });
     
   $.validator.setDefaults({
-      submitHandler: function () {
-          //$('#spinnerLoading').show();
-          $.post('php/modules/suppliers/suppliers.php', $('#supplierForm').serialize(), function(data){
-              var obj = JSON.parse(data); 
-              
-              if(obj.status === 'success'){
-                $('#addModal').modal('hide');
-                toastr["success"](obj.message, "Success:");
-                $('#supplierTable').DataTable().ajax.reload();
-                // Refresh the parent dropdown
-                $.get('php/modules/suppliers/getSuppliers.php', function(data) {
-                  var suppliers = JSON.parse(data);
-                  $('#parent').empty().append('<option value="">Please Select</option>');
-                  suppliers.forEach(function(supplier) {
-                    $('#parent').append('<option value="' + supplier.id + '">' + supplier.supplier_name + '</option>');
-                  });
-                });
-                //$('#spinnerLoading').hide();
-              }
-              else if(obj.status === 'failed'){
-                  toastr["error"](obj.message, "Failed:");
-                  //$('#spinnerLoading').hide();
-              }
-              else{
-                  toastr["error"]("Something wrong when edit", "Failed:");
-                  //$('#spinnerLoading').hide();
-              }
-          });
+    submitHandler: function () {
+      // Check at least one registration field is filled
+      if (requireRegistration) {
+        var ctos = $('#ctosReportNo').val().trim();
+        var ic = $('#icNo').val().replace(/_/g, '').replace(/-/g, '').trim();
+        var ssm = $('#ssmNo').val().trim();
+        if (ctos === '' && ic === '' && ssm === '') {
+          toastr["error"]("<?=$languageArray['at_least_one_registration_code'][$language] ?? 'At least one of CTOS Report No., IC No., or SSM No. must be filled before proceeding.'?>", "Failed:");
+          return;
+        }
       }
+      
+      $('#spinnerLoading').show();
+      var formData = new FormData($('#supplierForm')[0]);
+      $.ajax({
+        url: 'php/modules/suppliers/suppliers.php',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(data) {
+          var obj = JSON.parse(data); 
+          
+          if(obj.status === 'success'){
+            $('#addModal').modal('hide');
+            toastr["success"](obj.message, "Success:");
+            $('#supplierTable').DataTable().ajax.reload();
+            // Refresh the parent dropdown
+            $.get('php/modules/suppliers/getSuppliers.php', function(data) {
+              var suppliers = JSON.parse(data);
+              $('#parent').empty().append('<option value="">Please Select</option>');
+              suppliers.forEach(function(supplier) {
+                $('#parent').append('<option value="' + supplier.id + '">' + supplier.supplier_name + '</option>');
+              });
+            });
+          }
+          else if(obj.status === 'failed'){
+              toastr["error"](obj.message, "Failed:");
+          }
+          else{
+              toastr["error"]("Something wrong when edit", "Failed:");
+          }
+          $('#spinnerLoading').hide();
+        },
+        error: function() {
+          toastr["error"]("Something wrong when saving", "Failed:");
+          $('#spinnerLoading').hide();
+        }
+      });
+    }
+  });
+
+  $('#sameAsDelivery').on('change', function() {
+    var isSame = $(this).is(':checked');
+    var billingFields = ['#billingAddress', '#billingAddress2', '#billingAddress3', '#billingAddress4', '#billingName', '#billingPhone', '#billingPic'];
+    if (isSame) {
+      $('#billingName').val($('#name').val());
+      $('#billingPhone').val($('#phone').val());
+      $('#billingPic').val($('#email').val());
+      $('#billingAddress').val($('#address').val());
+      $('#billingAddress2').val($('#address2').val());
+      $('#billingAddress3').val($('#address3').val());
+      $('#billingAddress4').val($('#address4').val());
+      $('#billingStates').val($('#states').val()).trigger('change');
+      $.each(billingFields, function(i, sel) { $(sel).prop('readonly', true); });
+      $('#billingStates').next('.select2-container').css('pointer-events', 'none').css('opacity', '0.6');
+    } else {
+      $.each(billingFields, function(i, sel) { $(sel).prop('readonly', false); });
+      $('#billingStates').next('.select2-container').css('pointer-events', '').css('opacity', '');
+    }
+  });
+
+  $('#addModal').on('hidden.bs.modal', function() {
+    $('#sameAsDelivery').prop('checked', false);
+    ['#billingAddress','#billingAddress2','#billingAddress3','#billingAddress4','#billingName','#billingPhone','#billingPic'].forEach(function(sel) { $(sel).prop('readonly', false); });
+    $('#billingStates').next('.select2-container').css('pointer-events', '').css('opacity', '');
+  });
+
+  // IC Number input mask
+  $('#icNo').inputmask('999999-99-9999', { placeholder: '_' });
+
+  // SSM File change handler
+  $('#ssmFile').on('change', function() {
+    var fileName = $(this).val().split('\\').pop();
+    $('#ssmFileLabel').text(fileName || '<?=$languageArray['choose_file_code'][$language] ?? 'Choose file'?>');
+  });
+
+  // Remove SSM file
+  $('#removeSsmFile').on('click', function() {
+    $('#ssmFilePath').val('');
+    $('#ssmFilePreview').hide();
+    $('#ssmFile').val('');
+    $('#ssmFileLabel').text('<?=$languageArray['choose_file_code'][$language] ?? 'Choose file'?>');
   });
 
   $('#addSuppliers').on('click', function(){
       $('#addModal').find('#id').val("");
       $('#addModal').find('#code').val("");
-      $('#addModal').find('#reg_no').val("");
+      $('#addModal').find('#regNo').val("");
+      $('#addModal').find('#ssmNo').val("");
+      $('#addModal').find('#icNo').val("");
+      $('#addModal').find('#ctosReportNo').val("");
+      $('#addModal').find('#ssmFile').val("");
+      $('#addModal').find('#ssmFileLabel').text('<?=$languageArray['choose_file_code'][$language] ?? 'Choose file'?>');
+      $('#addModal').find('#ssmFilePath').val("");
+      $('#addModal').find('#ssmFilePreview').hide();
       $('#addModal').find('#name').val("");
       $('#addModal').find('#address').val("");
       $('#addModal').find('#address2').val("");
@@ -531,126 +673,176 @@ $(function () {
           }
       });
   });
-});
 
-$('#uploadExcel').on('click', function(){
-  $('#uploadModal').modal('show');
+  $('#uploadExcel').on('click', function(){
+    $('#uploadModal').modal('show');
 
-  $('#uploadForm').validate({
-      errorElement: 'span',
-      errorPlacement: function (error, element) {
-          error.addClass('invalid-feedback');
-          element.closest('.form-group').append(error);
-      },
-      highlight: function (element, errorClass, validClass) {
-          $(element).addClass('is-invalid');
-      },
-      unhighlight: function (element, errorClass, validClass) {
-          $(element).removeClass('is-invalid');
+    $('#uploadForm').validate({
+        errorElement: 'span',
+        errorPlacement: function (error, element) {
+            error.addClass('invalid-feedback');
+            element.closest('.form-group').append(error);
+        },
+        highlight: function (element, errorClass, validClass) {
+            $(element).addClass('is-invalid');
+        },
+        unhighlight: function (element, errorClass, validClass) {
+            $(element).removeClass('is-invalid');
+        }
+    });
+  });
+
+  $('#uploadModal').find('#previewButton').on('click', function(){
+    var fileInput = document.getElementById('fileInput');
+    var file = fileInput.files[0];
+    var reader = new FileReader();
+    
+    reader.onload = function(e) {
+        var data = e.target.result;
+        // Process data and display preview
+        displayPreview(data);
+    };
+
+    reader.readAsBinaryString(file);
+  });
+
+  $('#uploadSupplier').on('click', function(){
+    $('#spinnerLoading').show();
+    var formData = $('#uploadForm').serializeArray();
+    var data = [];
+    var rowIndex = -1;
+    formData.forEach(function(field) {
+    var match = field.name.match(/([a-zA-Z0-9]+)\[(\d+)\]/);
+    if (match) {
+      var fieldName = match[1];
+      var index = parseInt(match[2], 10);
+      if (index !== rowIndex) {
+      rowIndex = index;
+      data.push({});
       }
-  });
-});
-
-$('#uploadModal').find('#previewButton').on('click', function(){
-  var fileInput = document.getElementById('fileInput');
-  var file = fileInput.files[0];
-  var reader = new FileReader();
-  
-  reader.onload = function(e) {
-      var data = e.target.result;
-      // Process data and display preview
-      displayPreview(data);
-  };
-
-  reader.readAsBinaryString(file);
-});
-
-$('#uploadSupplier').on('click', function(){
-  $('#spinnerLoading').show();
-  var formData = $('#uploadForm').serializeArray();
-  var data = [];
-  var rowIndex = -1;
-  formData.forEach(function(field) {
-  var match = field.name.match(/([a-zA-Z0-9]+)\[(\d+)\]/);
-  if (match) {
-    var fieldName = match[1];
-    var index = parseInt(match[2], 10);
-    if (index !== rowIndex) {
-    rowIndex = index;
-    data.push({});
+      data[index][fieldName] = field.value;
     }
-    data[index][fieldName] = field.value;
-  }
-  });
+    });
 
-  // Send the JSON array to the server
-  $.ajax({
-      url: 'php/modules/suppliers/uploadSupplier.php',
-      type: 'POST',
-      contentType: 'application/json',
-      data: JSON.stringify(data),
-      success: function(response) {
-          var obj = JSON.parse(response);
-          if (obj.status === 'success') {
-            $('#spinnerLoading').hide();
-            $('#uploadModal').modal('hide');
-            $('#supplierTable').DataTable().ajax.reload();
-          } 
-          else if (obj.status === 'failed') {
-            $('#spinnerLoading').hide();
-          } 
-          else if (obj.status === 'error') {
-            $('#spinnerLoading').hide();
-            $('#uploadModal').modal('hide');
-            $('#errorModal').find('#errorList').empty();
-            var errorMessage = obj.message;
-            for (var i = 0; i < errorMessage.length; i++) {
-              $('#errorModal').find('#errorList').append(`<li>${errorMessage[i]}</li>`);                            
-            }
-            $('#errorModal').modal('show');
-          } 
-          else {
-            $('#spinnerLoading').hide();
-          }
-      }
-  });
-});
-
-$('#multiDeactivate').on('click', function () {
-  $('#spinnerLoading').show();
-  var selectedIds = [];
-
-  $("#supplierTable tbody input[type='checkbox']").each(function () {
-    if (this.checked) {
-        selectedIds.push($(this).val());
-    }
-  });
-
-  if (selectedIds.length > 0) {
-    if (confirm('Are you sure you want to cancel these items?')) {
-        $.post('php/modules/suppliers/deleteSupplier.php', {userID: selectedIds, type: 'MULTI'}, function(data){
-            var obj = JSON.parse(data);
-            
-            if(obj.status === 'success'){
+    // Send the JSON array to the server
+    $.ajax({
+        url: 'php/modules/suppliers/uploadSupplier.php',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function(response) {
+            var obj = JSON.parse(response);
+            if (obj.status === 'success') {
+              $('#spinnerLoading').hide();
+              $('#uploadModal').modal('hide');
               $('#supplierTable').DataTable().ajax.reload();
+            } 
+            else if (obj.status === 'failed') {
+              $('#spinnerLoading').hide();
+            } 
+            else if (obj.status === 'error') {
+              $('#spinnerLoading').hide();
+              $('#uploadModal').modal('hide');
+              $('#errorModal').find('#errorList').empty();
+              var errorMessage = obj.message;
+              for (var i = 0; i < errorMessage.length; i++) {
+                $('#errorModal').find('#errorList').append(`<li>${errorMessage[i]}</li>`);                            
+              }
+              $('#errorModal').modal('show');
+            } 
+            else {
               $('#spinnerLoading').hide();
             }
-            else if(obj.status === 'failed'){
-              $('#spinnerLoading').hide();
-            }
-            else{
-              $('#spinnerLoading').hide();
-            }
-        });
-    } else {
-      $('#spinnerLoading').hide();
-    }
-  } 
-  else {
-      alert("Please select at least one supplier to delete.");
-      $('#spinnerLoading').hide();
-  }     
+        }
+    });
+  });
+
+  $('#multiDeactivate').on('click', function () {
+    $('#spinnerLoading').show();
+    var selectedIds = [];
+
+    $("#supplierTable tbody input[type='checkbox']").each(function () {
+      if (this.checked) {
+          selectedIds.push($(this).val());
+      }
+    });
+
+    if (selectedIds.length > 0) {
+      if (confirm('Are you sure you want to cancel these items?')) {
+          $.post('php/modules/suppliers/deleteSupplier.php', {userID: selectedIds, type: 'MULTI'}, function(data){
+              var obj = JSON.parse(data);
+              
+              if(obj.status === 'success'){
+                $('#supplierTable').DataTable().ajax.reload();
+                $('#spinnerLoading').hide();
+              }
+              else if(obj.status === 'failed'){
+                $('#spinnerLoading').hide();
+              }
+              else{
+                $('#spinnerLoading').hide();
+              }
+          });
+      } else {
+        $('#spinnerLoading').hide();
+      }
+    } 
+    else {
+        alert("Please select at least one supplier to delete.");
+        $('#spinnerLoading').hide();
+    }     
+  });
+
+  $('#saveRunningNo').on('click', function() {
+    var rows = [];
+    var valid = true;
+    $('#runningNoBody tr').each(function() {
+      var status = $(this).find('input[name="transaction_status"]').val();
+      var prefix = $(this).find('.rn-prefix').val().trim();
+      var value  = parseInt($(this).find('.rn-value').val());
+      if (!prefix || prefix.length > 10 || isNaN(value) || value < 1) { valid = false; return false; }
+      rows.push({ transaction_status: status, prefix: prefix, value: value });
+    });
+    if (!valid) { toastr["error"]("Please check prefix (max 10 chars) and value (min 1).", "Failed:"); return; }
+    $('#spinnerLoading').show();
+    $.ajax({
+      url: 'php/modules/suppliers/runningNo.php',
+      type: 'POST',
+      data: { entity_id: $('#runningNoEntityId').val(), invoice_code: $('#runningNoInvoiceCode').val().trim(), rows: rows },
+      success: function(res) {
+        var obj = JSON.parse(res);
+        if (obj.status === 'success') {
+          $('#runningNoModal').modal('hide');
+          toastr["success"](obj.message, "Success:");
+        } else {
+          toastr["error"](obj.message, "Failed:");
+        }
+        $('#spinnerLoading').hide();
+      }
+    });
+  });
 });
+
+function openRunningNo(id, name) {
+  $('#runningNoEntityId').val(id);
+  $('#runningNoSupplierName').text(name);
+  $('#runningNoInvoiceCode').val('');
+  $('#runningNoBody').html('<tr><td colspan="3" class="text-center"><i class="fas fa-spinner fa-spin"></i></td></tr>');
+  $('#runningNoModal').modal('show');
+  $.get('php/modules/suppliers/runningNo.php', { entity_id: id }, function(res) {
+    var obj = JSON.parse(res);
+    $('#runningNoInvoiceCode').val(obj.invoice_code || '');
+    var html = '';
+    obj.data.forEach(function(row) {
+      html += '<tr>'
+        + '<td>' + row.status + '<input type="hidden" name="transaction_status" value="' + row.status + '"></td>'
+        + '<td><input type="text" class="form-control form-control-sm rn-prefix" value="' + row.saved_prefix + '" maxlength="10"></td>'
+        + '<td><input type="number" class="form-control form-control-sm rn-value" value="' + row.value + '" min="1"></td>'
+        + '</tr>';
+    });
+    $('#runningNoBody').html(html);
+  });
+}
 
 function displayPreview(data) {
   // Parse the Excel data
@@ -711,7 +903,10 @@ function edit(id){
       if(obj.status === 'success'){
           $('#addModal').find('#id').val(obj.message.id);
           $('#addModal').find('#code').val(obj.message.supplier_code);
-          $('#addModal').find('#reg_no').val(obj.message.reg_no);
+          $('#addModal').find('#regNo').val(obj.message.reg_no);
+          $('#addModal').find('#ssmNo').val(obj.message.ssm);
+          $('#addModal').find('#icNo').val(obj.message.ic_no);
+          $('#addModal').find('#ctosReportNo').val(obj.message.ctos_report_no);
           $('#addModal').find('#name').val(obj.message.supplier_name);
           $('#addModal').find('#address').val(obj.message.supplier_address);
           $('#addModal').find('#address2').val(obj.message.supplier_address2);
@@ -733,6 +928,19 @@ function edit(id){
           $('#addModal').find('#currency').val(obj.message.currency).trigger('change');
           $('#addModal').find('#company').val(obj.message.customer).trigger('change');
           $('#addModal').find('#parent').val(obj.message.parent).trigger('change');
+          
+          // SSM File preview
+          if (obj.message.ssm_file) {
+            $('#addModal').find('#ssmFilePath').val(obj.message.ssm_file);
+            $('#addModal').find('#ssmFileLink').attr('href', 'php/viewPhoto.php?file=' + obj.message.ssm_file + '&type=file_table');
+            $('#addModal').find('#ssmFilePreview').css('display', 'flex').show();
+          } else {
+            $('#addModal').find('#ssmFilePath').val('');
+            $('#addModal').find('#ssmFilePreview').hide();
+          }
+          $('#addModal').find('#ssmFile').val('');
+          $('#addModal').find('#ssmFileLabel').text('<?=$languageArray['choose_file_code'][$language] ?? 'Choose file'?>');
+          
           $('#addModal').modal('show');
           
           $('#supplierForm').validate({

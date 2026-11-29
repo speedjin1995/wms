@@ -667,7 +667,7 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
   <div class="sd-action-bar">
     <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:12px;">
       <div>
-        <h2 class="sd-page-title"><?=$languageArray['dashboard_code'][$language]?></h2>
+        <h2 class="sd-page-title"><?=$languageArray['stock_balance_code'][$language]?></h2>
         <p class="sd-subtitle"><?=$languageArray['realtime_inventory_code'][$language]?></p>
       </div>
       <div class="d-flex align-items-center flex-wrap" style="gap:10px;">
@@ -833,24 +833,28 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
         <div class="sd-filter-bar">
           <div class="row align-items-center g-2">
             <div class="col-12 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['search_code'][$language]?></label>
               <div class="sd-search-wrap">
                 <i class="fas fa-search sd-search-icon"></i>
                 <input type="text" id="rawSearch" placeholder="Search...">
               </div>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['category_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="rawCategoryFilter">
                 <option value=""></option>
                 <?=$catOptions?>
               </select>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['product_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="rawProductFilter">
                 <option value=""></option>
                 <?=$prodOptions?>
               </select>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['grade_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="rawGradeFilter">
                 <option value=""></option>
                 <?=$gradeOptions?>
@@ -864,8 +868,8 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
               <tr>
                 <th><?=$languageArray['category_code'][$language]?></th>
                 <th><?=$languageArray['product_code'][$language]?></th>
-                <th><?=$languageArray['grade_code'][$language]?></th>
-                <th><?=$languageArray['balance_code'][$language]?> (kg)</th>
+                <th id="rawGradeHead"><?=$languageArray['grade_code'][$language]?></th>
+                <th class="text-right"><?=$languageArray['balance_code'][$language]?> (kg)</th>
               </tr>
             </thead>
             <tbody id="rawBody">
@@ -877,7 +881,7 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="3"><?=$languageArray['total_code'][$language]?></td>
+                <td colspan="3" id="rawTotalLabel"><?=$languageArray['total_code'][$language]?></td>
                 <td class="text-right" id="rawTotal">0.00</td>
               </tr>
             </tfoot>
@@ -898,24 +902,28 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
         <div class="sd-filter-bar">
           <div class="row align-items-center g-2">
             <div class="col-12 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['search_code'][$language]?></label>
               <div class="sd-search-wrap">
                 <i class="fas fa-search sd-search-icon"></i>
                 <input type="text" id="gradedSearch" placeholder="Search...">
               </div>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['category_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="gradedCategoryFilter">
                 <option value=""></option>
                 <?=$catOptions?>
               </select>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['product_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="gradedProductFilter">
                 <option value=""></option>
                 <?=$prodOptions?>
               </select>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['grade_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="gradedGradeFilter">
                 <option value=""></option>
                 <?=$gradeOptions?>
@@ -952,6 +960,36 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
       </div>
     </div><!-- /sectionGraded -->
 
+    <!-- RAW VS GRADED COMPARE -->
+    <div id="sectionCompare" class="mb-4 sd-section">
+      <div class="sd-table-card">
+        <div class="sd-table-header">
+          <h3 class="sd-table-title"><?=$languageArray['raw_material_stock_code'][$language]?> vs <?=$languageArray['graded_stock_code'][$language]?></h3>
+          <span class="sd-count-badge" id="compareCount">0 <?=$languageArray['items_code'][$language]?></span>
+        </div>
+        <div class="table-responsive">
+          <table class="sd-table">
+            <thead>
+              <tr>
+                <th><?=$languageArray['category_code'][$language]?></th>
+                <th><?=$languageArray['product_code'][$language]?></th>
+                <th class="text-right"><?=$languageArray['raw_material_stock_code'][$language]?> (kg)</th>
+                <th class="text-right"><?=$languageArray['graded_stock_code'][$language]?> (kg)</th>
+                <th class="text-right"><?=$languageArray['variance_code'][$language] ?? 'Variance'?> (kg)</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody">
+              <tr>
+                <td colspan="5" class="sd-empty">
+                  <i class="fas fa-spinner fa-spin mr-1"></i><?=$languageArray['loading_code'][$language]?>...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /sectionCompare -->
+
     <!-- PACKED STOCK TABLE -->
     <div id="sectionPacked" class="sd-section">
       <div class="sd-table-card">
@@ -963,24 +1001,28 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
         <div class="sd-filter-bar">
           <div class="row align-items-center g-2">
             <div class="col-12 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['search_code'][$language]?></label>
               <div class="sd-search-wrap">
                 <i class="fas fa-search sd-search-icon"></i>
                 <input type="text" id="packedSearch" placeholder="Search...">
               </div>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['category_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="packedCategoryFilter">
                 <option value=""></option>
                 <?=$catOptions?>
               </select>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['product_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="packedProductFilter">
                 <option value=""></option>
                 <?=$prodOptions?>
               </select>
             </div>
             <div class="col-6 col-sm-3">
+              <label style="font-size:11px;color:var(--sd-muted);margin-bottom:2px;"><?=$languageArray['grade_code'][$language]?></label>
               <select class="form-control form-control-sm select2-filter" id="packedGradeFilter">
                 <option value=""></option>
                 <?=$gradeOptions?>
@@ -1029,6 +1071,7 @@ select.form-control-sm~.select2-container--default .select2-selection--single .s
 /* ── State ─────────────────────────────────────────────── */
 var rawData    = [];
 var gradedData = [];
+var stockLevel  = 'GRADE';
 var packedData = [];
 var rawPage    = 1;
 var gradedPage = 1;
@@ -1080,13 +1123,15 @@ $(function() {
     var $icon = $(this).find('i');
     $icon.addClass('fa-spin');
     $.when(
-      $.post('php/stock/getStockDashboard.php', { type: 'raw' },    function(d) { rawData    = JSON.parse(d).data || []; }),
+      $.post('php/stock/getStockDashboard.php', { type: 'raw' },    function(d) { var o = JSON.parse(d); rawData = o.data || []; stockLevel = o.stock_level || stockLevel; }),
       $.post('php/stock/getStockDashboard.php', { type: 'graded' }, function(d) { gradedData = JSON.parse(d).data || []; }),
       $.post('php/stock/getStockDashboard.php', { type: 'packed' }, function(d) { packedData = JSON.parse(d).data || []; })
     ).then(function() {
+      applyStockLevel();
       renderRaw();
       renderGraded();
       renderPacked();
+      loadCompare();
       setTimestamp();
       $icon.removeClass('fa-spin');
     });
@@ -1106,6 +1151,7 @@ $(function() {
   loadRaw();
   loadGraded();
   loadPacked();
+  loadCompare();
 });
 
 /* ── Timestamp ─────────────────────────────────────────── */
@@ -1120,6 +1166,7 @@ function setTimestamp() {
 /* ── Tab logic ─────────────────────────────────────────── */
 function applyTab(tab) {
   activeTab = tab;
+  $('#sectionCompare').toggle(tab === 'overview');
   $('.sd-tab').removeClass('active');
   $('.sd-tab[data-tab="' + tab + '"]').addClass('active');
 
@@ -1225,9 +1272,9 @@ function getPageNums(cur, total) {
 /* ── Filter helper ─────────────────────────────────────── */
 function filterRows(rows, search, cat, prod, grade) {
   return rows.filter(function(r) {
-    if (cat   && r.category_id != cat)   return false;
-    if (prod  && r.product_id  != prod)  return false;
-    if (grade && r.grade       != grade) return false;
+    if (cat         && r.category_id != cat)          return false;
+    if (prod        && r.product_id  != prod)         return false;
+    if (grade       && r.grade       != grade)        return false;
     if (search) {
       var s = search.toLowerCase();
       if ((r.product_name  || '').toLowerCase().indexOf(s) === -1 &&
@@ -1265,7 +1312,7 @@ function renderRaw() {
         '<tr>' +
         '<td>' + escHtml(r.category_name) + '</td>' +
         '<td>' + dotCell('blue', r.product_name) + '</td>' +
-        '<td>' + gradePill(r.grade_name) + '</td>' +
+        (stockLevel === 'PRODUCT' ? '' : '<td>' + gradePill(r.grade_name) + '</td>') +
         '<td class="text-right">' + parseFloat(r.balance).toFixed(2) + '</td>' +
         '</tr>'
       );
@@ -1287,13 +1334,15 @@ function renderRaw() {
 function loadRaw() {
   rawPage = 1;
   $.post('php/stock/getStockDashboard.php', {
-    type:     'raw',
-    category: $('#rawCategoryFilter').val(),
-    product:  $('#rawProductFilter').val(),
-    grade:    $('#rawGradeFilter').val()
+    type:        'raw',
+    category:    $('#rawCategoryFilter').val(),
+    product:     $('#rawProductFilter').val(),
+    grade:       $('#rawGradeFilter').val()
   }, function(data) {
     var obj = JSON.parse(data);
     rawData = (obj.status === 'success') ? obj.data : [];
+    stockLevel = obj.stock_level || 'GRADE';
+    applyStockLevel();
     renderRaw();
   });
 }
@@ -1346,15 +1395,53 @@ function renderGraded() {
 function loadGraded() {
   gradedPage = 1;
   $.post('php/stock/getStockDashboard.php', {
-    type:     'graded',
-    category: $('#gradedCategoryFilter').val(),
-    product:  $('#gradedProductFilter').val(),
-    grade:    $('#gradedGradeFilter').val()
+    type:        'graded',
+    category:    $('#gradedCategoryFilter').val(),
+    product:     $('#gradedProductFilter').val(),
+    grade:       $('#gradedGradeFilter').val()
   }, function(data) {
     var obj = JSON.parse(data);
     gradedData = (obj.status === 'success') ? obj.data : [];
     renderGraded();
   });
+}
+
+/* ── STOCK LEVEL (PRODUCT / GRADE) ─────────────────────── */
+function applyStockLevel() {
+  var isProduct = stockLevel === 'PRODUCT';
+  $('#rawGradeHead').toggle(!isProduct);
+  $('#rawGradeFilter').val('').closest('.col-6').toggle(!isProduct);
+  $('#rawTotalLabel').attr('colspan', isProduct ? 2 : 3);
+}
+
+/* ── RAW VS GRADED ─────────────────────────────────────── */
+function loadCompare() {
+  $.post('php/stock/getStockDashboard.php', { type: 'compare' }, function(data) {
+    var obj = JSON.parse(data);
+    renderCompare((obj.status === 'success') ? obj.data : []);
+  });
+}
+
+function renderCompare(rows) {
+  var tbody = $('#compareBody').empty();
+
+  if (!rows.length) {
+    tbody.append('<tr><td colspan="5" class="sd-empty">No data available</td></tr>');
+  }
+  rows.forEach(function(r) {
+    var raw    = parseFloat(r.raw_balance) || 0;
+    var graded = parseFloat(r.graded_balance) || 0;
+    tbody.append(
+      '<tr>' +
+      '<td>' + escHtml(r.category_name) + '</td>' +
+      '<td>' + dotCell('blue', r.product_name) + '</td>' +
+      '<td class="text-right">' + raw.toFixed(2) + '</td>' +
+      '<td class="text-right">' + graded.toFixed(2) + '</td>' +
+      '<td class="text-right">' + (raw - graded).toFixed(2) + '</td>' +
+      '</tr>'
+    );
+  });
+  $('#compareCount').text(rows.length + ' items');
 }
 
 /* ── PACKED ────────────────────────────────────────────── */

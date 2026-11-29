@@ -32,8 +32,10 @@ if(isset($_POST['userID'])){
                 $message['production_line'] = $row['production_line'];
                 $message['production_lines'] = searchLocationById($row['production_line'], $db);
                 $message['remarks'] = $row['remarks'];
+                $message['label_remark'] = $row['label_remark'];
                 $message['status'] = $row['status'];
                 $message['company'] = $row['company'];
+                $message['type'] = $row['type'] ?? 'Local';
 
                 // Query packaging_batch_items table
                 $weightDetails = array();
@@ -45,6 +47,7 @@ if(isset($_POST['userID'])){
                         $weightDetails[] = array(
                             'id' => $row2['id'],
                             'packaging_batch_id' => $row2['packaging_batch_id'],
+                            'supplier_id' => $row2['supplier_id'],
                             'category_id' => $row2['category_id'],
                             'product_id' => $row2['product_id'],
                             'product_name' => searchProductNameById($row2['product_id'], $db),
@@ -52,6 +55,7 @@ if(isset($_POST['userID'])){
                             'grade_name' => searchGradeNameById($row2['grade'], $db),
                             'packaging_size' => $row2['packaging_size'],
                             'packaging_size_name' => searchPackagingNameById($row2['packaging_size'], $db),
+                            'label' => $row2['label'] ?? '',
                             'units_per_box' => $row2['units_per_box'],
                             'gross' => $row2['gross'],
                             'weight' => $row2['weight'],
