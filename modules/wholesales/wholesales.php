@@ -2306,6 +2306,7 @@ function format(row) {
         <table class="table details-table mb-0" id="weightTable_${row.id}">
           <thead>
             <tr>
+              ${row.status == 'PROCESSING' ? '<th><?=$languageArray['supplier_code'][$language]?></th>' : ''}
               <th><?=$languageArray['product_code'][$language]?></th>
               <th><?=$languageArray['grade_code'][$language]?></th>
               <th class="text-right"><?=$languageArray['gross_code'][$language]?></th>
@@ -2315,7 +2316,6 @@ function format(row) {
               ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<th><?=$languageArray['currency_code'][$language]?></th><th class="text-right"><?=$languageArray['price_code'][$language]?></th><th class="text-right">Before Disc</th><th class="text-right">Discount</th><th class="text-right"><?=$languageArray['total_code'][$language]?></th>' : ''}
               <th class="text-center"><?=$languageArray['time_code'][$language]?></th>
               ${allowPhoto == 'Y' ? '<th class="text-center"><?=$languageArray['photo_code'][$language]?></th>' : ''}
-              ${row.status == 'PROCESSING' ? '<th><?=$languageArray['supplier_code'][$language]?></th>' : ''}
             </tr>
           </thead>
           <tbody>`;
@@ -2345,6 +2345,7 @@ function format(row) {
         
         returnString += `
               <tr>
+                ${row.status == 'PROCESSING' ? '<td class="supplier-col">' + escapeHtml(detail.supplier_name || '-') + '</td>' : ''}
                 <td>${detail.product_name}</td>
                 <td><span class="grade-badge">${detail.grade}</span></td>
                 <td class="text-right text-mono">${parseFloat(detail.gross).toFixed(2)}</td>
@@ -2354,7 +2355,6 @@ function format(row) {
                 ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td>'+detail.currency_name+'</td><td class="text-right text-mono">' + parseFloat(detail.price).toFixed(2) + '</td><td class="text-right text-mono">' + (parseFloat(detail.before_discount)||0).toFixed(2) + '</td><td class="text-right text-mono">' + discountDisplay + '</td><td class="text-right text-mono text-success font-weight-bold">' + parseFloat(detail.total).toFixed(2) + '</td>' : ''}
                 <td class="text-center text-muted">${detail.time}</td>
                 ${allowPhoto == 'Y' ? '<td class="text-center">' + (detail.photoPath ? '<a href="php/viewPhoto.php?file=' + detail.photoPath + '" target="_blank" class="btn btn-outline-secondary btn-sm btn-photo"><i class="fas fa-image"></i></a>' : '-') + '</td>' : ''}
-                ${row.status == 'PROCESSING' ? '<td>' + escapeHtml(detail.supplier_name || '-') + '</td>' : ''}
               </tr>`;
 
         totalWeightGross += parseFloat(detail.gross);
@@ -2370,7 +2370,7 @@ function format(row) {
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="2"><?=$languageArray['total_code'][$language]?></td>
+              <td colspan="${row.status == 'PROCESSING' ? 3 : 2}"><?=$languageArray['total_code'][$language]?></td>
               <td class="text-right text-mono" id="footGross_${row.id}">${totalWeightGross.toFixed(2)}</td>
               <td class="text-right text-mono" id="footTare_${row.id}">${totalWeightTare.toFixed(2)}</td>
               <td class="text-right text-mono text-primary" id="footNet_${row.id}">${totalWeightNet.toFixed(2)}</td>
@@ -2378,7 +2378,6 @@ function format(row) {
               ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totalWeightBeforeDiscount.toFixed(2) + '</td><td class="text-right text-mono text-danger" id="footDiscount_' + row.id + '">' + totalWeightDiscount.toFixed(2) + '</td><td class="text-right text-mono text-success" id="footPrice_' + row.id + '">' + totalWeightPrice.toFixed(2) + '</td>' : ''}
               <td></td>
               ${allowPhoto == 'Y' ? '<td></td>' : ''}
-              ${row.status == 'PROCESSING' ? '<td></td>' : ''}
             </tr>
           </tfoot>
         </table>
@@ -2497,21 +2496,23 @@ function filterWeightTable(rowId) {
   var totalGross = 0, totalTare = 0, totalNet = 0, totalPrice = 0, totalBeforeDiscount = 0, totalDiscount = 0;
 
   $('#weightTable_' + rowId + ' tbody tr').each(function() {
-    var product = $(this).find('td:eq(0)').text().trim();
-    var grade = $(this).find('td:eq(1)').text().trim();
+    // PROCESSING rows start with a supplier cell, so shift indexes by one
+    var o = $(this).children('td.supplier-col').length;
+    var product = $(this).find('td:eq(' + o + ')').text().trim();
+    var grade = $(this).find('td:eq(' + (1 + o) + ')').text().trim();
     var showProduct = !productFilter || product === productFilter;
     var showGrade = !gradeFilter || grade === gradeFilter;
     var show = showProduct && showGrade;
     $(this).toggle(show);
 
     if (show) {
-      totalGross += parseFloat($(this).find('td:eq(2)').text()) || 0;
-      totalTare  += parseFloat($(this).find('td:eq(3)').text()) || 0;
-      totalNet   += parseFloat($(this).find('td:eq(4)').text()) || 0;
+      totalGross += parseFloat($(this).find('td:eq(' + (2 + o) + ')').text()) || 0;
+      totalTare  += parseFloat($(this).find('td:eq(' + (3 + o) + ')').text()) || 0;
+      totalNet   += parseFloat($(this).find('td:eq(' + (4 + o) + ')').text()) || 0;
       if (allowPrice == 'Y' && userAllowPrice == 'Y') {
-        totalBeforeDiscount += parseFloat($(this).find('td:eq(7)').text()) || 0;
-        totalDiscount += parseFloat($(this).find('td:eq(8)').text()) || 0;
-        totalPrice += parseFloat($(this).find('td:eq(9)').text()) || 0;
+        totalBeforeDiscount += parseFloat($(this).find('td:eq(' + (7 + o) + ')').text()) || 0;
+        totalDiscount += parseFloat($(this).find('td:eq(' + (8 + o) + ')').text()) || 0;
+        totalPrice += parseFloat($(this).find('td:eq(' + (9 + o) + ')').text()) || 0;
       }
     }
   });
@@ -2529,8 +2530,9 @@ function filterWeightTable(rowId) {
 
   var grades = [];
   $('#weightTable_' + rowId + ' tbody tr').each(function() {
-    if (!productFilter || $(this).find('td:eq(0)').text().trim() === productFilter) {
-      var grade = $(this).find('td:eq(1)').text().trim();
+    var o = $(this).children('td.supplier-col').length;
+    if (!productFilter || $(this).find('td:eq(' + o + ')').text().trim() === productFilter) {
+      var grade = $(this).find('td:eq(' + (1 + o) + ')').text().trim();
       if (grades.indexOf(grade) === -1) grades.push(grade);
     }
   });
