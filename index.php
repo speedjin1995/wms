@@ -1621,8 +1621,8 @@ to get the desired effect
   <aside class="main-sidebar elevation-4 sidebar-modern" style="background-color: #3fb84e;">
     <!-- Brand Logo -->
     <a href="#" class="brand-link logo-switch">
-      <img src="assets/wms-logo-white-site-icon.png" alt="WMS Logo" class="brand-image-xl logo-xs">
-      <img src="assets/wms-logo-white-2.png" alt="WMS Logo" class="brand-image-xl logo-xl">
+      <img src="assets/mun-meng-white-site-logo.png" alt="Mun Meng Logo" class="brand-image-xl logo-xs">
+      <img src="assets/mun-meng-white-logo.png" alt="Mun Meng Logo" class="brand-image-xl logo-xl">
     </a>
 
     <!-- Sidebar -->

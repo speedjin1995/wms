@@ -10,128 +10,173 @@
   <link rel="stylesheet" href="plugins/fontawesome-free/css/all.min.css">
   <!-- Theme style -->
   <link rel="stylesheet" href="dist/css/adminlte.min.css">
-  <!-- Login Page Styles -->
-  <link rel="stylesheet" href="assets/css/login.css">
+
+  <style>
+      .brand-panel {
+        position: relative;
+        background: url(assets/login-background.jpg);
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center right;
+      }
+      
+      .brand-panel-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+      }
+
+      .pw-wrap {
+        position: relative;
+      }
+
+      .pw-wrap .form-control {
+        padding-right: 44px;
+      }
+
+      .pw-toggle {
+        position: absolute; right: 12px; top: 50%;
+        transform: translateY(-50%);
+        background: none; border: none;
+        cursor: pointer; color: #6c757d;
+        font-size: 1rem; padding: 0;
+      }
+
+      .pw-toggle:focus {
+        outline: 2px solid #007bff;
+        border-radius: 4px;
+      }
+
+      .form-footer {
+        position: absolute;
+        bottom: 1.5rem; left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 12px;
+        line-height: 20px;
+        letter-spacing: 0.75px;
+        font-weight: 400;
+        color: #2f333e !important;
+      }
+
+      .form-control {
+        padding: 5px 10px;
+        border: 1px solid #243958;
+        border-radius: 5px;
+        font-size: 15px;
+        line-height: 23px;
+        letter-spacing: 0.75px;
+        font-weight: 400;
+        color: #2f333e;
+        box-shadow: unset;
+      }
+
+      .form-control:focus {
+        color: #2f333e;
+        border-color: #3fb84e !important;
+        box-shadow: unset;
+      }
+
+      .custom-sign-btn {
+        background: #3fb84e;
+        color: #fff;
+        padding: 10px 25px;
+        font-size: 16px;
+        line-height: 24px;
+        letter-spacing: 0.75px;
+        font-weight: 700;
+        border: unset;
+        border-radius: 5px;
+        box-shadow: unset;
+        width: 100%;
+      }
+
+      .custom-sign-btn:hover {
+        background: #243958;
+      }
+
+      .custom-forgot-link {
+        margin-top: 20px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .custom-forgot-link .small {
+        font-size: 15px;
+        line-height: 23px;
+        letter-spacing: 0.75px;
+        font-weight: 400;
+        color: #243958;
+      }
+
+      .custom-forgot-link .small:hover {
+        color: #3fb84e;
+      }
+    </style>
 </head>
 
-<body class="hold-transition">
-
-  <div class="login-wrapper">
-
+  <body class="hold-transition">
+    <div class="d-flex" style="min-height: 100vh; height: 100vh;">
     <!-- Left: Brand Panel (desktop only) -->
-    <div class="login-brand-panel">
-      <div class="login-brand-overlay"></div>
-      <div class="login-brand-content">
-        <img src="assets/wms-logo-2.png" alt="Synctronix WMS" class="login-brand-logo">
-        <p class="login-brand-tagline">
-          <strong>Enterprise-grade weighing operations</strong><br>
-          built for speed, accuracy, and compliance.
-        </p>
+    <div class="brand-panel d-none d-lg-flex col-lg-6 p-0 flex-column align-items-center justify-content-center">
+      <div class="brand-panel-overlay"></div>
+      <div class="position-relative text-center text-white px-5">
+        <img src="assets/mun-meng-white-logo.png" alt="Mun Meng Logo" class="d-block mx-auto mb-4" style="max-height: 30vh; width: auto;">
+        <p style="font-size: 20px; line-height: 25px; letter-spacing: 0.75px; font-weight: 700; margin-bottom: 0px;">Enterprise-grade weighing operations,<br>built for speed, accuracy, and compliance.</p>
       </div>
     </div>
 
-    <!-- Right: Form Panel -->
-    <div class="login-form-panel">
-      <div class="login-form-container">
-
-        <!-- Mobile Logo -->
-        <img src="assets/wms-logo-2.png" alt="Synctronix WMS" class="login-mobile-logo">
-
-        <!-- Header -->
-        <div class="login-header">
-          <div class="login-brand-badge">
-            <i class="fas fa-key"></i>
-            Account Recovery
-          </div>
-          <h1 class="login-title">Forgot Password</h1>
-          <p class="login-subtitle">Enter your registered email address and we'll send you a reset link.</p>
-        </div>
-
-        <!-- PHP Error Alert -->
-        <?php if (isset($_GET['error'])): ?>
-          <div class="login-alert login-alert-error" role="alert" aria-live="polite">
-            <i class="fas fa-exclamation-circle"></i>
-            <span>
+      <!-- Right: Form Panel -->
+      <div class="col-lg-6 col-12 d-flex align-items-center justify-content-center px-4 px-md-5 position-relative" style="min-height: 100vh;">
+        <div class="w-100" style="max-width:440px;">
+          <p style="font-size: 12px; line-height: 20px; letter-spacing: 0.75px; font-weight: 700; text-transform: uppercase; color: #3fb84e; margin-bottom: 5px;">Account Recovery</p>
+          <h2 style="font-size: 35px; line-height: 40px; letter-spacing: 0.75px; font-weight: 700; color: #243958; margin-bottom: 5px;">Forgot Password</h2>
+          <p style="font-size: 16px; line-height: 24px; letter-spacing: 0.75px; font-weight: 400; color: #2f333e; margin-bottom: 25px;">Enter your registered email address and we'll send you a reset link.</p>
+          <!-- PHP Error Alert -->
+          <?php if (isset($_GET['error'])): ?>
+            <div class="alert alert-danger" role="alert" aria-live="polite">
               <?php
-                $errors = [
-                  'not_found' => 'No account found with that email address.',
-                  'mail_fail' => 'Failed to send reset email. Please try again.' . (!empty($_GET['detail']) ? '<br><small>' . htmlspecialchars(urldecode($_GET['detail'])) . '</small>' : ''),
-                  'invalid'   => 'Invalid reset link. Please request a new one.',
-                  'expired'   => 'Your reset link has expired. Please request a new one.',
-                ];
-                echo $errors[$_GET['error']] ?? 'An error occurred.';
-              ?>
-            </span>
-          </div>
-        <?php endif; ?>
+                  $errors = [
+                    'not_found' => 'No account found with that email address.',
+                    'mail_fail' => 'Failed to send reset email. Please try again.' . (!empty($_GET['detail']) ? '<br><small>' . htmlspecialchars(urldecode($_GET['detail'])) . '</small>' : ''),
+                    'invalid'   => 'Invalid reset link. Please request a new one.',
+                    'expired'   => 'Your reset link has expired. Please request a new one.',
+                  ];
+                  echo $errors[$_GET['error']] ?? 'An error occurred.';
+                ?>
+            </div>
+          <?php endif; ?>
 
-        <!-- PHP Success Alert -->
-        <?php if (isset($_GET['sent'])): ?>
-          <div class="login-alert login-alert-success" role="alert" aria-live="polite">
-            <i class="fas fa-check-circle"></i>
-            <span>Reset link sent! Please check your email.</span>
-          </div>
-        <?php endif; ?>
+          <!-- PHP Success Alert -->
+          <?php if (isset($_GET['sent'])): ?>
+            <div class="alert alert-success" role="alert" aria-live="polite">
+              Reset link sent! Please check your email.
+            </div>
+          <?php endif; ?>
 
-        <!-- Forgot Password Form -->
-        <form action="php/resetPassword.php" method="post" id="forgotForm">
+          <form action="php/resetPassword.php" method="post">
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label for="userEmail" style="font-size: 16px; line-height: 24px; letter-spacing: 0.75px; font-weight: 700; color: #243958;">Email Address</label>
+              <input type="email" class="form-control form-control-lg" id="userEmail" name="userEmail" placeholder="Enter your email address" autocomplete="email" autofocus required>
+            </div>
 
-          <!-- Email -->
-          <div class="login-form-group">
-            <label for="userEmail" class="login-label">Email Address</label>
-            <input
-              type="email"
-              class="login-input"
-              id="userEmail"
-              name="userEmail"
-              placeholder="Enter your email address"
-              autocomplete="email"
-              autofocus
-              required
-            >
+            <button type="submit" class="btn btn-primary custom-sign-btn">Send Reset Link</button>
+          </form>
+
+          <div class="custom-forgot-link">
+            <a href="login.html" class="small"><i class="fas fa-arrow-left mr-1"></i>Back to Login</a>
           </div>
 
-          <!-- Submit Button -->
-          <button type="submit" class="login-submit" id="submitBtn">
-            <span class="spinner"></span>
-            <span class="btn-text">Send Reset Link</span>
-          </button>
-
-        </form>
-
-        <!-- Back to Login -->
-        <div class="text-center">
-          <a href="login.html" class="login-back">
-            <i class="fas fa-arrow-left"></i>
-            Back to Login
-          </a>
+          <p class="form-footer mb-0">&copy; Synctronix. All Rights Reserved.<span class="d-block">v1.0 &middot; Production</span></p>
         </div>
-
-        <!-- Footer -->
-        <div class="login-footer">
-          <p class="login-footer-text">&copy; Synctronix. All rights reserved.</p>
-          <p class="login-footer-version">v1.0 · Production</p>
-        </div>
-
       </div>
     </div>
 
-  </div>
-
-  <!-- jQuery -->
-  <script src="plugins/jquery/jquery.min.js"></script>
-  <!-- Bootstrap 4 -->
-  <script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <!-- AdminLTE App -->
-  <script src="dist/js/adminlte.min.js"></script>
-
-  <script>
-    // Form submit loading state
-    document.getElementById('forgotForm').addEventListener('submit', function () {
-      document.getElementById('submitBtn').classList.add('is-loading');
-      document.getElementById('submitBtn').disabled = true;
-    });
-  </script>
-
-</body>
+    <!-- jQuery -->
+    <script src="plugins/jquery/jquery.min.js"></script>
+    <!-- Bootstrap 4 -->
+    <script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- AdminLTE App -->
+    <script src="dist/js/adminlte.min.js"></script>
+  </body>
 </html>

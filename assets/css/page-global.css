@@ -15,9 +15,9 @@
   --page-text: #0f172a;
   --page-text-secondary: #475569;
   --page-text-muted: #94a3b8;
-  --page-primary: #3b82f6;
-  --page-primary-hover: #2563eb;
-  --page-primary-light: #eff6ff;
+  --page-primary: #3fb84e;
+  --page-primary-hover: #34a043;
+  --page-primary-light: #ecf8ee;
   --page-success: #10b981;
   --page-success-light: #d1fae5;
   --page-warning: #f59e0b;
@@ -47,12 +47,12 @@
   gap: 0.75rem;
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--page-text);
+  color: #fff;
   margin: 0;
 }
 
 .page-modern .page-title i {
-  color: var(--page-text-muted);
+  color: #fff;
 }
 
 /* ============================================
@@ -133,7 +133,7 @@
 
 .page-modern .filter-card .form-control:focus {
   border-color: var(--page-primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 0 0 3px rgba(63, 184, 78, 0.15);
 }
 
 .page-modern .filter-card .form-control::placeholder {
@@ -186,7 +186,7 @@
 
 .page-modern .filter-card .select2-container--default.select2-container--focus .select2-selection--single {
   border-color: var(--page-primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 0 0 3px rgba(63, 184, 78, 0.15);
 }
 
 /* Filter Buttons */
@@ -466,7 +466,7 @@
 
 .page-modern .results-card.show-dt-controls .dataTables_filter input:focus {
   border-color: var(--page-primary);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 0 0 2px rgba(63, 184, 78, 0.15);
   outline: none;
 }
 
@@ -573,7 +573,7 @@
 
 .page-modern .badge-receiving {
   background: var(--page-primary-light);
-  color: #1e40af;
+  color: #1f6b2a;
 }
 
 .page-modern .badge-stockbal {
@@ -1181,7 +1181,7 @@
 
 /* Sidebar Container */
 .sidebar-modern {
-  background: linear-gradient(180deg, #1e3a5f 0%, #0f2744 100%) !important;
+  background: #3fb84e !important;
 }
 
 .sidebar-modern .sidebar {
@@ -1239,7 +1239,7 @@
   padding: 1rem 0.75rem !important;
   margin: 0 !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-  background: rgba(255, 255, 255, 0.03);
+  background: #1f6b2a;
   border-radius: 0.5rem;
   margin: 0.75rem 0.5rem !important;
 }
@@ -1260,7 +1260,7 @@
 
 .sidebar-modern .user-panel .info .user-welcome {
   font-size: 0.6875rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.6);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 0.125rem;
@@ -1276,7 +1276,7 @@
 }
 
 .sidebar-modern .user-panel .info .user-name:hover {
-  color: #60a5fa;
+  color: #7ed389;
 }
 
 /* Sidebar Section Label */
@@ -1316,10 +1316,10 @@
 }
 
 .sidebar-modern .nav-sidebar > .nav-item > .nav-link.active {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #3fb84e 0%, #34a043 100%);
   color: #fff;
   font-weight: 500;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 2px 8px rgba(63, 184, 78, 0.4);
 }
 
 /* Nav Icons */
@@ -1363,9 +1363,9 @@
 .sidebar-modern .nav-treeview {
   padding: 0.25rem 0 0.25rem 0;
   margin: 0.25rem 0.25rem 0.25rem 1rem;
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 0.375rem;
-  border-left: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 0 0 0.375rem 0.375rem;
+  border-left: 2px solid #243958;
 }
 
 .sidebar-modern .nav-treeview .nav-item {
@@ -1387,8 +1387,8 @@
 }
 
 .sidebar-modern .nav-treeview .nav-link.active {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
+  background: rgba(63, 184, 78, 0.2);
+  color: #7ed389;
   font-weight: 500;
 }
 
@@ -1406,7 +1406,7 @@
 
 /* Logout Item - Special Styling */
 .sidebar-modern .nav-item-logout > .nav-link {
-  color: rgba(255, 255, 255, 0.5) !important;
+  color: rgba(255, 255, 255, 0.85) !important;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   margin-top: 0.5rem !important;
   padding-top: 1rem !important;
@@ -1414,8 +1414,47 @@
 }
 
 .sidebar-modern .nav-item-logout > .nav-link:hover {
-  color: #f87171 !important;
-  background: rgba(248, 113, 113, 0.1) !important;
+  color: #fff !important;
+  background: rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Override index.php .sidebar-menu-custom rules (navy hover, edge-to-edge white active) for the navy sidebar */
+.sidebar-modern .sidebar-menu-custom ul li a {
+  margin-right: 0.5rem !important;
+  border-radius: 0.375rem !important;
+}
+
+.sidebar-modern .sidebar-menu-custom ul li:hover > a,
+.sidebar-modern .sidebar-menu-custom ul li.menu-open ul li:hover > a {
+  background: rgba(0, 0, 0, 0.12) !important;
+}
+
+.sidebar-modern .sidebar-menu-custom ul li.menu-open > a {
+  background: #243958 !important;
+  border-radius: 0.375rem 0.375rem 0 0 !important;
+}
+
+.sidebar-modern .sidebar-menu-custom > ul > li:not(:last-child) {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.sidebar-modern .sidebar-menu-custom ul li.menu-open ul li a,
+.sidebar-modern .sidebar-menu-custom ul li ul li a {
+  color: #fff !important;
+}
+
+.sidebar-modern .sidebar-menu-custom ul li a.active,
+.sidebar-modern .sidebar-menu-custom ul li.menu-open ul li a.active {
+  background: #fff !important;
+  color: #2f333e !important;
+  font-weight: 600;
+}
+
+.sidebar-modern .sidebar-menu-custom ul li.nav-item-logout:hover > a {
+  color: #fff !important;
+  background: rgba(0, 0, 0, 0.12) !important;
 }
 
 /* Sidebar Divider */
@@ -1526,7 +1565,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #3fb84e 0%, #34a043 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1594,7 +1633,7 @@
 }
 
 .navbar-modern .dropdown-item:hover i {
-  color: #3b82f6;
+  color: #3fb84e;
 }
 
 .navbar-modern .dropdown-item-logout {
@@ -1625,14 +1664,30 @@
 }
 
 .footer-modern a {
-  color: #3b82f6;
+  color: #3fb84e;
   font-weight: 500;
 }
 
 .footer-modern a:hover {
-  color: #2563eb;
+  color: #34a043;
 }
 
 .footer-modern .version {
   color: #94a3b8;
+}
+
+/* Results card header is dark navy: keep title and secondary buttons readable */
+.page-modern .results-card .card-header .results-title,
+.page-modern .results-card .card-header .results-title i {
+  color: #fff;
+}
+
+.page-modern .results-card .card-header .btn-action-secondary {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.page-modern .results-card .card-header .btn-action-secondary:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
 }

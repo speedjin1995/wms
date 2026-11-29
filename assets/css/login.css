@@ -35,7 +35,7 @@
 .login-brand-panel {
   position: relative;
   flex: 0 0 50%;
-  background: url('../module-bg.jpeg') center/cover no-repeat;
+  background: url('../dashboard-background.jpg') center/cover no-repeat;
   display: none;
 }
 
