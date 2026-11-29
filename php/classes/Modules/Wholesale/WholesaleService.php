@@ -19,7 +19,7 @@ class WholesaleService extends BaseService
     private const SUPPLIER_STATUSES = ['RECEIVING', 'INCOMING'];
     private const OTHER_VEHICLES = ['OTHERS', 'UNKNOWN', 'UNKOWN NO'];
     private const STATUSES = [
-        'wholesales' => ['DISPATCH', 'RECEIVING', 'STOCK-BAL'],
+        'wholesales' => ['DISPATCH', 'RECEIVING', 'STOCK-BAL', 'PROCESSING'],
         'industrial' => ['INCOMING', 'OUTGOING']
     ];
     // Stock movements of both record types are written under this module
@@ -66,7 +66,8 @@ class WholesaleService extends BaseService
         if ($this->isSuperAdmin()) {
             return [
                 'photo' => true, 'price' => true, 'invoice' => true, 'payment' => $this->recordType === 'wholesales',
-                'pcsBasket' => $this->recordType === 'wholesales', 'basketTare' => false, 'secRemark' => true
+                'pcsBasket' => $this->recordType === 'wholesales', 'basketTare' => false, 'secRemark' => true,
+                'processing' => $this->recordType === 'wholesales'
             ];
         }
 
@@ -80,7 +81,8 @@ class WholesaleService extends BaseService
                 'payment' => false,
                 'pcsBasket' => false,
                 'basketTare' => false,
-                'secRemark' => ($company['include_sec_remark'] ?? 'N') === 'Y'
+                'secRemark' => ($company['include_sec_remark'] ?? 'N') === 'Y',
+                'processing' => false
             ];
         }
 
@@ -99,7 +101,8 @@ class WholesaleService extends BaseService
             'payment' => $on('include_payment'),
             'pcsBasket' => $on('include_pcs_basket'),
             'basketTare' => $on('allow_basket_tare'),
-            'secRemark' => $on('include_sec_remark')
+            'secRemark' => $on('include_sec_remark'),
+            'processing' => $on('include_processing')
         ];
     }
 
@@ -123,6 +126,7 @@ class WholesaleService extends BaseService
             'locations' => $this->companyRows("SELECT id, locations FROM locations WHERE deleted = '0'", 'customer', 'locations'),
             'currencies' => $this->companyRows("SELECT id, currency FROM currency WHERE deleted = '0'", 'customer', 'currency'),
             'indicators' => $this->companyRows("SELECT nickname FROM indicators WHERE 1 = 1", 'customer', 'nickname'),
+            'processingTypes' => $this->companyRows("SELECT id, name FROM processing_types WHERE deleted = 0", 'customer', 'name'),
             'defaultCurrencyId' => $defaultCurrency['id'] ?? null,
             'columnSetup' => $this->columnSetup()
         ];
@@ -275,10 +279,12 @@ class WholesaleService extends BaseService
 
         $weightDetails = json_decode((string)$row['weight_details'], true) ?: [];
         $rejectDetails = json_decode((string)$row['reject_details'], true) ?: [];
-        $productIds = array_column($weightDetails, 'product');
-        $gradeIds = array_filter(array_column($weightDetails, 'grade_id'));
+        $weightOutDetails = json_decode((string)($row['weight_out_details'] ?? ''), true) ?: [];
+        $productIds = array_merge(array_column($weightDetails, 'product'), array_column($weightOutDetails, 'product'));
+        $gradeIds = array_filter(array_merge(array_column($weightDetails, 'grade_id'), array_column($weightOutDetails, 'grade_id')));
         $productNames = $this->namesById('products', 'product_name', $productIds);
         $gradeNames = $this->namesById('grades', 'units', $gradeIds, true);
+        $supplierNames = $this->namesById('supplies', 'supplier_name', array_column($weightDetails, 'supplier'));
         $currencyNames = $this->currencyNames();
         $currency = function (array $detail) use ($currencyNames) {
             $currencyId = $detail['currency'] ?? null;
@@ -295,6 +301,9 @@ class WholesaleService extends BaseService
         foreach ($weightDetails as &$weight) {
             $weight['product_name'] = $productNames[$weight['product'] ?? ''] ?? '';
             [$weight['currency'], $weight['currency_name']] = $currency($weight);
+            if (!empty($weight['supplier'])) {
+                $weight['supplier_name'] = $supplierNames[$weight['supplier']] ?? '';
+            }
 
             // Older rows stored the grade name only
             if (empty($weight['grade_id']) && !empty($weight['grade'])) {
@@ -310,6 +319,18 @@ class WholesaleService extends BaseService
             $totalVariance += floatval($weight['variance'] ?? 0);
         }
         unset($weight);
+
+        // PROCESSING weigh out (customer) lines
+        $totalWeightOut = 0;
+        foreach ($weightOutDetails as &$weightOut) {
+            $weightOut['product_name'] = $productNames[$weightOut['product'] ?? ''] ?? '';
+            [$weightOut['currency'], $weightOut['currency_name']] = $currency($weightOut);
+            if (!empty($weightOut['grade_id'])) {
+                $weightOut['grade'] = $gradeNames[$weightOut['grade_id']] ?? '';
+            }
+            $totalWeightOut += floatval($weightOut['net'] ?? 0);
+        }
+        unset($weightOut);
 
         $totalReject = 0;
         foreach ($rejectDetails as &$reject) {
@@ -359,6 +380,9 @@ class WholesaleService extends BaseService
             'parent' => (string)($this->isSupplierSide($row['status']) ? ($names['supplier_parent'] ?? '') : ($names['customer_parent'] ?? '')),
             'weightDetails' => $weightDetails,
             'rejectDetails' => $rejectDetails,
+            'processing_type' => $row['processing_type'] ?? null,
+            'weightOutDetails' => $weightOutDetails,
+            'totalWeightOut' => $totalWeightOut,
             'totalItems' => count($weightDetails),
             'totalWeight' => $totalWeight,
             'totalPrice' => $totalPrice,
@@ -372,9 +396,9 @@ class WholesaleService extends BaseService
 
     /**
      * Create or update a record with its running numbers, photos and raw stock movements (one transaction).
-     * $header: wholesales column => value; $weights / $rejects: detail rows with 'photoFile' => uploaded file|null.
+     * $header: wholesales column => value; $weights / $rejects / $weightsOut (PROCESSING weigh out): detail rows with 'photoFile' => uploaded file|null.
      */
-    public function save(int $id, array $header, array $weights, array $rejects): array
+    public function save(int $id, array $header, array $weights, array $rejects, array $weightsOut = []): array
     {
         $existing = null;
         if ($id) {
@@ -392,10 +416,28 @@ class WholesaleService extends BaseService
             $header['vehicle_no'] = '-';
         }
 
+        if ($header['status'] === 'PROCESSING') {
+            if (!$this->getFeatureFlags()['processing']) {
+                return ['status' => 'failed', 'message' => 'Processing is not enabled'];
+            }
+            // The processing type must belong to the record's company
+            if (empty($header['processing_type']) || !$this->fetchOne("SELECT id FROM processing_types WHERE id = ? AND customer = ? AND deleted = 0", 'ii', [(int)$header['processing_type'], $recordCompany])) {
+                return ['status' => 'failed', 'message' => 'Please select processing type'];
+            }
+            // Suppliers are per weigh in row and weigh out carries no customer
+            $header['supplier'] = null;
+            $header['other_supplier'] = null;
+            $header['customer'] = null;
+            $header['other_customer'] = null;
+        } else {
+            $header['processing_type'] = null;
+            $weightsOut = [];
+        }
+
         // Photo IDs posted back must belong to this record
         $knownPhotos = [];
         if ($existing) {
-            foreach (array_merge(json_decode((string)$existing['weight_details'], true) ?: [], json_decode((string)$existing['reject_details'], true) ?: []) as $detail) {
+            foreach (array_merge(json_decode((string)$existing['weight_details'], true) ?: [], json_decode((string)$existing['reject_details'], true) ?: [], json_decode((string)($existing['weight_out_details'] ?? ''), true) ?: []) as $detail) {
                 if (!empty($detail['photoPath'])) {
                     $knownPhotos[(string)$detail['photoPath']] = true;
                 }
@@ -408,6 +450,7 @@ class WholesaleService extends BaseService
         try {
             $weights = $this->storePhotos($weights, $knownPhotos, $recordCompany, $oldPhotos);
             $rejects = $this->storePhotos($rejects, $knownPhotos, $recordCompany, $oldPhotos);
+            $weightsOut = $this->storePhotos($weightsOut, $knownPhotos, $recordCompany, $oldPhotos);
 
             $totalWeight = 0;
             $totalPrice = 0;
@@ -419,6 +462,10 @@ class WholesaleService extends BaseService
             foreach ($rejects as $reject) {
                 $totalReject += floatval($reject['net']);
             }
+            $totalWeightOut = 0;
+            foreach ($weightsOut as $weightOut) {
+                $totalWeightOut += floatval($weightOut['net']);
+            }
 
             $runningNo = null;
             if (($header['po_no'] ?? null) === null) {
@@ -429,6 +476,8 @@ class WholesaleService extends BaseService
             $data = $header + [
                 'weight_details' => json_encode($weights),
                 'reject_details' => json_encode($rejects),
+                'weight_out_details' => json_encode($weightsOut),
+                'total_weight_out' => (string)$totalWeightOut,
                 'total_item' => (string)count($weights),
                 'total_weight' => (string)$totalWeight,
                 'total_reject' => (string)$totalReject,
@@ -888,7 +937,7 @@ class WholesaleService extends BaseService
         if ($this->recordType === 'industrial') {
             $prefix = $status === 'INCOMING' ? 'I' : 'O';
         } else {
-            $prefixes = ['DISPATCH' => 'S', 'RECEIVING' => 'P', 'NITROGEN' => 'N', 'REJECT' => 'REJ'];
+            $prefixes = ['DISPATCH' => 'S', 'RECEIVING' => 'P', 'NITROGEN' => 'N', 'REJECT' => 'REJ', 'PROCESSING' => 'PC'];
             $prefix = $prefixes[$status] ?? 'SB';
         }
 
@@ -905,7 +954,8 @@ class WholesaleService extends BaseService
         $companyRow = $this->fetchOne("SELECT running_no_type FROM companies WHERE id = ?", 'i', [$company]);
         $status = $header['status'];
 
-        if ((int)($companyRow['running_no_type'] ?? 0) === 1) {
+        // PROCESSING has many suppliers, so it always uses the per company / status counter
+        if ((int)($companyRow['running_no_type'] ?? 0) === 1 && $status !== 'PROCESSING') {
             $isSupplier = $this->isSupplierSide($status);
             $entityId = (int)($isSupplier ? $header['supplier'] : $header['customer']);
             $entityType = $isSupplier ? 'Supplier' : 'Customer';
@@ -1076,6 +1126,11 @@ class WholesaleService extends BaseService
      */
     private function appliedWeights(array $record): array
     {
+        // PROCESSING posts no raw stock
+        if ($record['status'] === 'PROCESSING') {
+            return [];
+        }
+
         $grouped = [];
         foreach (json_decode((string)$record['weight_details'], true) ?: [] as $detail) {
             $key = ($detail['product'] ?? '') . '_' . ($detail['grade_id'] ?? '');

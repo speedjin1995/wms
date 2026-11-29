@@ -106,14 +106,16 @@ class WholesaleController extends BaseController
             'remarks2' => $this->optionalText('remarks2'),
             'category' => $this->optionalText('category'),
             'payment_method' => $this->optionalText('paymentMethod'),
+            'processing_type' => $this->optionalNumber('processingType', true),
             'empty_baskets_weight' => $this->optionalNumber('emptyBasketWeight'),
             'basket_count' => $this->optionalNumber('basketCount', true),
             'avg_basket_weight' => $this->optionalNumber('avgBasketWeight'),
             'type' => ($_POST['productType'] ?? '') === 'Export' ? 'Export' : 'Local'
         ];
 
-        $weights = $this->postWeights();
+        $weights = $this->postWeights($status === 'PROCESSING');
         $rejects = $this->postRejects();
+        $weightsOut = $status === 'PROCESSING' ? $this->postWeightsOut() : [];
 
         if ($weights === null) {
             return ['status' => 'failed', 'message' => 'Please fill in Product, Grade and Gross for all weight detail rows.'];
@@ -122,7 +124,11 @@ class WholesaleController extends BaseController
             return ['status' => 'failed', 'message' => 'Nett weight cannot be negative. Please check your gross and tare values.'];
         }
 
-        return $this->service->save($id, $header, $weights, $rejects);
+        if ($weightsOut === null) {
+            return ['status' => 'failed', 'message' => 'Please fill in Product and Gross for all weigh out rows.'];
+        }
+
+        return $this->service->save($id, $header, $weights, $rejects, $weightsOut);
     }
 
     /**
@@ -214,7 +220,8 @@ class WholesaleController extends BaseController
     public function exportReport(): void
     {
         $filters = $this->reportFilters();
-        $export = $this->exportService->buildReportExcel(
+        $build = ($_GET['exportType'] ?? '') === 'detail' ? 'buildDetailExcel' : 'buildReportExcel';
+        $export = $this->exportService->$build(
             $this->service->getReportRecords($filters, $this->selectedIds()),
             $filters,
             $this->service->getPermissions()['allowPrice']
@@ -224,7 +231,7 @@ class WholesaleController extends BaseController
     }
 
     /**
-     * Stream the report page summary / invoice listing PDF (reportType = summary / invoice)
+     * Stream the report page summary / invoice listing PDF (reportType = summary / invoice / detail)
      */
     public function exportReportPdf(): void
     {
@@ -348,7 +355,7 @@ class WholesaleController extends BaseController
     /**
      * Weight rows in the stored JSON shape. Null when a row has no product, or (wholesales) no grade / gross or a negative net.
      */
-    private function postWeights(): ?array
+    private function postWeights(bool $withSupplier = false): ?array
     {
         $isIndustrial = $this->service->getRecordType() === 'industrial';
         $rows = $this->postRows('weightDetails');
@@ -389,9 +396,55 @@ class WholesaleController extends BaseController
                 'grade_id' => $text('grade_id'),
                 'currency' => $text('currency'),
                 'no_per_basket' => $text('no_basket'),
+                'supplier' => $withSupplier ? $text('supplier') : '',
                 'isedit' => $text('isedit', 'N'),
                 'photoPath' => $text('photoPath'),
                 'photoFile' => $this->uploadedFile('photoFiles', $index)
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * PROCESSING weigh out (customer) rows in the stored JSON shape. Null when a row has no product / gross or a negative net.
+     */
+    private function postWeightsOut(): ?array
+    {
+        $items = [];
+
+        foreach ($this->postRows('weightOutDetails') as $index => $row) {
+            $text = $this->rowText($row);
+            if ($text('product') === '' || floatval($text('gross')) <= 0 || floatval($text('net')) < 0) {
+                return null;
+            }
+
+            $items[] = [
+                'gross' => $text('gross'),
+                'tare' => $text('tare'),
+                'pretare' => $text('pretare', '0.0'),
+                'net' => $text('net'),
+                'reject' => $text('reject'),
+                'isRejected' => $text('isRejected', 'N'),
+                'product' => $text('product'),
+                'product_name' => $text('product_name'),
+                'product_desc' => $text('product_desc'),
+                'price' => $text('price'),
+                'unit' => $text('unit'),
+                'package' => $text('package'),
+                'total' => $text('total'),
+                'before_discount' => $text('before_discount'),
+                'discount' => $text('discount', '0'),
+                'discount_type' => $text('discount_type') === 'percent' ? 'percent' : 'fixed',
+                'fixedfloat' => $text('fixedfloat'),
+                'time' => $text('time'),
+                'grade' => $text('grade'),
+                'grade_id' => $text('grade_id'),
+                'currency' => $text('currency'),
+                'no_per_basket' => $text('no_basket'),
+                'isedit' => $text('isedit', 'N'),
+                'photoPath' => $text('photoPath'),
+                'photoFile' => $this->uploadedFile('photoOutFiles', $index)
             ];
         }
 

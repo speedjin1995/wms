@@ -108,6 +108,9 @@ if (!empty($lookups['columnSetup'])) {
             <select class="form-control" id="transactionStatusFilter">
               <option value="DISPATCH" selected><?=$t('dispatch_code')?></option>
               <option value="RECEIVING"><?=$t('receiving_code')?></option>
+              <?php if ($flags['processing']) { ?>
+              <option value="PROCESSING"><?=$t('processing_code')?></option>
+              <?php } ?>
               <?php if ($stockEnabled) { ?>
               <option value="STOCK-BAL"><?=$t('stock_balance_code')?></option>
               <?php } ?>
@@ -261,7 +264,7 @@ if (!empty($lookups['columnSetup'])) {
 
 <!-- Add / Edit Modal -->
 <div class="modal fade modal-modern" id="extendModal">
-  <div class="modal-dialog modal-xl" style="max-width: 1700px;">
+  <div class="modal-dialog modal-xl" style="max-width: 98vw; width: 98vw; margin: 1vh auto;">
     <div class="modal-content">
       <form role="form" id="extendForm">
         <div class="modal-header">
@@ -290,6 +293,9 @@ if (!empty($lookups['columnSetup'])) {
                   <select class="form-control" id="status" name="status" required>
                     <option value="DISPATCH"><?=$t('dispatch_code')?></option>
                     <option value="RECEIVING"><?=$t('receiving_code')?></option>
+                    <?php if ($flags['processing']) { ?>
+                    <option value="PROCESSING"><?=$t('processing_code')?></option>
+                    <?php } ?>
                     <?php if ($stockEnabled) { ?>
                     <option value="STOCK-BAL"><?=$t('stock_balance_code')?></option>
                     <?php } ?>
@@ -443,6 +449,19 @@ if (!empty($lookups['columnSetup'])) {
                   </select>
                 </div>
               </div>
+              <?php if ($flags['processing']) { ?>
+              <div class="col-md-3" id="processingTypeDiv" style="display:none;">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$t('processing_type_code')?> <span class="text-danger">*</span></label>
+                  <select class="form-control select2" id="processingType" name="processingType">
+                    <option value=""><?=$t('please_select_code', 'Please Select')?></option>
+                    <?php foreach ($lookups['processingTypes'] as $row) { ?>
+                      <option value="<?=$row['id']?>"><?=$e($row['name'])?></option>
+                    <?php } ?>
+                  </select>
+                </div>
+              </div>
+              <?php } ?>
             </div>
           </div>
 
@@ -501,7 +520,7 @@ if (!empty($lookups['columnSetup'])) {
           <!-- Weight Details Section -->
           <div class="modal-section">
             <div class="d-flex justify-content-between align-items-center mb-3">
-              <h6 class="section-title mb-0"><i class="fas fa-balance-scale mr-2"></i><?=$t('weight_details_code')?></h6>
+              <h6 class="section-title mb-0"><i class="fas fa-balance-scale mr-2"></i><span id="weightDetailsTitle"><?=$t('weight_details_code')?></span></h6>
               <div class="d-flex align-items-center" style="gap:0.5rem;">
                 <?php if ($showPrice) { ?>
                 <div class="d-flex align-items-center">
@@ -519,6 +538,7 @@ if (!empty($lookups['columnSetup'])) {
                 <thead class="thead-light">
                   <tr class="text-center">
                     <th style="width:3%;"><input type="checkbox" id="selectAllWeightCheckbox"></th>
+                    <th class="processing-col" style="width:11%; display:none;"><?=$t('supplier_code')?></th>
                     <th style="width:11%;"><?=$t('product_code')?></th>
                     <th style="width:8%;"><?=$t('grade_code')?></th>
                     <th style="width:7%;"><?=$t('gross_code')?></th>
@@ -542,8 +562,9 @@ if (!empty($lookups['columnSetup'])) {
                   </tr>
                 </thead>
                 <tbody id="weightDetailsTable"></tbody>
-                <tfoot class="bg-light font-weight-bold">
+                <tfoot class="bg-light font-weight-bold" id="weightDetailsFooter">
                   <tr class="text-center">
+                    <td class="processing-col" style="display:none;"></td>
                     <td colspan="3" class="text-right"><?=$t('total_code')?></td>
                     <td id="totalWeightGross">0.00</td>
                     <td id="totalWeightTare">0.00</td>
@@ -566,6 +587,69 @@ if (!empty($lookups['columnSetup'])) {
               </table>
             </div>
           </div>
+
+          <?php if ($flags['processing']) { ?>
+          <!-- Weigh Out Details Section (PROCESSING only) -->
+          <div class="modal-section" id="weightOutSection" style="display:none;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="section-title mb-0"><i class="fas fa-sign-out-alt mr-2"></i><?=$t('weigh_out_code', 'Weigh Out')?></h6>
+              <button type="button" class="btn btn-modern btn-modern-primary btn-sm" id="addWeightOutBtn">
+                <i class="fas fa-plus mr-1"></i><?=$t('add_weigh_out_code', 'Add Weigh Out')?>
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
+                <thead class="thead-light">
+                  <tr class="text-center">
+                    <th style="width:3%;">#</th>
+                    <th style="width:11%;"><?=$t('product_code')?></th>
+                    <th style="width:8%;"><?=$t('grade_code')?></th>
+                    <th style="width:7%;"><?=$t('gross_code')?></th>
+                    <th style="width:7%;"><?=$t('tare_code')?></th>
+                    <th style="width:7%;"><?=$t('net_code')?></th>
+                    <?php if ($flags['pcsBasket']) { ?>
+                    <th style="width:6%;"><?=$t('pcs_basket_code', 'Pcs/Basket')?></th>
+                    <?php } ?>
+                    <?php if ($showPrice) { ?>
+                    <th style="width:6%;"><?=$t('currency_code')?></th>
+                    <th style="width:7%;"><?=$t('price_code')?></th>
+                    <th style="width:7%;"><?=$t('before_disc_code', 'Before Disc')?></th>
+                    <th style="width:11%;"><?=$t('discount_code', 'Discount')?></th>
+                    <th style="width:7%;"><?=$t('total_code')?></th>
+                    <?php } ?>
+                    <th style="width:5%;"><?=$t('time_code')?></th>
+                    <?php if ($flags['photo']) { ?>
+                    <th style="width:3%;"><?=$t('photo_code')?></th>
+                    <?php } ?>
+                    <th style="width:5%;"><?=$t('actions_code')?></th>
+                  </tr>
+                </thead>
+                <tbody id="weightOutDetailsTable"></tbody>
+                <tfoot class="bg-light font-weight-bold" id="weightOutDetailsFooter">
+                  <tr class="text-center">
+                    <td colspan="3" class="text-right"><?=$t('total_code')?></td>
+                    <td id="totalOutGross">0.00</td>
+                    <td id="totalOutTare">0.00</td>
+                    <td class="text-primary font-weight-bold" id="totalOutNet">0.00</td>
+                    <?php if ($flags['pcsBasket']) { ?>
+                    <td id="totalOutBasket">0</td>
+                    <?php } ?>
+                    <?php if ($showPrice) { ?>
+                    <td></td>
+                    <td></td>
+                    <td class="font-weight-bold" id="totalOutBeforeDiscount">0.00</td>
+                    <td class="text-danger font-weight-bold" id="totalOutDiscount">0.00</td>
+                    <td class="text-success font-weight-bold" id="totalOutPrice">0.00</td>
+                    <?php } ?>
+                    <td></td>
+                    <?php if ($flags['photo']) { ?><td></td><?php } ?>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <?php } ?>
 
           <!-- Reject Details Section -->
           <div class="modal-section">
@@ -713,6 +797,9 @@ var wholesalesFlags = <?=json_encode($flags + ['showPrice' => $showPrice])?>;
 var wholesalesLookups = <?=json_encode([
   'columns' => $columns,
   'currencies' => $lookups['currencies'],
+  'suppliers' => array_map(function ($row) {
+    return ['id' => $row['id'], 'name' => $row['supplier_name'], 'currency' => $row['currency']];
+  }, $lookups['suppliers']),
   'defaultCurrencyId' => $lookups['defaultCurrencyId'],
   'drivers' => array_column($lookups['drivers'], 'driver_name'),
   'userLocationId' => $_SESSION['userLocationId'] ?? null
@@ -770,6 +857,15 @@ var wholesalesText = <?=json_encode([
   'cancel' => $t('cancel_code', 'Cancel'),
   'enterVehicleNo' => $t('please_enter_vehicle_no_code', 'Please enter the vehicle number.'),
   'enterDriver' => $t('please_enter_driver_code', 'Please enter the driver name.'),
+  'supplier' => $t('supplier_code'),
+  'weighIn' => $t('weigh_in_code', 'Weigh In'),
+  'weighOut' => $t('weigh_out_code', 'Weigh Out'),
+  'weightDetails' => $t('weight_details_code'),
+  'selectSupplier' => $t('select_supplier_code', 'Select Supplier'),
+  'supplierRowError' => $t('processing_supplier_error_code', 'Please select a supplier for every Weigh In row.'),
+  'weighOutRowsError' => $t('processing_weigh_out_rows_error_code', 'Please add at least one Weigh Out row.'),
+  'weighOutFieldsError' => $t('processing_weigh_out_fields_error_code', 'Please fill in Product, Grade and Gross for all Weigh Out rows.'),
+  'weighOutNegativeError' => $t('processing_weigh_out_negative_error_code', 'Weigh Out nett weight cannot be negative.'),
   'weightRowError' => $t('weight_row_error_code', 'Please fill in Product, Grade and Gross for all weight detail rows.'),
   'negativeNetError' => $t('negative_net_error_code', 'Nett weight cannot be negative. Please check your gross and tare values.'),
   'negativeNet' => $t('negative_net_code', 'Nett Weight cannot be negative value'),

@@ -263,6 +263,22 @@ class ProductController extends BaseController
     }
 
     /**
+     * Bulk set DO weight tolerance for all active products of the company
+     */
+    public function bulkUpdateDoTolerance(): array
+    {
+        $gain = $_POST['doWeightTolerance'] ?? null;
+        $loss = $_POST['doWeightToleranceMinus'] ?? null;
+        $type = $_POST['doWeightToleranceType'] ?? null;
+
+        if (!is_numeric($gain) || !is_numeric($loss) || $gain < 0 || $loss < 0 || !in_array($type, ['KG', 'PERCENT'], true)) {
+            return ['status' => 'failed', 'message' => 'Invalid DO tolerance values'];
+        }
+
+        return $this->productService->bulkUpdateDoTolerance((float)$gain, (float)$loss, $type);
+    }
+
+    /**
      * Empty POST values fall back to the default
      */
     private function valueOrDefault($value, ?string $default): ?string

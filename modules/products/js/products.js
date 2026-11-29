@@ -622,6 +622,52 @@ $(function () {
     $('#bulkPriceByStateModal').modal('hide');
     toastr["success"](updated + " row(s) updated.", "Success:");
   });
+
+  $('#bulkDoTolerance').on('click', function() {
+    $('#bulkDoToleranceGain').val(0);
+    $('#bulkDoToleranceLoss').val(0);
+    $('input[name="bulkDoToleranceType"][value="KG"]').prop('checked', true).trigger('change');
+    $('input[name="bulkDoToleranceType"]').closest('.btn').removeClass('active');
+    $('input[name="bulkDoToleranceType"][value="KG"]').closest('.btn').addClass('active');
+    $('#bulkDoToleranceModal').modal('show');
+  });
+
+  $('input[name="bulkDoToleranceType"]').on('change', function() {
+    if ($(this).val() === 'PERCENT') {
+      $('.bulkDoToleranceUnit').text('%');
+    } else {
+      $('.bulkDoToleranceUnit').text('kg');
+    }
+  });
+
+  $('#bulkDoToleranceSave').on('click', function() {
+    var gain = $('#bulkDoToleranceGain').val();
+    var loss = $('#bulkDoToleranceLoss').val();
+    var type = $('input[name="bulkDoToleranceType"]:checked').val();
+    if (gain === '' || loss === '' || Number(gain) < 0 || Number(loss) < 0) {
+      toastr["error"]("Tolerance must be 0 or more.", "Error:");
+      return;
+    }
+    if (!confirm('Apply this DO tolerance to all active products of this company?')) {
+      return;
+    }
+    var $btn = $(this).prop('disabled', true);
+    $.post(productsApi, {
+      action: 'bulkUpdateDoTolerance',
+      doWeightTolerance: gain,
+      doWeightToleranceMinus: loss,
+      doWeightToleranceType: type
+    }, function(data) {
+      $btn.prop('disabled', false);
+      if (data.status === 'success') {
+        toastr["success"](data.message, "Success:");
+        $('#bulkDoToleranceModal').modal('hide');
+        $('#productTable').DataTable().ajax.reload();
+      } else {
+        toastr["error"](data.message, "Error:");
+      }
+    }, 'json');
+  });
 });
 
 function renderGradeRow(index, type) {

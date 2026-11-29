@@ -6,6 +6,7 @@ var productsApi = 'php/modules/products/api.php';
 var wholesaleTable;
 var weightCount = 0;
 var rejectCount = 0;
+var weightOutCount = 0;
 var netFromCalc = false; // true while net is written from gross - tare (not typed by the user)
 var currentProductType = 'Local';
 var productsDataByType = [];
@@ -130,11 +131,16 @@ $(document).ready(function () {
   // Entry form header
   $('#status').on('change', function () {
     var isSupplier = isSupplierStatus($(this).val());
-    $('#customerDiv').toggle(!isSupplier);
+    var processing = $(this).val() === 'PROCESSING';
+    // PROCESSING has no header customer / supplier: suppliers are per Weigh In row
+    $('#customerDiv').toggle(!isSupplier && !processing);
     $('#supplierDiv').toggle(isSupplier);
-    $('#securityBillDiv').toggle(isSupplier);
-    $('#customerOtherDiv').toggle(!isSupplier && $('#customer').val() === 'OTHERS');
+    $('#securityBillDiv').toggle(isSupplier || processing);
+    $('#customerOtherDiv').toggle(!isSupplier && !processing && $('#customer').val() === 'OTHERS');
     $('#supplierOtherDiv').toggle(isSupplier && $('#supplier').val() === 'OTHERS');
+    $('#processingTypeDiv').toggle(processing);
+    $('#processingType').prop('required', processing);
+    toggleProcessingLayout(processing);
     priceWeightRows();
   });
 
@@ -150,7 +156,7 @@ $(document).ready(function () {
   });
 
   $('#category').on('change', function () {
-    $('#weightDetailsTable tr').each(function () {
+    $('#weightDetailsTable tr, #weightOutDetailsTable tr').each(function () {
       var select = field($(this), 'product');
       var current = select.val();
       select.html(productOptions(current, field($(this), 'product_name').val()));
@@ -180,8 +186,24 @@ $(document).ready(function () {
     addDetailRow('reject', null, null);
   });
 
-  // Weight rows
-  $('#weightDetailsTable').on('change', 'select[name$="[product]"]', function () {
+  $('#addWeightOutBtn').on('click', function () {
+    addDetailRow('weightOut', null, null);
+  });
+
+  // PROCESSING: a Weigh In row's supplier sets its currency and price
+  $('#weightDetailsTable').on('change', 'select[name$="[supplier]"]', function () {
+    var row = $(this).closest('tr');
+    var currencyId = $(this).find('option:selected').data('currency');
+    if (currencyId) {
+      setSelectValue(field(row, 'currency'), currencyId);
+    }
+    if (wholesalesFlags.showPrice) {
+      calculatePrice(row, 'replace');
+    }
+  });
+
+  // Weight rows (Weigh Out rows of PROCESSING behave the same)
+  $('#weightDetailsTable, #weightOutDetailsTable').on('change', 'select[name$="[product]"]', function () {
     var row = $(this).closest('tr');
     var product = findProduct($(this).val());
     var productName = product ? product.product_name : '';
@@ -194,7 +216,7 @@ $(document).ready(function () {
     field(row, 'grade').val('');
   });
 
-  $('#weightDetailsTable').on('change', 'select[name$="[grade_id]"]', function () {
+  $('#weightDetailsTable, #weightOutDetailsTable').on('change', 'select[name$="[grade_id]"]', function () {
     var row = $(this).closest('tr');
     field(row, 'grade').val($(this).val() ? $(this).find('option:selected').text() : '');
     if (wholesalesFlags.showPrice) {
@@ -202,13 +224,13 @@ $(document).ready(function () {
     }
   });
 
-  $('#weightDetailsTable').on('change', 'select[name$="[currency]"]', function () {
+  $('#weightDetailsTable, #weightOutDetailsTable').on('change', 'select[name$="[currency]"]', function () {
     if (wholesalesFlags.showPrice) {
       calculatePrice($(this).closest('tr'), 'replace');
     }
   });
 
-  $('#weightDetailsTable, #rejectDetailsTable').on('change', 'input[name$="[gross]"], input[name$="[tare]"]', function () {
+  $('#weightDetailsTable, #rejectDetailsTable, #weightOutDetailsTable').on('change', 'input[name$="[gross]"], input[name$="[tare]"]', function () {
     var row = $(this).closest('tr');
     var net = (parseFloat(field(row, 'gross').val()) || 0) - (parseFloat(field(row, 'tare').val()) || 0);
     if (net < 0) {
@@ -220,7 +242,7 @@ $(document).ready(function () {
     netFromCalc = false;
   });
 
-  $('#weightDetailsTable, #rejectDetailsTable').on('change', 'input[name$="[net]"]', function () {
+  $('#weightDetailsTable, #rejectDetailsTable, #weightOutDetailsTable').on('change', 'input[name$="[net]"]', function () {
     var row = $(this).closest('tr');
 
     // Net typed by the user: gross follows net + tare
@@ -236,15 +258,15 @@ $(document).ready(function () {
     recalculateRow(row);
   });
 
-  $('#weightDetailsTable').on('change', 'input[name$="[price]"]', function () {
+  $('#weightDetailsTable, #weightOutDetailsTable').on('change', 'input[name$="[price]"]', function () {
     recalculateRow($(this).closest('tr'));
   });
 
-  $('#weightDetailsTable, #rejectDetailsTable').on('change', 'input[name$="[discount]"], select[name$="[discount_type]"]', function () {
+  $('#weightDetailsTable, #rejectDetailsTable, #weightOutDetailsTable').on('change', 'input[name$="[discount]"], select[name$="[discount_type]"]', function () {
     applyRowPrice($(this).closest('tr'));
   });
 
-  $('#weightDetailsTable').on('change input', 'input[name$="[no_basket]"]', function () {
+  $('#weightDetailsTable, #weightOutDetailsTable').on('change input', 'input[name$="[no_basket]"]', function () {
     updateTotals();
   });
 
@@ -262,6 +284,10 @@ $(document).ready(function () {
 
   $('#rejectDetailsTable').on('click', '.remove-row', function () {
     removeDetailRow($(this).closest('tr'), 'reject');
+  });
+
+  $('#weightOutDetailsTable').on('click', '.remove-row', function () {
+    removeDetailRow($(this).closest('tr'), 'weightOut');
   });
 
   $('#extendForm').on('click', '.photo-btn', function () {
@@ -327,6 +353,10 @@ function fixed(value) {
 
 function isSupplierStatus(status) {
   return status === 'RECEIVING' || status === 'INCOMING';
+}
+
+function isProcessing() {
+  return $('#status').val() === 'PROCESSING';
 }
 
 function isOtherOption(value) {
@@ -483,6 +513,7 @@ function buildColumnToggleMenu() {
 
 function formatExpandedRow(row) {
   var showPrice = wholesalesFlags.showPrice;
+  var processing = row.status === 'PROCESSING';
   var t = wholesalesText;
   var info = function (label, value) {
     return '<div><span class="info-item-label">' + escapeHtml(label) + '</span><span class="info-item-value">' + escapeHtml(value || '-') + '</span></div>';
@@ -532,13 +563,14 @@ function formatExpandedRow(row) {
   // Weighing details (rows carry their values for the product / grade filters)
   var totals = { gross: 0, tare: 0, net: 0, basket: 0, before: 0, discount: 0, total: 0 };
   html += '<div class="details-section"><div class="details-header">' +
-    '<span class="details-title">' + escapeHtml(t.weighingDetails) + '</span>' +
+    '<span class="details-title">' + escapeHtml(processing ? t.weighIn : t.weighingDetails) + '</span>' +
     '<div class="details-filters">' +
       '<button type="button" class="btn btn-sm btn-outline-success" onclick="exportExcel(' + parseInt(row.id) + ')" title="' + escapeHtml(t.exportExcel) + '"><i class="fas fa-file-excel"></i></button>' +
       '<select class="form-control form-control-sm details-filter-select" id="productFilter_' + row.id + '" onchange="filterDetailTable(' + parseInt(row.id) + ')"><option value="">' + escapeHtml(t.allProducts) + '</option></select>' +
       '<select class="form-control form-control-sm details-filter-select" id="gradeFilter_' + row.id + '" onchange="filterDetailTable(' + parseInt(row.id) + ')"><option value="">' + escapeHtml(t.allGrades) + '</option></select>' +
     '</div></div>' +
     '<div class="table-responsive"><table class="table details-table mb-0" id="weightTable_' + row.id + '"><thead><tr>' +
+      (processing ? '<th>' + escapeHtml(t.supplier) + '</th>' : '') +
       '<th>' + escapeHtml(t.product) + '</th><th>' + escapeHtml(t.grade) + '</th>' +
       '<th class="text-right">' + escapeHtml(t.gross) + '</th><th class="text-right">' + escapeHtml(t.tare) + '</th><th class="text-right">' + escapeHtml(t.net) + '</th>' +
       (wholesalesFlags.pcsBasket ? '<th class="text-right">' + escapeHtml(t.pcsBasket) + '</th>' : '') +
@@ -555,6 +587,7 @@ function formatExpandedRow(row) {
       'data-before': detail.before_discount || 0, 'data-discount': discount, 'data-total': detail.total || 0
     });
     tr.html(
+      (processing ? '<td>' + escapeHtml(detail.supplier_name || '-') + '</td>' : '') +
       '<td>' + escapeHtml(detail.product_name) + '</td>' +
       '<td><span class="grade-badge">' + escapeHtml(detail.grade) + '</span></td>' +
       '<td class="text-right text-mono">' + fixed(detail.gross) + '</td>' +
@@ -576,7 +609,7 @@ function formatExpandedRow(row) {
     totals.total += parseFloat(detail.total) || 0;
   });
 
-  html += '</tbody><tfoot><tr><td colspan="2">' + escapeHtml(t.total) + '</td>' +
+  html += '</tbody><tfoot><tr><td colspan="' + (processing ? 3 : 2) + '">' + escapeHtml(t.total) + '</td>' +
     '<td class="text-right text-mono" id="footGross_' + row.id + '">' + totals.gross.toFixed(2) + '</td>' +
     '<td class="text-right text-mono" id="footTare_' + row.id + '">' + totals.tare.toFixed(2) + '</td>' +
     '<td class="text-right text-mono text-primary" id="footNet_' + row.id + '">' + totals.net.toFixed(2) + '</td>' +
@@ -584,6 +617,51 @@ function formatExpandedRow(row) {
     (showPrice ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totals.before.toFixed(2) + '</td><td class="text-right text-mono text-danger" id="footDiscount_' + row.id + '">' + totals.discount.toFixed(2) + '</td><td class="text-right text-mono text-success" id="footPrice_' + row.id + '">' + totals.total.toFixed(2) + '</td>' : '') +
     '<td></td>' + (wholesalesFlags.photo ? '<td></td>' : '') +
     '</tr></tfoot></table></div></div>';
+
+  // PROCESSING weigh out (customer) lines
+  if (processing) {
+    var outTotals = { gross: 0, tare: 0, net: 0, basket: 0, before: 0, total: 0 };
+    html += '<div class="details-section"><div class="details-header">' +
+      '<span class="details-title"><i class="fas fa-sign-out-alt mr-1"></i>' + escapeHtml(t.weighOut) + '</span></div>' +
+      '<div class="table-responsive"><table class="table details-table mb-0"><thead><tr>' +
+        '<th>' + escapeHtml(t.product) + '</th><th>' + escapeHtml(t.grade) + '</th>' +
+        '<th class="text-right">' + escapeHtml(t.gross) + '</th><th class="text-right">' + escapeHtml(t.tare) + '</th><th class="text-right">' + escapeHtml(t.net) + '</th>' +
+        (wholesalesFlags.pcsBasket ? '<th class="text-right">' + escapeHtml(t.pcsBasket) + '</th>' : '') +
+        (showPrice ? priceHeaders : '') +
+        '<th class="text-center">' + escapeHtml(t.time) + '</th>' +
+        (wholesalesFlags.photo ? '<th class="text-center">' + escapeHtml(t.photo) + '</th>' : '') +
+      '</tr></thead><tbody>';
+
+    $.each(row.weightOutDetails || [], function (i, detail) {
+      html += '<tr>' +
+        '<td>' + escapeHtml(detail.product_name) + '</td>' +
+        '<td><span class="grade-badge">' + escapeHtml(detail.grade) + '</span></td>' +
+        '<td class="text-right text-mono">' + fixed(detail.gross) + '</td>' +
+        '<td class="text-right text-mono">' + fixed(detail.tare) + '</td>' +
+        '<td class="text-right text-mono text-primary font-weight-bold">' + fixed(detail.net) + '</td>' +
+        (wholesalesFlags.pcsBasket ? '<td class="text-right text-mono">' + (parseInt(detail.no_per_basket) || 0) + '</td>' : '') +
+        (showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + fixed(detail.price) + '</td><td class="text-right text-mono">' + fixed(detail.before_discount) + '</td><td class="text-right text-mono">' + discountText(detail) + '</td><td class="text-right text-mono text-success font-weight-bold">' + fixed(detail.total) + '</td>' : '') +
+        '<td class="text-center text-muted">' + escapeHtml(detail.time) + '</td>' +
+        photoCell(detail) +
+        '</tr>';
+
+      outTotals.gross += parseFloat(detail.gross) || 0;
+      outTotals.tare += parseFloat(detail.tare) || 0;
+      outTotals.net += parseFloat(detail.net) || 0;
+      outTotals.basket += parseInt(detail.no_per_basket) || 0;
+      outTotals.before += parseFloat(detail.before_discount) || 0;
+      outTotals.total += parseFloat(detail.total) || 0;
+    });
+
+    html += '</tbody><tfoot><tr><td colspan="2">' + escapeHtml(t.total) + '</td>' +
+      '<td class="text-right text-mono">' + outTotals.gross.toFixed(2) + '</td>' +
+      '<td class="text-right text-mono">' + outTotals.tare.toFixed(2) + '</td>' +
+      '<td class="text-right text-mono text-primary">' + outTotals.net.toFixed(2) + '</td>' +
+      (wholesalesFlags.pcsBasket ? '<td class="text-right text-mono">' + outTotals.basket + '</td>' : '') +
+      (showPrice ? '<td></td><td></td><td class="text-right text-mono">' + outTotals.before.toFixed(2) + '</td><td></td><td class="text-right text-mono text-success">' + outTotals.total.toFixed(2) + '</td>' : '') +
+      '<td></td>' + (wholesalesFlags.photo ? '<td></td>' : '') +
+      '</tr></tfoot></table></div></div>';
+  }
 
   // Reject details
   var rejectColspan = 6 + (showPrice ? 5 : 0) + (wholesalesFlags.photo ? 1 : 0);
@@ -708,7 +786,7 @@ function resetForm() {
   $('#extendForm').validate().resetForm();
   $('#extendForm .is-invalid').removeClass('is-invalid');
   $('#id, #serialNo, #doPoNo, #securityBillNo, #customerOther, #supplierOther, #otherVehicleNo, #otherDriver, #remarks, #remarks2, #bulkUnitPrice').val('');
-  $('#category, #paymentMethod, #customer, #supplier, #vehicle, #driver').val('').trigger('change');
+  $('#category, #paymentMethod, #customer, #supplier, #vehicle, #driver, #processingType').val('').trigger('change');
   $('#productType').val('Local');
   currentProductType = 'Local';
   $('#endTimePicker').datetimepicker('clear');
@@ -718,10 +796,11 @@ function resetForm() {
 }
 
 function clearDetailRows() {
-  $('#weightDetailsTable, #rejectDetailsTable').find('.detail-select').select2('destroy');
-  $('#weightDetailsTable, #rejectDetailsTable').empty();
+  $('#weightDetailsTable, #rejectDetailsTable, #weightOutDetailsTable').find('.detail-select').select2('destroy');
+  $('#weightDetailsTable, #rejectDetailsTable, #weightOutDetailsTable').empty();
   weightCount = 0;
   rejectCount = 0;
+  weightOutCount = 0;
   updateTotals();
 }
 
@@ -752,6 +831,7 @@ function edit(id) {
     $('#category').val(record.category || '').trigger('change');
     $('#paymentMethod').val(record.payment_method || '').trigger('change');
     $('#status').val(record.status).trigger('change');
+    $('#processingType').val(record.processing_type || '').trigger('change');
     $('#productType').val(record.type || 'Local');
     currentProductType = record.type || 'Local';
     $('#doPoNo').val(record.po_no || '');
@@ -797,6 +877,9 @@ function edit(id) {
       $.each(record.rejectDetails, function (i, detail) {
         addDetailRow('reject', detail, null);
       });
+      $.each(record.weightOutDetails || [], function (i, detail) {
+        addDetailRow('weightOut', $.extend({}, detail, { no_basket: detail.no_per_basket }), null);
+      });
       updateTotals();
       $('#extendModal').modal('show');
     });
@@ -837,8 +920,38 @@ function saveEntry() {
     }
   });
 
+  var processingError = '';
+  if (isProcessing()) {
+    $('#weightDetailsTable tr').each(function () {
+      if (!field($(this), 'supplier').val()) {
+        processingError = wholesalesText.supplierRowError;
+        return false;
+      }
+    });
+    if (!processingError && $('#weightOutDetailsTable tr').length === 0) {
+      processingError = wholesalesText.weighOutRowsError;
+    }
+    if (!processingError) {
+      $('#weightOutDetailsTable tr').each(function () {
+        var row = $(this);
+        if (!field(row, 'product').val() || !field(row, 'grade_id').val() || !(parseFloat(field(row, 'gross').val()) > 0)) {
+          processingError = wholesalesText.weighOutFieldsError;
+          return false;
+        }
+        if (parseFloat(field(row, 'net').val()) < 0) {
+          processingError = wholesalesText.weighOutNegativeError;
+          return false;
+        }
+      });
+    }
+  }
+
   if (weightRowError) {
     toastr.error(wholesalesText.weightRowError, 'Validation Error:');
+    return;
+  }
+  if (processingError) {
+    toastr.error(processingError, 'Validation Error:');
     return;
   }
   if (netError) {
@@ -985,6 +1098,29 @@ function currencyOptions() {
   return html;
 }
 
+// <option>s of the suppliers, each with its currency (PROCESSING Weigh In rows pick a supplier per row)
+function supplierOptions() {
+  var html = '<option value="">' + escapeHtml(wholesalesText.selectSupplier) + '</option>';
+  $.each(wholesalesLookups.suppliers, function (i, supplier) {
+    html += '<option value="' + supplier.id + '" data-currency="' + escapeHtml(supplier.currency) + '">' + escapeHtml(supplier.name) + '</option>';
+  });
+  return html;
+}
+
+// Supplier column and Weigh Out section only show on PROCESSING
+function toggleProcessingLayout(processing) {
+  var show = processing && $('#weightOutSection').length > 0;
+  $('#weightDetailsTable').closest('table').find('.processing-col').toggle(show);
+  $('#weightOutSection').toggle(show);
+  $('#weightDetailsTitle').text(show ? wholesalesText.weighIn : wholesalesText.weightDetails);
+}
+
+// Table of a row type: weight / reject / weightOut
+function detailTable(type) {
+  var tables = { weight: '#weightDetailsTable', reject: '#rejectDetailsTable', weightOut: '#weightOutDetailsTable' };
+  return tables[type];
+}
+
 function rowDefaults(isReject) {
   return {
     product: isReject ? rejectProductId : '',
@@ -1003,6 +1139,7 @@ function rowDefaults(isReject) {
     tare: 0,
     net: 0,
     no_basket: 0,
+    supplier: '',
     currency: '',
     price: 0,
     before_discount: 0,
@@ -1014,12 +1151,27 @@ function rowDefaults(isReject) {
   };
 }
 
-// Weight / reject row. detail = saved or moved row values; fileInput = photo input carried over from a moved row.
+// Weight / reject / weightOut (PROCESSING Weigh Out) row. detail = saved or moved row values; fileInput = photo input carried over from a moved row.
 function addDetailRow(type, detail, fileInput) {
   var isReject = type === 'reject';
-  var idx = isReject ? rejectCount++ : weightCount++;
-  var prefix = isReject ? 'rejectDetails' : 'weightDetails';
-  var fileName = (isReject ? 'rejectPhotoFiles' : 'photoFiles') + '[' + idx + ']';
+  var isWeight = type === 'weight';
+  var idx;
+  var prefix;
+  var fileKey;
+  if (isReject) {
+    idx = rejectCount++;
+    prefix = 'rejectDetails';
+    fileKey = 'rejectPhotoFiles';
+  } else if (isWeight) {
+    idx = weightCount++;
+    prefix = 'weightDetails';
+    fileKey = 'photoFiles';
+  } else {
+    idx = weightOutCount++;
+    prefix = 'weightOutDetails';
+    fileKey = 'photoOutFiles';
+  }
+  var fileName = fileKey + '[' + idx + ']';
   var d = $.extend(rowDefaults(isReject), detail || {});
   var name = function (key) {
     return prefix + '[' + idx + '][' + key + ']';
@@ -1043,10 +1195,14 @@ function addDetailRow(type, detail, fileInput) {
     hiddenKeys.push('currency', 'price', 'before_discount', 'discount_type', 'discount', 'total');
   }
 
-  var cells = isReject
-    ? '<td class="text-center row-no"></td>'
-    : '<td class="text-center"><input type="checkbox" class="weight-check"></td>';
+  var cells = isWeight
+    ? '<td class="text-center"><input type="checkbox" class="weight-check"></td>'
+    : '<td class="text-center row-no"></td>';
   cells += '<td style="display:none">' + $.map(hiddenKeys, hidden).join('') + '</td>';
+
+  if (isWeight) {
+    cells += '<td class="processing-col"' + (isProcessing() ? '' : ' style="display:none"') + '><select class="form-control detail-select" name="' + name('supplier') + '">' + supplierOptions() + '</select></td>';
+  }
 
   if (isReject) {
     cells += '<td>' + escapeHtml(d.product_name) + '</td><td>' + escapeHtml(d.grade) + '</td>';
@@ -1086,16 +1242,19 @@ function addDetailRow(type, detail, fileInput) {
   cells += '<td class="text-nowrap">' +
     (isReject
       ? '<button type="button" class="btn btn-success btn-sm accept-row"><i class="fas fa-check"></i></button> '
-      : '<button type="button" class="btn btn-warning btn-sm reject-row"><i class="fas fa-times"></i></button> ') +
+      : (isWeight ? '<button type="button" class="btn btn-warning btn-sm reject-row"><i class="fas fa-times"></i></button> ' : '')) +
     '<button type="button" class="btn btn-danger btn-sm remove-row"><i class="fas fa-trash"></i></button>' +
     '</td>';
 
   var row = $('<tr class="details">' + cells + '</tr>');
-  $(isReject ? '#rejectDetailsTable' : '#weightDetailsTable').append(row);
+  $(detailTable(type)).append(row);
 
   if (!isReject) {
     field(row, 'product').val(d.product || '');
     field(row, 'grade_id').val(d.grade_id || '');
+  }
+  if (isWeight) {
+    field(row, 'supplier').val(d.supplier || '');
   }
   if (wholesalesFlags.showPrice) {
     field(row, 'discount_type').val(d.discount_type === 'percent' ? 'percent' : 'fixed');
@@ -1117,7 +1276,7 @@ function addDetailRow(type, detail, fileInput) {
     width: '100%'
   });
 
-  renumberRejectRows();
+  renumberRows();
   updateTotals();
   return row;
 }
@@ -1171,8 +1330,7 @@ function removeDetailRow(row, type) {
 
 // Keep posted row indexes contiguous so photos stay matched to their rows
 function reindexDetailRows(type) {
-  var isReject = type === 'reject';
-  var rows = $(isReject ? '#rejectDetailsTable' : '#weightDetailsTable').children('tr');
+  var rows = $(detailTable(type)).children('tr');
 
   rows.each(function (index) {
     $(this).find('input[name], select[name]').each(function () {
@@ -1180,23 +1338,28 @@ function reindexDetailRows(type) {
     });
   });
 
-  if (isReject) {
+  if (type === 'reject') {
     rejectCount = rows.length;
-    renumberRejectRows();
+  } else if (type === 'weightOut') {
+    weightOutCount = rows.length;
   } else {
     weightCount = rows.length;
   }
+  renumberRows();
 }
 
-function renumberRejectRows() {
-  $('#rejectDetailsTable').children('tr').each(function (index) {
-    $(this).find('.row-no').text(index + 1);
+function renumberRows() {
+  $('#rejectDetailsTable, #weightOutDetailsTable').each(function () {
+    $(this).children('tr').each(function (index) {
+      $(this).find('.row-no').text(index + 1);
+    });
   });
 }
 
 function updateTotals() {
   sumDetailRows('#weightDetailsTable', 'Weight');
   sumDetailRows('#rejectDetailsTable', 'Reject');
+  sumDetailRows('#weightOutDetailsTable', 'Out');
 }
 
 function sumDetailRows(tableId, suffix) {
@@ -1245,6 +1408,10 @@ function partyCurrency() {
 
 // Party changed: rows take its currency and weight rows are re-priced
 function applyPartyCurrency() {
+  // PROCESSING prices from each row's supplier, not from a header party
+  if (isProcessing()) {
+    return;
+  }
   var currencyId = partyCurrency();
   if (currencyId) {
     $('#weightDetailsTable, #rejectDetailsTable').children('tr').each(function () {
@@ -1260,14 +1427,29 @@ function priceWeightRows() {
   if (!wholesalesFlags.showPrice) {
     return;
   }
-  $('#weightDetailsTable').children('tr').each(function () {
+  $('#weightDetailsTable, #weightOutDetailsTable').children('tr').each(function () {
     calculatePrice($(this), 'replace');
   });
 }
 
+// Price list and party of a row. PROCESSING prices Weigh In from the row's supplier (purchasing price)
+// and Weigh Out from the product's default selling price (it has no customer).
+function pricingContext(row) {
+  var status = $('#status').val();
+
+  if (status === 'PROCESSING') {
+    if (row.closest('#weightOutDetailsTable').length) {
+      return { status: 'DISPATCH', partyId: '' };
+    }
+    return { status: 'RECEIVING', partyId: field(row, 'supplier').val() || '' };
+  }
+
+  return { status: status, partyId: selectedParty().id };
+}
+
 // Weight changed: re-price with the known pricing type, or ask the server for it
 function recalculateRow(row) {
-  if (row.closest('#weightDetailsTable').length && field(row, 'fixedfloat').val() === '' && field(row, 'product').val()) {
+  if (row.closest('#weightDetailsTable, #weightOutDetailsTable').length && field(row, 'fixedfloat').val() === '' && field(row, 'product').val()) {
     calculatePrice(row, 'override');
     return;
   }
@@ -1278,14 +1460,14 @@ function recalculateRow(row) {
 function calculatePrice(row, mode) {
   var productId = field(row, 'product').val();
   var currencyId = field(row, 'currency').val();
-  var status = $('#status').val();
+  var context = pricingContext(row);
 
-  if (!productId || !currencyId || !status) {
+  if (!productId || !currencyId || !context.status) {
     return;
   }
 
   $('#spinnerLoading').show();
-  $.post(productsApi, { action: 'getPrice', id: productId, status: status, customerID: party.id, grade: field(row, 'grade_id').val() || '', currency: currencyId }, function (obj) {
+  $.post(productsApi, { action: 'getPrice', id: productId, status: context.status, customerID: context.partyId, grade: field(row, 'grade_id').val() || '', currency: currencyId }, function (obj) {
     if (obj.status === 'success') {
       var existing = parseFloat(field(row, 'price').val()) || 0;
       var listPrice = parseFloat(obj.message.price) || 0;

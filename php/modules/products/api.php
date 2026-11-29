@@ -72,6 +72,10 @@ try {
             echo json_encode($controller->getProductsByType($categoryIds));
             break;
 
+        case 'bulkUpdateDoTolerance':
+            echo json_encode($controller->bulkUpdateDoTolerance());
+            break;
+
         default:
             echo json_encode(['status' => 'failed', 'message' => 'Invalid action']);
     }

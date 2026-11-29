@@ -4,9 +4,11 @@ namespace App\Modules\Wholesale;
 use App\Core\BaseService;
 use Mpdf\Mpdf;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 require_once __DIR__ . '/../../../lookup.php';
@@ -21,7 +23,8 @@ class WholesaleExportService extends BaseService
     private const PDF_DIR = __DIR__ . '/partial/pdf/';
     private const PDF_TEMPLATES = [
         'summary' => 'pdfSummary.php',
-        'invoice' => 'pdfInvoiceListing.php'
+        'invoice' => 'pdfInvoiceListing.php',
+        'detail' => 'pdfDetail.php'
     ];
     private const DISPATCH_STATUSES = ['DISPATCH', 'STOCK-BAL', 'OUTGOING'];
     private const RECEIVING_STATUSES = ['RECEIVING', 'INCOMING'];
@@ -45,9 +48,12 @@ class WholesaleExportService extends BaseService
         [$allRows, $productGradeColumns] = $this->summaryRows($records, $options['defaultCurrency']);
 
         if (in_array($options['transactionStatus'], self::DISPATCH_STATUSES, true)) {
-            $options['fixedHeaders'] = ['No', 'Date', 'Time', 'Location', 'Machine Nickname', 'Weigh Slip No.', 'Delivery No.', 'Customer'];
+            $options['fixedHeaders'] = ['No', 'Date', 'Time', 'Location', 'Machine Nickname', 'Weigh Slip No.', 'Status', 'Delivery No.', 'Customer'];
+        } elseif ($options['transactionStatus'] === 'PROCESSING') {
+            // No security bill for processing (matches the data rows, which only add it for receiving)
+            $options['fixedHeaders'] = ['No', 'Date', 'Time', 'Location', 'Machine Nickname', 'Weigh Slip No.', 'Status', 'Purchase No.', 'Supplier'];
         } else {
-            $options['fixedHeaders'] = ['No', 'Date', 'Time', 'Location', 'Machine Nickname', 'Weigh Slip No.', 'Purchase No.', 'Security Bill No.', 'Supplier'];
+            $options['fixedHeaders'] = ['No', 'Date', 'Time', 'Location', 'Machine Nickname', 'Weigh Slip No.', 'Status', 'Purchase No.', 'Security Bill No.', 'Supplier'];
         }
 
         $trailingHeaders = ['Total Weight', 'Total Bin Weight', 'Actual Weight', 'Reject Weight'];
@@ -97,6 +103,164 @@ class WholesaleExportService extends BaseService
         }
 
         return ['spreadsheet' => $spreadsheet, 'fileName' => 'Report_' . date('Y-m-d') . '.xlsx'];
+    }
+
+    /**
+     * Detail Excel: one sheet, the weighing lines of each record under a record header with subtotals and a grand total
+     */
+    public function buildDetailExcel(array $records, array $filters, bool $userAllowPrice): array
+    {
+        $companyDetail = searchCompanyById($this->company, $this->db);
+        $allowPhoto = ($companyDetail['include_photo'] ?? 'N') === 'Y';
+        $allowPcs = ($companyDetail['include_pcs_basket'] ?? 'N') === 'Y';
+        $showPrice = ($companyDetail['include_price'] ?? 'N') === 'Y' && $userAllowPrice;
+        $languageArray = $_SESSION['languageArray'] ?? [];
+        $language = $_SESSION['language'] ?? '';
+        $label = function (string $key, string $fallback) use ($languageArray, $language): string {
+            return $languageArray[$key][$language] ?? $fallback;
+        };
+        $col = function (int $index): string {
+            return Coordinate::stringFromColumnIndex($index);
+        };
+
+        $headers = [$label('product_code', 'Product'), $label('grade_code', 'Grade'), $label('gross_code', 'Gross'), $label('tare_code', 'Tare'), $label('net_code', 'Net')];
+        if ($allowPcs) {
+            $headers[] = $label('pcs_basket_code', 'Pcs/Basket');
+        }
+        if ($showPrice) {
+            array_push($headers, $label('currency_code', 'Currency'), $label('price_code', 'Price'), $label('before_disc_code', 'Before Disc'), $label('discount_code', 'Discount'), $label('total_code', 'Total'));
+        }
+        $headers[] = $label('time_code', 'Time');
+        if ($allowPhoto) {
+            $headers[] = $label('photo_code', 'Photo');
+        }
+        $lastColumn = $col(count($headers));
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Weighing Details');
+        $sheet->setCellValue('A1', 'Date: ' . ($this->displayDate($filters['fromDate'] ?? '') ?: '-') . ' to ' . ($this->displayDate($filters['toDate'] ?? '') ?: '-'));
+        $sheet->getStyle('A1')->getFont()->setBold(true);
+        $sheet->mergeCells('A1:' . $lastColumn . '1');
+
+        // Bold totals row, column positions follow the $headers order
+        $writeTotals = function (int $rowIndex, string $text, array $t) use ($sheet, $col, $allowPcs, $showPrice, $lastColumn): void {
+            $sheet->setCellValue('A' . $rowIndex, $text);
+            $sheet->setCellValue('C' . $rowIndex, $t['gross']);
+            $sheet->setCellValue('D' . $rowIndex, $t['tare']);
+            $sheet->setCellValue('E' . $rowIndex, $t['net']);
+            $ci = 6;
+            if ($allowPcs) {
+                $sheet->setCellValue($col($ci++) . $rowIndex, $t['basket']);
+            }
+            if ($showPrice) {
+                $ci += 2;
+                $sheet->setCellValue($col($ci++) . $rowIndex, $t['before_discount']);
+                $sheet->setCellValue($col($ci++) . $rowIndex, $t['discount']);
+                $sheet->setCellValue($col($ci) . $rowIndex, $t['total']);
+            }
+            $sheet->getStyle('A' . $rowIndex . ':' . $lastColumn . $rowIndex)->getFont()->setBold(true);
+            $sheet->getStyle('C' . $rowIndex . ':' . $lastColumn . $rowIndex)->getNumberFormat()->setFormatCode('#,##0.00');
+        };
+
+        $emptyTotals = ['gross' => 0.0, 'tare' => 0.0, 'net' => 0.0, 'basket' => 0, 'before_discount' => 0.0, 'discount' => 0.0, 'total' => 0.0];
+        $grandTotals = $emptyTotals;
+        $rowIndex = 3;
+
+        foreach ($records as $row) {
+            $isDispatch = in_array($row['status'], self::DISPATCH_STATUSES, true);
+            $partyName = $isDispatch
+                ? searchCustomerNameById($row['customer'], $row['other_customer'], $this->db)
+                : searchSupplierNameById($row['supplier'], $row['other_supplier'], $this->db);
+            $startTime = !empty($row['start_time']) ? (new \DateTime($row['start_time']))->format('d/m/Y H:i') : '';
+
+            $sheet->setCellValueExplicit('A' . $rowIndex, $label('serial_no_code', 'Serial No.') . ': ' . $row['serial_no'] . '   |   Date: ' . $startTime . '   |   ' . ($isDispatch ? 'Customer' : 'Supplier') . ': ' . $partyName . '   |   Vehicle: ' . $row['vehicle_no'] . '   |   Status: ' . $row['status'] . ($row['status'] == 'PROCESSING' ? '   |   Processing Type: ' . searchProcessingTypeById($row['processing_type'], $this->db) : ''), DataType::TYPE_STRING);
+            $sheet->mergeCells('A' . $rowIndex . ':' . $lastColumn . $rowIndex);
+            $sheet->getStyle('A' . $rowIndex)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $rowIndex . ':' . $lastColumn . $rowIndex)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFD6EAF8');
+            $rowIndex++;
+
+            $sheet->fromArray($headers, null, 'A' . $rowIndex);
+            $sheet->getStyle('A' . $rowIndex . ':' . $lastColumn . $rowIndex)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+            $sheet->getStyle('A' . $rowIndex . ':' . $lastColumn . $rowIndex)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $rowIndex . ':' . $lastColumn . $rowIndex)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE9ECEF');
+            $rowIndex++;
+
+            $weightDetails = json_decode((string)($row['weight_details'] ?? '[]'), true);
+            if (!is_array($weightDetails)) {
+                $weightDetails = [];
+            }
+
+            $totals = $emptyTotals;
+            $firstLineRow = $rowIndex;
+            foreach ($weightDetails as $detail) {
+                $line = [
+                    searchProductNameById($detail['product'] ?? '', $this->db),
+                    $detail['grade'] ?? '',
+                    (float)($detail['gross'] ?? 0),
+                    (float)($detail['tare'] ?? 0),
+                    (float)($detail['net'] ?? 0)
+                ];
+                $totals['gross'] += (float)($detail['gross'] ?? 0);
+                $totals['tare'] += (float)($detail['tare'] ?? 0);
+                $totals['net'] += (float)($detail['net'] ?? 0);
+
+                if ($allowPcs) {
+                    $basketCount = (int)($detail['no_per_basket'] ?? 0);
+                    $line[] = $basketCount;
+                    $totals['basket'] += $basketCount;
+                }
+                if ($showPrice) {
+                    $beforeDiscount = (float)($detail['before_discount'] ?? 0);
+                    $discount = (float)($detail['discount'] ?? 0);
+                    $isPercent = ($detail['discount_type'] ?? '') === 'percent';
+                    $line[] = searchCurrencyNameById($detail['currency'] ?? '', $this->db);
+                    $line[] = (float)($detail['price'] ?? 0);
+                    $line[] = $beforeDiscount;
+                    $line[] = $isPercent ? number_format($discount, 2) . '%' : $discount;
+                    $line[] = (float)($detail['total'] ?? 0);
+                    $totals['before_discount'] += $beforeDiscount;
+                    $totals['discount'] += $isPercent ? $beforeDiscount * $discount / 100 : $discount;
+                    $totals['total'] += (float)($detail['total'] ?? 0);
+                }
+
+                $line[] = $detail['time'] ?? '';
+                if ($allowPhoto) {
+                    $line[] = $detail['photoPath'] ?? '';
+                }
+
+                foreach ($line as $columnIndex => $value) {
+                    $cell = $col($columnIndex + 1) . $rowIndex;
+                    if (is_string($value)) {
+                        $sheet->setCellValueExplicit($cell, $value, DataType::TYPE_STRING);
+                    } else {
+                        $sheet->setCellValue($cell, $value);
+                    }
+                }
+                $rowIndex++;
+            }
+            if ($rowIndex > $firstLineRow) {
+                $sheet->getStyle('C' . $firstLineRow . ':' . $lastColumn . ($rowIndex - 1))->getNumberFormat()->setFormatCode('#,##0.00');
+            }
+
+            $writeTotals($rowIndex, $label('subtotal_code', 'Subtotal'), $totals);
+            foreach ($grandTotals as $key => $value) {
+                $grandTotals[$key] += $totals[$key];
+            }
+            $rowIndex += 2;
+        }
+
+        if ($rowIndex === 3) {
+            $sheet->setCellValue('A3', 'No records found...');
+        } else {
+            $writeTotals($rowIndex, $label('grand_total_code', 'Grand Total'), $grandTotals);
+        }
+
+        foreach (range(1, count($headers)) as $columnIndex) {
+            $sheet->getColumnDimension($col($columnIndex))->setAutoSize(true);
+        }
+
+        return ['spreadsheet' => $spreadsheet, 'fileName' => 'Report_Detail_' . date('Y-m-d') . '.xlsx'];
     }
 
     /**
@@ -382,7 +546,7 @@ class WholesaleExportService extends BaseService
         foreach ($rows as $rowData) {
             $line = [
                 $rowData['count'], $rowData['formattedDate'], $rowData['formattedTime'], $rowData['locationName'],
-                $rowData['indicator'], $rowData['serial_no'], $rowData['po_no']
+                $rowData['indicator'], $rowData['serial_no'], $rowData['status'], $rowData['po_no']
             ];
             if ($isReceiving) {
                 $line[] = $rowData['security_bills'];
@@ -423,7 +587,7 @@ class WholesaleExportService extends BaseService
 
         // SUBTOTAL row: sums of the grade columns and the four weight columns
         $dataEndRow = $rowIndex - 1;
-        $sheet->setCellValue($col($isReceiving ? 9 : 8) . $rowIndex, 'SUBTOTAL');
+        $sheet->setCellValue($col(count($options['fixedHeaders'])) . $rowIndex, 'SUBTOTAL');
         $weightColCount = array_sum(array_map('count', $productGradeColumns)) + 4;
         for ($i = 0; $i < $weightColCount; $i++) {
             $letter = $col($gradeStartColIndex + $i);

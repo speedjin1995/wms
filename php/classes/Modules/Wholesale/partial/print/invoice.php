@@ -117,7 +117,7 @@
                             'qty' => 0,
                             'pcs_per_basket' => 0,
                             'uom' => strtoupper($detail['unit'] ?? 'KG'),
-                            'unit_price' => floatval($detail['price'] ?? 0),
+                            'unit_price' => 0,
                             'total_price' => 0,
                         ];
                     }
@@ -133,6 +133,13 @@
                 $items = [];
                 foreach ($grouped as $item) {
                     $item['bin'] = count($item['weights']);
+                    // Unit price = weighted average (total price / total weight) for this product + grade
+                    if ($item['qty'] > 0) {
+                        $item['unit_price'] = round($item['total_price'] / $item['qty'], 2);
+                    } else {
+                        $item['unit_price'] = 0;
+                    }
+                    $item['total_price'] = round($item['total_price'], 2);
                     $items[] = $item;
                 }
 

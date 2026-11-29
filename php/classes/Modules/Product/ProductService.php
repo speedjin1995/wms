@@ -459,6 +459,34 @@ class ProductService extends BaseService
     }
 
     /**
+     * Set DO weight tolerance on all active products of this company
+     */
+    public function bulkUpdateDoTolerance(float $gain, float $loss, string $type): array
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE products SET do_weight_tolerance = ?, do_weight_tolerance_minus = ?, do_weight_tolerance_type = ?, modified_by = ?
+             WHERE customer = ? AND deleted = 0"
+        );
+
+        if (!$stmt) {
+            error_log('ProductService::bulkUpdateDoTolerance - prepare failed');
+            return ['status' => 'failed', 'message' => 'Failed to update DO tolerance'];
+        }
+
+        $stmt->bind_param('ddsii', $gain, $loss, $type, $this->user, $this->company);
+        $ok = $stmt->execute();
+        $affected = $stmt->affected_rows;
+        $stmt->close();
+
+        if (!$ok) {
+            error_log('ProductService::bulkUpdateDoTolerance - execute failed');
+            return ['status' => 'failed', 'message' => 'Failed to update DO tolerance'];
+        }
+
+        return ['status' => 'success', 'message' => $affected . ' product(s) updated'];
+    }
+
+    /**
      * Get products with grades filtered by type (Local/Export)
      */
     public function getProductsWithGrades(?array $categoryIds = null, string $type = 'Local'): array
