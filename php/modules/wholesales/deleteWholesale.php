@@ -3,6 +3,8 @@ require_once '../../db_connect.php';
 require_once '../../services/stockManagementService.php';
 
 session_start();
+require_once __DIR__ . '/../../permissions.php';
+requirePermission('record.delete');
 
 if(!isset($_SESSION['userID'])){
 	echo '<script type="text/javascript">location.href = "../login.html";</script>'; 

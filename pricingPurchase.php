@@ -14,12 +14,9 @@ $module = $_SESSION['module'];
 $language = $_SESSION['language'];
 $languageArray = $_SESSION['languageArray'];
 
-$stmt = $db->prepare("SELECT allow_add, allow_edit, allow_delete FROM users WHERE id=?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$stmt->bind_result($allowAdd, $allowEdit, $allowDelete);
-$stmt->fetch();
-$stmt->close();
+$allowAdd = $_SESSION['userAllowAdd'] ?? 'N';
+$allowEdit = $_SESSION['userAllowEdit'] ?? 'N';
+$allowDelete = $_SESSION['userAllowDelete'] ?? 'N';
 
 if ($role != 'SADMIN') {
   $productQuery = "SELECT * FROM products p INNER JOIN categories c ON p.category = c.id WHERE p.deleted='0' AND p.customer='$company' AND c.module='$module' AND c.deleted='0' ORDER BY p.product_name ASC";

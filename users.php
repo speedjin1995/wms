@@ -4,7 +4,13 @@
   $company = $_SESSION['customer'];
   $role = $_SESSION['role'];
 
-  $stmt2 = $db->prepare("SELECT * FROM roles WHERE deleted = '0'");
+  // Global roles + this company's custom roles (SADMIN sees all)
+  if ($role != 'SADMIN') {
+    $stmt2 = $db->prepare("SELECT * FROM roles WHERE deleted = '0' AND (company IS NULL OR company = ?) ORDER BY company IS NOT NULL, role_name");
+    $stmt2->bind_param('i', $company);
+  } else {
+    $stmt2 = $db->prepare("SELECT * FROM roles WHERE deleted = '0' ORDER BY company IS NOT NULL, role_name");
+  }
   $stmt2->execute();
   $result2 = $stmt2->get_result();
 
@@ -50,10 +56,6 @@
             <tr>
               <th><?=$languageArray['full_name_code'][$language]?></th>
               <th><?=$languageArray['role_code'][$language]?></th>
-              <th><?=$languageArray['allow_add_code'][$language]?></th>
-              <th><?=$languageArray['allow_edit_code'][$language]?></th>
-              <th><?=$languageArray['allow_delete_code'][$language]?></th>
-              <th><?=$languageArray['allow_price_code'][$language]?></th>
               <th><?=$languageArray['locations_code'][$language]?></th>
               <th><?=$languageArray['created_date_code'][$language]?></th>
               <th><?=$languageArray['actions_code'][$language]?></th>
@@ -113,49 +115,6 @@
                         <option value="<?= $row2['role_code'] ?>"><?= $row2['role_name'] ?></option>
                       <?php } ?>
                     <?php } ?>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Permissions Section -->
-          <div class="modal-section">
-            <div class="section-title"><i class="fas fa-shield-alt mr-2"></i> <?=$languageArray['permissions_code'][$language]?></div>
-            <div class="row">
-              <div class="col-md-4">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$languageArray['allow_add_code'][$language]?> <span class="text-danger">*</span></label>
-                  <select class="form-control" id="allowAdd" name="allowAdd" required>
-                    <option value="Y"><?=$languageArray['yes_code'][$language]?></option>
-                    <option value="N"><?=$languageArray['no_code'][$language]?></option>
-                  </select>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$languageArray['allow_edit_code'][$language]?> <span class="text-danger">*</span></label>
-                  <select class="form-control" id="allowEdit" name="allowEdit" required>
-                    <option value="Y"><?=$languageArray['yes_code'][$language]?></option>
-                    <option value="N"><?=$languageArray['no_code'][$language]?></option>
-                  </select>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$languageArray['allow_delete_code'][$language]?> <span class="text-danger">*</span></label>
-                  <select class="form-control" id="allowDelete" name="allowDelete" required>
-                    <option value="Y"><?=$languageArray['yes_code'][$language]?></option>
-                    <option value="N"><?=$languageArray['no_code'][$language]?></option>
-                  </select>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$languageArray['allow_price_code'][$language]?> <span class="text-danger">*</span></label>
-                  <select class="form-control" id="allowPrice" name="allowPrice" required>
-                    <option value="Y"><?=$languageArray['yes_code'][$language]?></option>
-                    <option value="N"><?=$languageArray['no_code'][$language]?></option>
                   </select>
                 </div>
               </div>
@@ -237,38 +196,6 @@ $(document).ready(function() {
     columns: [
       { data: 'name' },
       { data: 'role_name' },
-      { 
-        data: 'allow_add',
-        render: function(data) {
-          return data === 'YES' 
-            ? '<span class="badge badge-success">YES</span>' 
-            : '<span class="badge badge-secondary">NO</span>';
-        }
-      },
-      { 
-        data: 'allow_edit',
-        render: function(data) {
-          return data === 'YES' 
-            ? '<span class="badge badge-success">YES</span>' 
-            : '<span class="badge badge-secondary">NO</span>';
-        }
-      },
-      { 
-        data: 'allow_delete',
-        render: function(data) {
-          return data === 'YES' 
-            ? '<span class="badge badge-success">YES</span>' 
-            : '<span class="badge badge-secondary">NO</span>';
-        }
-      },
-      { 
-        data: 'allow_price',
-        render: function(data) {
-          return data === 'YES' 
-            ? '<span class="badge badge-success">YES</span>' 
-            : '<span class="badge badge-secondary">NO</span>';
-        }
-      },
       { data: 'location' },
       { data: 'created_date' },
       { 
@@ -335,10 +262,6 @@ function edit(id) {
       $('#addModal').find('#name').val(obj.message.name);
       $('#addModal').find('#email').val(obj.message.email);
       $('#addModal').find('#userRole').val(obj.message.role_code);
-      $('#addModal').find('#allowAdd').val(obj.message.allow_add);
-      $('#addModal').find('#allowEdit').val(obj.message.allow_edit);
-      $('#addModal').find('#allowDelete').val(obj.message.allow_delete);
-      $('#addModal').find('#allowPrice').val(obj.message.allow_price);
       $('#addModal').find('#location').val(obj.message.location).trigger('change');
       $('#addModal').modal('show');
       initValidation();

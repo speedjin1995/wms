@@ -1,4 +1,5 @@
 <?php
+
 $licenseCompanyId = null;
 $licenseIsProfessional = false;
 
@@ -14,6 +15,7 @@ if (file_exists($licensePath)) {
 }
 
 require_once 'db_connect.php';
+require_once __DIR__ . '/permissions.php';
 
 session_start();
 
@@ -45,11 +47,12 @@ if(($row = $result->fetch_assoc()) !== null){
 			$_SESSION['customer']= ($licenseIsProfessional ? $licenseCompanyId : $row['customer']);
 			$_SESSION['products']=$products;
 			$_SESSION['language']=$row['languages'];
-			$_SESSION['role']=$row['role_code'];
 			$_SESSION['packages']=$packages;
 			$_SESSION['enableDailySales']=$row['enable_daily_sales'];
 			$_SESSION['dailySalesModules']=$dailySalesModules;
 			$_SESSION['ver']='1.0.1';
+			$_SESSION['role']=$row['role_code'];
+			loadPermissions($db, $row['role_code']);
 			$stmt->close();
 			$db->close();
 			

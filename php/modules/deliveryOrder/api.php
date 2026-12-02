@@ -7,6 +7,7 @@ use App\Controllers\DeliveryOrderController;
 use App\Services\DeliveryOrderService;
 
 session_start();
+require_once __DIR__ . '/../../permissions.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['userID'])) {
@@ -51,10 +52,14 @@ try {
             break;
 
         case 'save':
+            if (!can('record.add') && !can('record.edit')) {
+                requirePermission('record.edit');
+            }
             echo json_encode($controller->save());
             break;
 
         case 'delete':
+            requirePermission('record.delete');
             echo json_encode($controller->delete());
             break;
 

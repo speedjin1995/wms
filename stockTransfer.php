@@ -24,9 +24,9 @@ else{
 
 	if(($row = $result->fetch_assoc()) !== null){
     $role = $row['role_code'];
-    $allowAdd = $row['allow_add'];
-    $allowEdit = $row['allow_edit'];
-    $allowDelete = $row['allow_delete'];
+    $allowAdd = $_SESSION['userAllowAdd'] ?? 'N';
+    $allowEdit = $_SESSION['userAllowEdit'] ?? 'N';
+    $allowDelete = $_SESSION['userAllowDelete'] ?? 'N';
   }
 
   if ($role != 'SADMIN'){

@@ -1,6 +1,7 @@
 <?php
 require_once 'php/db_connect.php';
 require_once 'php/lookup.php';
+require_once __DIR__ . '/php/permissions.php';
 
 session_start();
 
@@ -24,8 +25,8 @@ else{
 
 	if(($row = $result->fetch_assoc()) !== null){
     $role = $row['role_code'];
-    $allowEdit = $row['allow_edit'];
-    $allowDelete = $row['allow_delete'];
+    $allowEdit = $_SESSION['userAllowEdit'] ?? 'N';
+    $allowDelete = $_SESSION['userAllowDelete'] ?? 'N';
   }
 
   if ($role != 'SADMIN'){
@@ -1026,7 +1027,7 @@ $(function () {
   });
   
   <?php 
-    if($role == "ADMIN" || $role == "SADMIN"){
+    if(can('weighing.manual')){
       echo "$('#manual').on('click', function(){
         if($(this).is(':checked')){
           $(this).val(1);

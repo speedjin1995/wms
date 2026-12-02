@@ -7,6 +7,8 @@ require_once '../../db_connect.php';
 require_once '../../services/batchStatusService.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 session_start();
+require_once __DIR__ . '/../../permissions.php';
+requirePermission('record.delete');
 
 if (!isset($_POST['id'], $_POST['cancelReason'])) {
     echo json_encode(['status' => 'failed', 'message' => 'Missing Attribute']);

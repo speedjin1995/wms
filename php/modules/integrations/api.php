@@ -6,6 +6,7 @@ use App\Integrations\Connector\ConnectorClient;
 use App\Integrations\Connector\ConnectorRepository;
 
 session_start();
+require_once __DIR__ . '/../../permissions.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['userID'])) {
@@ -32,7 +33,7 @@ switch ($action) {
         break;
 
     case 'setup':
-        if (!in_array($_SESSION['role'] ?? '', ['ADMIN', 'SADMIN'], true)) {
+        if (!can('integrations.manage')) {
             echo json_encode(['status' => 'failed', 'message' => 'Unauthorized']);
             break;
         }
@@ -42,7 +43,7 @@ switch ($action) {
     case 'saveCredential':
     case 'deleteCredential':
         // Tenant admins manage only their own company's login; the secret is never echoed back
-        if (!in_array($_SESSION['role'] ?? '', ['ADMIN', 'SADMIN'], true)) {
+        if (!can('integrations.manage')) {
             echo json_encode(['status' => 'failed', 'message' => 'Unauthorized']);
             break;
         }

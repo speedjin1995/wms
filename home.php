@@ -1,5 +1,6 @@
 <?php
 require_once 'php/db_connect.php';
+require_once __DIR__ . '/php/permissions.php';
 
 session_start();
 
@@ -7,6 +8,7 @@ if(!isset($_SESSION['userID'])){
   echo '<script type="text/javascript">';
   echo 'window.location.href = "login.html";</script>';
 }else{
+    loadPermissions($db, $_SESSION['role']);
     // Language
     $company = $_SESSION['customer'];
     $language = $_SESSION['language'];
@@ -74,7 +76,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Dashboard -->
                 <a href="php/setModule.php?module=dashboard" class="module-card"
                     <?php 
-                        if (empty(array_intersect(['industrial', 'wholesale', 'processing'], $_SESSION['products']))) {
+                        if (empty(array_intersect(['industrial', 'wholesale', 'processing'], $_SESSION['products'])) || !can('module.dashboard')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -89,7 +91,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Pulp & Paste -->
                 <a href="php/setModule.php?module=industrial" class="module-card"
                     <?php 
-                        if (!in_array('industrial', $_SESSION['products'], false)) {
+                        if (!in_array('industrial', $_SESSION['products'], false) || !can('module.industrial')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -104,7 +106,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Weighbridge -->
                 <a href="php/setModule.php?module=weighing" class="module-card"
                     <?php 
-                        if (!in_array('fruits', $_SESSION['products'], false)) {
+                        if (!in_array('fruits', $_SESSION['products'], false) || !can('module.weighing')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -119,7 +121,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Wholesales -->
                 <a href="php/setModule.php?module=wholesale" class="module-card"
                     <?php 
-                        if (!in_array('wholesale', $_SESSION['products'], false)) {
+                        if (!in_array('wholesale', $_SESSION['products'], false) || !can('module.wholesale')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -134,7 +136,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Packing -->
                 <a href="php/setModule.php?module=packing" class="module-card"
                     <?php 
-                        if (!in_array('packing', $_SESSION['products'], false)) {
+                        if (!in_array('packing', $_SESSION['products'], false) || !can('module.packing')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -149,7 +151,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Pricing -->
                 <a href="php/setModule.php?module=pricing" class="module-card"
                     <?php 
-                        if (!in_array('pricing', $_SESSION['products'], false)) {
+                        if (!in_array('pricing', $_SESSION['products'], false) || !can('module.pricing')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -164,7 +166,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Processing -->
                 <a href="php/setModule.php?module=processing" class="module-card"
                     <?php 
-                        if (!in_array('processing', $_SESSION['products'], false)) {
+                        if (!in_array('processing', $_SESSION['products'], false) || !can('module.processing')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -179,7 +181,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Accounting -->
                 <a href="php/setModule.php?module=accounting" class="module-card"
                     <?php 
-                        if (!in_array('accounting', $_SESSION['products'], false)) {
+                        if (!in_array('accounting', $_SESSION['products'], false) || !can('module.accounting')) {
                             echo 'style="display:none;"';
                         }
                     ?>
@@ -194,7 +196,7 @@ if(!isset($_SESSION['userID'])){
                 <!-- Stock Management -->
                 <a href="php/setModule.php?module=stocks" class="module-card"
                     <?php 
-                        if (!in_array('stocks', $_SESSION['products'], false)) {
+                        if (!in_array('stocks', $_SESSION['products'], false) || !can('module.stocks')) {
                             echo 'style="display:none;"';
                         }
                     ?>

@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/php/permissions.php';
 
 if(!isset($_SESSION['userID'])){
   echo '<script type="text/javascript">';
@@ -7,7 +8,7 @@ if(!isset($_SESSION['userID'])){
   exit;
 }
 
-if (!in_array($_SESSION['role'] ?? '', ['ADMIN', 'SADMIN'], true)) {
+if (!can('integrations.manage')) {
   exit;
 }
 

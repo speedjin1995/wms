@@ -20,8 +20,8 @@ $row = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 $role = $row['role_code'] ?? 'NORMAL';
-$allowEdit = $row['allow_edit'] ?? 'N';
-$allowDelete = $row['allow_delete'] ?? 'N';
+$allowEdit = $_SESSION['userAllowEdit'] ?? 'N';
+$allowDelete = $_SESSION['userAllowDelete'] ?? 'N';
 
 if ($role != 'SADMIN') {
   $supplies = $db->query("SELECT s.* FROM supplies s WHERE s.deleted=0 AND s.customer='$company' AND s.parent IS NOT NULL ORDER BY s.supplier_name ASC");

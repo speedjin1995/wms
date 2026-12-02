@@ -1,6 +1,7 @@
 <?php
 require_once 'php/db_connect.php';
 require_once 'php/lookup.php';
+require_once 'php/permissions.php';
 
 session_start();
 
@@ -42,10 +43,13 @@ else{
     $role = $row['role_code'];
     $name = $row['name'];
     $username = $row['username'];
-    $userAllowAdd = $row['allow_add'];
-    $userAllowEdit = $row['allow_edit'];
-    $userAllowDelete = $row['allow_delete'];
-    $userAllowPrice = $row['allow_price'];
+    // Flags now come from the role's permissions (users.allow_* are no longer read)
+    $_SESSION['role'] = $role;
+    loadPermissions($db, $role);
+    $userAllowAdd = can('record.add') ? 'Y' : 'N';
+    $userAllowEdit = can('record.edit') ? 'Y' : 'N';
+    $userAllowDelete = can('record.delete') ? 'Y' : 'N';
+    $userAllowPrice = can('price.view') ? 'Y' : 'N';
     $userLocationId = $row['location'];
     $userModuleAccess = json_decode($row['module_access'], true);
 
@@ -733,7 +737,7 @@ to get the desired effect
           </li>
           <?php } ?>
           <?php 
-              if($module != 'dashboard' && ($role == "ADMIN" || $role == "SADMIN" || $role == "MANAGER")){
+              if($module != 'dashboard' && can('masterdata.manage')){
                 echo '<li class="nav-item has-treeview">
                 <a href="#" class="nav-link">
                   <i class="nav-icon fas fa-database"></i>
@@ -873,21 +877,34 @@ to get the desired effect
         
             <ul class="nav nav-treeview" style="display: none;">
               <?php 
-                if($role == "ADMIN" || $role == "SADMIN"){
+                if(can('settings.company')){
                   echo '<li class="nav-item">
                           <a href="#company" data-file="company.php" class="nav-link link">
                             <i class="nav-icon fas fa-building"></i>
                             <p>'.$languageArray['company_profile_code'][$language].'</p>
                           </a>
-                        </li>
-                        <li class="nav-item">
+                        </li>';
+                }
+
+                if(can('settings.users')){
+                  echo '<li class="nav-item">
                           <a href="#users" data-file="users.php" class="nav-link link">
                             <i class="nav-icon fas fa-user"></i>
                             <p>'.$languageArray['staffs_code'][$language].'</p>
                           </a>
                         </li>';
+                }
 
-                  if ($allowApiIntegration == 'Y'){
+                if(can('settings.roles')){
+                  echo '<li class="nav-item">
+                          <a href="#roles" data-file="roles.php" class="nav-link link">
+                            <i class="nav-icon fas fa-user-shield"></i>
+                            <p>'.($languageArray['roles_code'][$language] ?? 'Roles').'</p>
+                          </a>
+                        </li>';
+                }
+
+                if (can('integrations.manage') && $allowApiIntegration == 'Y'){
                     echo '
                         <li class="nav-item">
                           <a href="#apiIntegrations" data-file="apiIntegrations.php" class="nav-link link">
@@ -897,7 +914,7 @@ to get the desired effect
                         </li>';
                   }
 
-                  if ($enableDailySales == 'Y'){
+                if (can('settings.company') && $enableDailySales == 'Y'){
                     echo '
                         <li class="nav-item">
                           <a href="#dailySalesSetup" data-file="dailySalesSetup.php" class="nav-link link">
@@ -905,7 +922,6 @@ to get the desired effect
                             <p>'.$languageArray['daily_sales_setup_code'][$language].'</p>
                           </a>
                         </li>';
-                  }
                 }
               ?>
 
