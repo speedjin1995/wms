@@ -4297,4 +4297,59 @@ $$
 DELIMITER ;
 
 -- 28/11/2026 --
-ALTER TABLE `company_features` ADD `misc_value` VARCHAR(100) NULL AFTER `value`;
+ALTER TABLE `company_features` ADD `misc_value` VARCHAR(100) NULL AFTER `value`;ALTER TABLE `company_features` ADD `misc_value` VARCHAR(100) NULL AFTER `value`;
+
+-- 01/12/2026 -- 
+CREATE TABLE `company_subscriptions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` int(11) NOT NULL,
+  `tier` varchar(1) NOT NULL,
+  `billing_cycle` varchar(10) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `list_price` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `discount` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `final_price` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `remark` varchar(255) DEFAULT NULL,
+  `created_by` int(11) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_at` datetime DEFAULT NULL,
+  `deleted` varchar(1) NOT NULL DEFAULT '0',
+  `void_reason` varchar(255) DEFAULT NULL,
+  `voided_by` int(11) DEFAULT NULL,
+  `voided_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_company_end` (`company_id`,`end_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `company_subscription_payments` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `subscription_id` int(11) NOT NULL,
+  `company_id` int(11) NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `paid_date` date NOT NULL,
+  `method` varchar(20) NOT NULL,
+  `reference` varchar(100) DEFAULT NULL,
+  `remark` varchar(255) DEFAULT NULL,
+  `recorded_by` int(11) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `deleted` varchar(1) NOT NULL DEFAULT '0',
+  `void_reason` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_subscription` (`subscription_id`),
+  KEY `idx_company` (`company_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `company_subscription_suspensions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` int(11) NOT NULL,
+  `suspended_at` datetime NOT NULL,
+  `suspended_by` int(11) NOT NULL,
+  `reason` varchar(255) DEFAULT NULL,
+  `lifted_at` datetime DEFAULT NULL,
+  `lifted_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_company_lifted` (`company_id`,`lifted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
