@@ -4297,7 +4297,7 @@ $$
 DELIMITER ;
 
 -- 28/11/2026 --
-ALTER TABLE `company_features` ADD `misc_value` VARCHAR(100) NULL AFTER `value`;ALTER TABLE `company_features` ADD `misc_value` VARCHAR(100) NULL AFTER `value`;
+ALTER TABLE `company_features` ADD `misc_value` VARCHAR(100) NULL AFTER `value`;
 
 -- 01/12/2026 -- 
 CREATE TABLE `company_subscriptions` (
