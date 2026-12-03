@@ -178,6 +178,80 @@ else{
 }
 ?>
 
+<style>
+/* One text size for the whole modal: every size token resolves to 12px */
+#extendModal { --modal-font-base: var(--modal-font-sm); --modal-font-lg: var(--modal-font-sm); }
+#extendModal .modal-title, #extendModal .input-group-text, #extendModal .select2-results__option, #extendModal .select2-search__field,
+#extendModal .invalid-feedback { font-size: var(--modal-font-sm); }
+#extendModal .modal-header { align-items: center; }
+
+/* Basket tare: one readable line per weighing */
+#extendModal .basket-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--modal-border); font-size: var(--modal-font-base); }
+#extendModal .basket-row-no { width: 1.5rem; color: var(--modal-text-muted); text-align: center; }
+#extendModal .basket-row input[name$="[weight]"] { width: 140px; }
+#extendModal .basket-row input[name$="[count]"] { width: 110px; }
+#extendModal .basket-row-unit, #extendModal .basket-row-op { color: var(--modal-text-muted); }
+#extendModal .basket-row-avg { min-width: 90px; font-weight: 600; }
+#extendModal .basket-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 2.5rem; margin-top: 1rem; padding: 0.75rem 1rem; background: var(--modal-surface); border: 1px solid var(--modal-border); border-radius: var(--modal-radius); }
+#extendModal .basket-summary input { width: 110px; font-size: var(--modal-font-base); }
+#extendModal .basket-summary-avg input { color: var(--modal-primary); }
+#extendModal .basket-summary .btn { margin-left: auto; }
+/* Labels share the top line and figures the bottom line, whatever the figure size */
+#extendModal .basket-summary > div { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; gap: 0.25rem; }
+#extendModal .basket-summary input { line-height: 1.2; }
+#extendModal .basket-summary input, #extendModal .basket-row input, #extendModal .basket-row-avg,
+#extendModal .wd-cards input, #extendModal .wd-totals b { font-variant-numeric: tabular-nums; }
+#extendModal .btn-modern { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+
+/* Row actions are quiet; only delete carries colour */
+#extendModal .wd-cards .wd-photo .btn, #extendModal .wd-cards .wd-actions .btn, #extendModal .basket-row .btn { color: var(--modal-text-secondary); background: var(--modal-bg); border: 1px solid var(--modal-border); box-shadow: none; }
+#extendModal .wd-cards .wd-photo .btn:hover, #extendModal .wd-cards .wd-actions .btn:hover, #extendModal .basket-row .btn:hover { color: var(--modal-text); background: var(--modal-surface); }
+#extendModal .wd-cards .wd-actions .btn[onclick^="remove"], #extendModal .basket-row .btn[onclick^="remove"] { color: var(--modal-danger); }
+
+/* Select2 matches the 38px inputs so labels sit on one line */
+#extendModal .wd-cards .select2-container--default .select2-selection--single { height: calc(2.25rem + 2px); }
+#extendModal .wd-cards .select2-container--default .select2-selection--single .select2-selection__arrow { height: 2.25rem; }
+/* min-width beats the inline max-width:60px that clipped "Fix" */
+#extendModal .wd-cards .wd-discount select { min-width: 4.5rem; }
+
+/* Weight / weigh out / reject rows: each <tr> is laid out as a two-line card */
+#extendModal .wd-cards, #extendModal .wd-cards tbody { display: block; width: 100%; }
+#extendModal .wd-cards thead { display: none; }
+#extendModal .wd-cards tr.details { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 0.75rem; padding: 0.75rem 0.75rem 0.75rem 3rem; margin-bottom: 0.5rem; background: var(--modal-bg); border: 1px solid var(--modal-border); border-radius: var(--modal-radius); }
+/* Line break between the weight line (order 0) and the pricing line (order 2) */
+#extendModal .wd-cards tr.details::before { content: ''; order: 1; flex: 0 0 100%; border-top: 1px dashed var(--modal-border); }
+#extendModal .wd-cards td { display: block; min-width: 0; padding: 0; border: 0; font-size: var(--modal-font-base); }
+#extendModal .wd-cards td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.25rem; font-size: var(--modal-font-sm); font-weight: 500; color: var(--modal-text-secondary); white-space: nowrap; }
+#extendModal .wd-cards input[type="number"] { text-align: right; }
+#extendModal .wd-cards .wd-sel { position: absolute; left: 0.75rem; top: 0.75rem; width: 1.5rem; text-align: center; color: var(--modal-text-muted); }
+#extendModal .wd-cards .wd-supplier { flex: 2 1 150px; }
+#extendModal .wd-cards .wd-product { flex: 3 1 200px; }
+#extendModal .wd-cards .wd-grade { flex: 2 1 130px; }
+#extendModal .wd-cards .wd-gross, #extendModal .wd-cards .wd-tare, #extendModal .wd-cards .wd-net { flex: 1.5 1 100px; }
+#extendModal .wd-cards .wd-pcs { flex: 1 1 70px; }
+#extendModal .wd-cards .wd-net, #extendModal .wd-cards .wd-net input { font-weight: 600; color: var(--modal-primary); }
+#extendModal .wd-cards .wd-currency, #extendModal .wd-cards .wd-price, #extendModal .wd-cards .wd-before, #extendModal .wd-cards .wd-discount,
+#extendModal .wd-cards .wd-total, #extendModal .wd-cards .wd-time, #extendModal .wd-cards .wd-photo, #extendModal .wd-cards .wd-actions { order: 2; }
+#extendModal .wd-cards .wd-currency { flex: 1 1 90px; }
+#extendModal .wd-cards .wd-price, #extendModal .wd-cards .wd-before, #extendModal .wd-cards .wd-total { flex: 1 1 100px; }
+#extendModal .wd-cards .wd-discount { flex: 1.6 1 160px; }
+#extendModal .wd-cards .wd-time { flex: 0 0 140px; }
+#extendModal .wd-cards .wd-photo, #extendModal .wd-cards .wd-actions { flex: 0 0 auto; align-self: flex-end; white-space: nowrap; }
+#extendModal .wd-cards-reject tr.details { border-left: 3px solid var(--modal-danger); }
+#extendModal .wd-cards-reject .wd-net, #extendModal .wd-cards-reject .wd-net input { color: var(--modal-danger); }
+#extendModal .wd-totals { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.5rem 1rem; background: var(--modal-surface); border: 1px solid var(--modal-border); border-radius: var(--modal-radius); font-size: var(--modal-font-base); color: var(--modal-text-secondary); }
+#extendModal .wd-totals b { margin-left: 0.25rem; color: var(--modal-text); }
+#extendModal .wd-totals-title { font-weight: 600; color: var(--modal-text); }
+
+/* AdminLTE bolds every label; match the row labels */
+#extendModal .form-label-modern { font-weight: 500; }
+/* Same height as the outlined secondary buttons */
+#extendModal .btn-modern-primary, #extendModal .btn-modern-danger { border: 1px solid transparent; }
+@media (max-width: 767.98px) {
+  #extendModal .wd-cards td:not(.wd-sel):not(.wd-photo):not(.wd-actions) { flex: 1 1 40%; }
+}
+</style>
+
 <!-- Main content -->
 <div class="content page-modern">
   <div class="container-fluid">
@@ -399,7 +473,7 @@ else{
 </div>
 
 <div class="modal fade modal-modern" id="extendModal">
-  <div class="modal-dialog modal-xl" style="max-width: 98vw; width: 98vw; margin: 1vh auto;">
+  <div class="modal-dialog modal-xl" style="width: 98vw; margin: 1vh auto;">
     <div class="modal-content">
       <form role="form" id="extendForm">
         <div class="modal-header">
@@ -623,40 +697,26 @@ else{
           <!-- Basket Tare Calculation Section -->
           <div class="modal-section" <?php if ($allowBasketTare != 'Y') { echo 'style="display:none;"'; } ?>>
             <h6 class="section-title"><i class="fas fa-shopping-basket mr-2"></i><?=$languageArray['basket_tare_calculation_code'][$language] ?? 'Basket Tare Calculation'?></h6>
-            <div class="d-flex flex-wrap align-items-start" style="gap:1.5rem;">
-              <div style="flex:0 1 480px;">
-                <table class="table table-sm mb-2" style="font-size:0.72rem;">
-                  <thead class="thead-light">
-                    <tr class="text-center">
-                      <th style="width:40px;"><?=$languageArray['no_code'][$language] ?? 'No'?></th>
-                      <th><?=$languageArray['empty_baskets_weight_code'][$language] ?? 'Empty Baskets Weight'?> (kg)</th>
-                      <th style="width:32%;"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></th>
-                      <th style="width:44px;"><span class="sr-only"><?=$languageArray['actions_code'][$language]?></span></th>
-                    </tr>
-                  </thead>
-                  <tbody id="basketDetailsTable"></tbody>
-                </table>
-                <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="addBasketBtn">
-                  <i class="fas fa-plus mr-1"></i><?=$languageArray['add_basket_code'][$language] ?? 'Add Basket'?>
-                </button>
+            <div id="basketDetailsTable"></div>
+            <button type="button" class="btn btn-modern btn-modern-secondary btn-sm mt-2" id="addBasketBtn">
+              <i class="fas fa-plus mr-1"></i><?=$languageArray['add_basket_code'][$language] ?? 'Add Basket'?>
+            </button>
+            <div class="basket-summary">
+              <div>
+                <label class="form-label-modern mb-0 text-nowrap" for="emptyBasketWeight"><?=$languageArray['total_weight_code'][$language] ?? 'Total Weight'?> (kg)</label>
+                <input type="number" class="form-control-plaintext font-weight-bold p-0" id="emptyBasketWeight" name="emptyBasketWeight" step="0.01" value="0.00" readonly>
               </div>
-              <div class="bg-light border rounded p-3" style="flex:0 1 280px;">
-                <div class="d-flex justify-content-between align-items-center">
-                  <label class="form-label-modern mb-0 text-nowrap" for="emptyBasketWeight"><?=$languageArray['total_weight_code'][$language] ?? 'Total Weight'?> (kg)</label>
-                  <input type="number" class="form-control-plaintext text-right font-weight-bold p-0" id="emptyBasketWeight" name="emptyBasketWeight" step="0.01" value="0.00" readonly style="width:110px;">
-                </div>
-                <div class="d-flex justify-content-between align-items-center">
-                  <label class="form-label-modern mb-0 text-nowrap" for="basketCount"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></label>
-                  <input type="number" class="form-control-plaintext text-right font-weight-bold p-0" id="basketCount" name="basketCount" step="1" value="0" readonly style="width:110px;">
-                </div>
-                <div class="d-flex justify-content-between align-items-center border-top mt-2 pt-2 mb-2">
-                  <label class="form-label-modern mb-0 text-nowrap" for="avgBasketWeight"><?=$languageArray['average_weight_code'][$language] ?? 'Average Weight'?> (kg)</label>
-                  <input type="number" class="form-control-plaintext text-right font-weight-bold p-0" id="avgBasketWeight" name="avgBasketWeight" step="0.01" value="0.00" readonly style="width:110px;font-size:1.25rem;">
-                </div>
-                <button type="button" class="btn btn-modern btn-modern-primary btn-sm btn-block" id="applyTareBtn">
-                  <i class="fas fa-sync-alt mr-1"></i><?=$languageArray['apply_to_tare_code'][$language] ?? 'Apply to Tare'?>
-                </button>
+              <div>
+                <label class="form-label-modern mb-0 text-nowrap" for="basketCount"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></label>
+                <input type="number" class="form-control-plaintext font-weight-bold p-0" id="basketCount" name="basketCount" step="1" value="0" readonly>
               </div>
+              <div class="basket-summary-avg">
+                <label class="form-label-modern mb-0 text-nowrap" for="avgBasketWeight"><?=$languageArray['average_weight_code'][$language] ?? 'Average Weight'?> (kg)</label>
+                <input type="number" class="form-control-plaintext font-weight-bold p-0" id="avgBasketWeight" name="avgBasketWeight" step="0.01" value="0.00" readonly>
+              </div>
+              <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="applyTareBtn">
+                <i class="fas fa-sync-alt mr-1"></i><?=$languageArray['apply_to_tare_code'][$language] ?? 'Apply to Tare'?>
+              </button>
             </div>
           </div>
 
@@ -668,16 +728,16 @@ else{
               </div>
               <div class="d-flex align-items-center" style="gap:0.5rem;">
                 <div class="d-flex align-items-center">
-                  <label class="form-label-modern mb-0 mr-2" style="font-size:0.75rem;"><?=$languageArray['unit_price_code'][$language]?></label>
+                  <label class="form-label-modern mb-0 mr-2" for="bulkUnitPrice"><?=$languageArray['unit_price_code'][$language]?></label>
                   <input type="number" class="form-control form-control-sm" id="bulkUnitPrice" step="0.01" placeholder="0.00" style="width:100px;">
                 </div>
-                <button type="button" class="btn btn-modern btn-modern-primary btn-sm" id="addWeightBtn">
+                <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="addWeightBtn">
                   <i class="fas fa-plus mr-1"></i><?=$languageArray['add_weight_code'][$language]?>
                 </button>
               </div>
             </div>
             <div class="table-responsive">
-              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
+              <table class="table mb-0 wd-cards">
                 <thead class="thead-light">
                   <tr class="text-center">
                     <th style="width:3%;"><input type="checkbox" id="selectAllWeightCheckbox"></th>
@@ -705,29 +765,21 @@ else{
                   </tr>
                 </thead>
                 <tbody id="weightDetailsTable"></tbody>
-                <tfoot class="bg-light font-weight-bold" id="weightDetailsFooter">
-                  <tr class="text-center">
-                    <td class="processing-col" style="display:none;"></td>
-                    <td colspan="3" class="text-right"><?=$languageArray['total_code'][$language]?></td>
-                    <td id="totalWeightGross">0.00</td>
-                    <td id="totalWeightTare">0.00</td>
-                    <td class="text-primary font-weight-bold" id="totalWeightNet">0.00</td>
-                    <?php if($allowPcsBasket == 'Y') { ?>
-                    <td id="totalWeightBasket">0</td>
-                    <?php } ?>
-                    <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
-                    <td></td>
-                    <td></td>
-                    <td class="font-weight-bold" id="totalWeightBeforeDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalWeightDiscount">0.00</td>
-                    <td class="text-success font-weight-bold" id="totalWeightPrice">0.00</td>
-                    <?php } ?>
-                    <td></td>
-                    <?php if($allowPhoto == 'Y') { ?><td></td><?php } ?>
-                    <td></td>
-                  </tr>
-                </tfoot>
               </table>
+            </div>
+            <div class="wd-totals" id="weightDetailsFooter">
+              <span class="wd-totals-title"><?=$languageArray['total_code'][$language]?></span>
+              <span><?=$languageArray['gross_code'][$language]?> <b id="totalWeightGross">0.00</b></span>
+              <span><?=$languageArray['tare_code'][$language]?> <b id="totalWeightTare">0.00</b></span>
+              <span><?=$languageArray['net_code'][$language]?> <b class="text-primary" id="totalWeightNet">0.00</b></span>
+              <?php if($allowPcsBasket == 'Y') { ?>
+              <span><?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?> <b id="totalWeightBasket">0</b></span>
+              <?php } ?>
+              <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
+              <span class="ml-md-auto"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b id="totalWeightBeforeDiscount">0.00</b></span>
+              <span><?=$languageArray['discount_code'][$language] ?? "Discount"?> <b id="totalWeightDiscount">0.00</b></span>
+              <span><?=$languageArray['total_code'][$language]?> <b id="totalWeightPrice">0.00</b></span>
+              <?php } ?>
             </div>
           </div>
 
@@ -738,12 +790,12 @@ else{
               <div class="d-flex align-items-center" style="gap:1rem;">
                 <h6 class="section-title mb-0"><i class="fas fa-sign-out-alt mr-2"></i><?=$languageArray['weigh_out_code'][$language] ?? 'Weigh Out'?></h6>
               </div>
-              <button type="button" class="btn btn-modern btn-modern-primary btn-sm" id="addWeightOutBtn">
+              <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="addWeightOutBtn">
                 <i class="fas fa-plus mr-1"></i><?=$languageArray['add_weigh_out_code'][$language] ?? 'Add Weigh Out'?>
               </button>
             </div>
             <div class="table-responsive">
-              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
+              <table class="table mb-0 wd-cards">
                 <thead class="thead-light">
                   <tr class="text-center">
                     <th style="width:3%;">#</th>
@@ -770,28 +822,21 @@ else{
                   </tr>
                 </thead>
                 <tbody id="weightOutDetailsTable"></tbody>
-                <tfoot class="bg-light font-weight-bold" id="weightOutDetailsFooter">
-                  <tr class="text-center">
-                    <td colspan="3" class="text-right"><?=$languageArray['total_code'][$language]?></td>
-                    <td id="totalOutGross">0.00</td>
-                    <td id="totalOutTare">0.00</td>
-                    <td class="text-primary font-weight-bold" id="totalOutNet">0.00</td>
-                    <?php if($allowPcsBasket == 'Y') { ?>
-                    <td id="totalOutBasket">0</td>
-                    <?php } ?>
-                    <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
-                    <td></td>
-                    <td></td>
-                    <td class="font-weight-bold" id="totalOutBeforeDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalOutDiscount">0.00</td>
-                    <td class="text-success font-weight-bold" id="totalOutPrice">0.00</td>
-                    <?php } ?>
-                    <td></td>
-                    <?php if($allowPhoto == 'Y') { ?><td></td><?php } ?>
-                    <td></td>
-                  </tr>
-                </tfoot>
               </table>
+            </div>
+            <div class="wd-totals" id="weightOutDetailsFooter">
+              <span class="wd-totals-title"><?=$languageArray['total_code'][$language]?></span>
+              <span><?=$languageArray['gross_code'][$language]?> <b id="totalOutGross">0.00</b></span>
+              <span><?=$languageArray['tare_code'][$language]?> <b id="totalOutTare">0.00</b></span>
+              <span><?=$languageArray['net_code'][$language]?> <b class="text-primary" id="totalOutNet">0.00</b></span>
+              <?php if($allowPcsBasket == 'Y') { ?>
+              <span><?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?> <b id="totalOutBasket">0</b></span>
+              <?php } ?>
+              <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
+              <span class="ml-md-auto"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b id="totalOutBeforeDiscount">0.00</b></span>
+              <span><?=$languageArray['discount_code'][$language] ?? "Discount"?> <b id="totalOutDiscount">0.00</b></span>
+              <span><?=$languageArray['total_code'][$language]?> <b id="totalOutPrice">0.00</b></span>
+              <?php } ?>
             </div>
           </div>
           <?php } ?>
@@ -805,7 +850,7 @@ else{
               </button>
             </div>
             <div class="table-responsive">
-              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
+              <table class="table mb-0 wd-cards wd-cards-reject">
                 <thead class="thead-light">
                   <tr class="text-center">
                     <th style="width:3%;">#</th>
@@ -829,25 +874,18 @@ else{
                   </tr>
                 </thead>
                 <tbody id="rejectDetailsTable"></tbody>
-                <tfoot class="bg-light font-weight-bold" id="rejectDetailsFooter">
-                  <tr class="text-center">
-                    <td colspan="3" class="text-right"><?=$languageArray['total_code'][$language]?></td>
-                    <td id="totalRejectGross">0.00</td>
-                    <td id="totalRejectTare">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalRejectNet">0.00</td>
-                    <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
-                    <td></td>
-                    <td></td>
-                    <td class="font-weight-bold" id="totalRejectBeforeDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalRejectDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalRejectPrice">0.00</td>
-                    <?php } ?>
-                    <td></td>
-                    <?php if($allowPhoto == 'Y') { ?><td></td><?php } ?>
-                    <td></td>
-                  </tr>
-                </tfoot>
               </table>
+            </div>
+            <div class="wd-totals" id="rejectDetailsFooter">
+              <span class="wd-totals-title"><?=$languageArray['total_code'][$language]?></span>
+              <span><?=$languageArray['gross_code'][$language]?> <b id="totalRejectGross">0.00</b></span>
+              <span><?=$languageArray['tare_code'][$language]?> <b id="totalRejectTare">0.00</b></span>
+              <span><?=$languageArray['net_code'][$language]?> <b class="text-danger" id="totalRejectNet">0.00</b></span>
+              <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
+              <span class="ml-md-auto"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b id="totalRejectBeforeDiscount">0.00</b></span>
+              <span><?=$languageArray['discount_code'][$language] ?? "Discount"?> <b class="text-danger" id="totalRejectDiscount">0.00</b></span>
+              <span><?=$languageArray['total_code'][$language]?> <b class="text-danger" id="totalRejectPrice">0.00</b></span>
+              <?php } ?>
             </div>
           </div>
         </div>
@@ -1422,7 +1460,7 @@ $(function () {
                       now.getSeconds().toString().padStart(2, '0');
     var row = `
       <tr class="details">
-        <td style="text-align: center">${rowNum}</td>
+        <td class="wd-sel" style="text-align: center">${rowNum}</td>
         <td style="display:none">
           <input type="hidden" id="product${idx}" name="rejectDetails[${idx}][product]" value="35">
           <input type="hidden" id="product_desc${idx}" name="rejectDetails[${idx}][product_desc]" value="1REJ">
@@ -1436,12 +1474,12 @@ $(function () {
           <input type="hidden" id="product_name${idx}" name="rejectDetails[${idx}][product_name]" value="REJECT (拒收)">
           <input type="hidden" id="grade${idx}" name="rejectDetails[${idx}][grade]" value="REJ">
         </td>
-        <td>REJECT (拒收)</td>
-        <td>REJ</td>
-        <td><input type="number" class="form-control" id="gross${idx}" name="rejectDetails[${idx}][gross]" step="0.01" value="0.00"></td>
-        <td><input type="number" class="form-control" id="tare${idx}" name="rejectDetails[${idx}][tare]" step="0.01" value="0.00"></td>
-        <td><input type="number" class="form-control" id="net${idx}" name="rejectDetails[${idx}][net]" step="0.01" value="0.00" readonly></td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>">REJECT (拒收)</td>
+        <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>">REJ</td>
+        <td class="wd-gross" data-label="<?=$languageArray['gross_code'][$language]?>"><input type="number" class="form-control" id="gross${idx}" name="rejectDetails[${idx}][gross]" step="0.01" value="0.00"></td>
+        <td class="wd-tare" data-label="<?=$languageArray['tare_code'][$language]?>"><input type="number" class="form-control" id="tare${idx}" name="rejectDetails[${idx}][tare]" step="0.01" value="0.00"></td>
+        <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="number" class="form-control" id="net${idx}" name="rejectDetails[${idx}][net]" step="0.01" value="0.00" readonly></td>
+        <td class="wd-currency" data-label="<?=$languageArray['currency_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <select class="form-control select2" id="currency${idx}" name="rejectDetails[${idx}][currency]" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? 'required' : ''}>
             <option value="" selected disabled>Select Currency</option>
             <?php while($rowCurrency=mysqli_fetch_assoc($currency2)){ ?>
@@ -1449,14 +1487,14 @@ $(function () {
             <?php } ?>
           </select>
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-price" data-label="<?=$languageArray['price_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <input type="number" class="form-control" id="price${idx}" name="rejectDetails[${idx}][price]" step="0.01" value="0.00" readonly>
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-before" data-label="<?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <input type="number" class="form-control" id="before_discount${idx}" name="rejectDetails[${idx}][before_discount]" step="0.01" value="0.00" readonly>
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
-          <div class="input-group input-group-sm">
+        <td class="wd-discount" data-label="<?=$languageArray['discount_code'][$language] ?? 'Discount'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+          <div class="input-group">
             <select class="form-control" id="discount_type${idx}" name="rejectDetails[${idx}][discount_type]" style="max-width:60px;">
               <option value="fixed">Fix</option>
               <option value="percent">%</option>
@@ -1464,19 +1502,19 @@ $(function () {
             <input type="number" class="form-control" id="discount${idx}" name="rejectDetails[${idx}][discount]" step="0.01" value="0.00">
           </div>
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-total" data-label="<?=$languageArray['total_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <input type="number" class="form-control" id="total${idx}" name="rejectDetails[${idx}][total]" step="0.01" value="0.00" readonly>
         </td>
-        <td>
+        <td class="wd-time" data-label="<?=$languageArray['time_code'][$language]?>">
           <input type="time" class="form-control" id="time${idx}" name="rejectDetails[${idx}][time]" value="${currentTime}"/>
         </td>
-        <td ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-photo" ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
           <input type="hidden" id="photo${idx}" name="rejectDetails[${idx}][photoPath]" value="">
           <input type="file" name="rejectPhotoFiles[${idx}]" id="rejectPhotoFile${idx}" accept=".png,.jpg,.jpeg" style="display:none">
           <button type="button" class="btn btn-info btn-sm" onclick="$('#rejectPhotoFile${idx}').click()"><i class="fas fa-camera"></i></button>
           <span id="rejectPhotoStatus${idx}"></span>
         </td>
-        <td>
+        <td class="wd-actions">
           <button type="button" class="btn btn-success btn-sm" onclick="acceptRow(this)"><i class="fas fa-check"></i></button>
           <button type="button" class="btn btn-danger btn-sm" onclick="removeRejectDetail(this)"><i class="fas fa-trash"></i></button>
         </td>
@@ -1503,7 +1541,7 @@ $(function () {
                       now.getSeconds().toString().padStart(2, '0');
     var row = `
       <tr class="details">
-        <td style="text-align: center"><input type="checkbox" id="weightCheckbox${idx}"></td>
+        <td class="wd-sel" style="text-align: center"><input type="checkbox" id="weightCheckbox${idx}"></td>
         <td style="display:none">
           <input type="hidden" id="product_name${idx}" name="weightDetails[${idx}][product_name]" value="">
           <input type="hidden" id="product_desc${idx}" name="weightDetails[${idx}][product_desc]" value="">
@@ -1516,23 +1554,23 @@ $(function () {
           <input type="hidden" id="isRejected${idx}" name="weightDetails[${idx}][isRejected]" value="NO">
           <input type="hidden" id="grade${idx}" name="weightDetails[${idx}][grade]" value="">
         </td>
-        <td>
+        <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>">
           <select class="form-control select2" id="product${idx}" name="weightDetails[${idx}][product]" required>
             ${buildProductOptions()}
           </select>
         </td>
-        <td>
+        <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>">
           <select class="form-control select2" id="grade_id${idx}" name="weightDetails[${idx}][grade_id]" required>
             <option value="" selected disabled>Select Grade</option>
           </select>
         </td>
-        <td><input type="number" class="form-control" id="gross${idx}" name="weightDetails[${idx}][gross]" step="0.01" value="0.00" required min="0.01"></td>
-        <td><input type="number" class="form-control" id="tare${idx}" name="weightDetails[${idx}][tare]" step="0.01" value="0.00"></td>
-        <td><input type="number" class="form-control" id="net${idx}" name="weightDetails[${idx}][net]" step="0.01" value="0.00"></td>
-        <td ${allowPcsBasket == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-gross" data-label="<?=$languageArray['gross_code'][$language]?>"><input type="number" class="form-control" id="gross${idx}" name="weightDetails[${idx}][gross]" step="0.01" value="0.00" required min="0.01"></td>
+        <td class="wd-tare" data-label="<?=$languageArray['tare_code'][$language]?>"><input type="number" class="form-control" id="tare${idx}" name="weightDetails[${idx}][tare]" step="0.01" value="0.00"></td>
+        <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="number" class="form-control" id="net${idx}" name="weightDetails[${idx}][net]" step="0.01" value="0.00"></td>
+        <td class="wd-pcs" data-label="<?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?>" ${allowPcsBasket == 'Y' ? '' : 'style="display:none"'}>
           <input type="number" class="form-control" id="no_basket${idx}" name="weightDetails[${idx}][no_basket]" step="1" min="0" value="0">
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-currency" data-label="<?=$languageArray['currency_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <select class="form-control select2" id="currency${idx}" name="weightDetails[${idx}][currency]" ${allowPrice == 'Y' ? 'required' : ''}>
             <option value="" selected disabled>Select Currency</option>
             <?php while($rowCurrency=mysqli_fetch_assoc($currency)){ ?>
@@ -1540,14 +1578,14 @@ $(function () {
             <?php } ?>
           </select>
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-price" data-label="<?=$languageArray['price_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <input type="number" class="form-control" id="price${idx}" name="weightDetails[${idx}][price]" step="0.01" value="0.00">
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-before" data-label="<?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <input type="number" class="form-control" id="before_discount${idx}" name="weightDetails[${idx}][before_discount]" step="0.01" value="0.00" readonly>
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
-          <div class="input-group input-group-sm">
+        <td class="wd-discount" data-label="<?=$languageArray['discount_code'][$language] ?? 'Discount'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+          <div class="input-group">
             <select class="form-control" id="discount_type${idx}" name="weightDetails[${idx}][discount_type]" style="max-width:60px;">
               <option value="fixed">Fix</option>
               <option value="percent">%</option>
@@ -1555,19 +1593,19 @@ $(function () {
             <input type="number" class="form-control" id="discount${idx}" name="weightDetails[${idx}][discount]" step="0.01" value="0.00">
           </div>
         </td>
-        <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-total" data-label="<?=$languageArray['total_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
           <input type="number" class="form-control" id="total${idx}" name="weightDetails[${idx}][total]" step="0.01" value="0.00" readonly>
         </td>
-        <td>
+        <td class="wd-time" data-label="<?=$languageArray['time_code'][$language]?>">
           <input type="time" class="form-control" id="time${idx}" name="weightDetails[${idx}][time]" value="${currentTime}"/>
         </td>
-        <td ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
+        <td class="wd-photo" ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
           <input type="hidden" id="photo${idx}" name="weightDetails[${idx}][photoPath]" value="">
           <input type="file" name="photoFiles[${idx}]" id="photoFile${idx}" accept=".png,.jpg,.jpeg" style="display:none">
           <button type="button" class="btn btn-info btn-sm" onclick="$('#photoFile${idx}').click()"><i class="fas fa-camera"></i></button>
           <span id="photoStatus${idx}"></span>
         </td>
-        <td>
+        <td class="wd-actions">
           <button type="button" class="btn btn-warning btn-sm" onclick="rejectRow(this)"><i class="fas fa-times"></i></button>
           <button type="button" class="btn btn-danger btn-sm" onclick="removeWeightDetail(this)"><i class="fas fa-trash"></i></button>
         </td>
@@ -2738,7 +2776,7 @@ function edit(id) {
           var idx = weightCount++;
           var row = `
             <tr class="details">
-              <td style="text-align: center"><input type="checkbox" id="weightCheckbox${idx}"></td>
+              <td class="wd-sel" style="text-align: center"><input type="checkbox" id="weightCheckbox${idx}"></td>
               <td style="display:none">
                 <input type="hidden" id="product_name${idx}" name="weightDetails[${idx}][product_name]" value="${detail.product_name}">
                 <input type="hidden" id="product_desc${idx}" name="weightDetails[${idx}][product_desc]" value="${detail.product_desc}">
@@ -2751,7 +2789,7 @@ function edit(id) {
                 <input type="hidden" id="isRejected${idx}" name="weightDetails[${idx}][isRejected]" value="${detail.isRejected}">
                 <input type="hidden" id="grade${idx}" name="weightDetails[${idx}][grade]" value="${detail.grade}">
               </td>
-              <td>
+              <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>">
                 <select class="form-control select2" id="product${idx}" name="weightDetails[${idx}][product]" required>
                   <option value="" selected disabled>Select Product</option>
                   <?php while($rowProduct=mysqli_fetch_assoc($products4)){ ?>
@@ -2759,7 +2797,7 @@ function edit(id) {
                   <?php } ?>
                 </select>
               </td>
-              <td>
+              <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>">
                 <select class="form-control select2" id="grade_id${idx}" name="weightDetails[${idx}][grade_id]" required>
                   <option value="" selected disabled>Select Grade</option>
                   <?php while($rowGrade=mysqli_fetch_assoc($grades)){ ?>
@@ -2767,13 +2805,13 @@ function edit(id) {
                   <?php } ?>
                 </select>
               </td>
-              <td><input type="number" class="form-control" id="gross${idx}" name="weightDetails[${idx}][gross]" value="${(parseFloat(detail.gross)||0).toFixed(2)}" step="0.01" required min="0.01"></td>
-              <td><input type="number" class="form-control" id="tare${idx}" name="weightDetails[${idx}][tare]" value="${(parseFloat(detail.tare)||0).toFixed(2)}" step="0.01"></td>
-              <td><input type="number" class="form-control" id="net${idx}" name="weightDetails[${idx}][net]" value="${(parseFloat(detail.net)||0).toFixed(2)}" step="0.01"></td>
-              <td ${allowPcsBasket == 'Y' ? '' : 'style="display:none"'}>
+              <td class="wd-gross" data-label="<?=$languageArray['gross_code'][$language]?>"><input type="number" class="form-control" id="gross${idx}" name="weightDetails[${idx}][gross]" value="${(parseFloat(detail.gross)||0).toFixed(2)}" step="0.01" required min="0.01"></td>
+              <td class="wd-tare" data-label="<?=$languageArray['tare_code'][$language]?>"><input type="number" class="form-control" id="tare${idx}" name="weightDetails[${idx}][tare]" value="${(parseFloat(detail.tare)||0).toFixed(2)}" step="0.01"></td>
+              <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="number" class="form-control" id="net${idx}" name="weightDetails[${idx}][net]" value="${(parseFloat(detail.net)||0).toFixed(2)}" step="0.01"></td>
+              <td class="wd-pcs" data-label="<?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?>" ${allowPcsBasket == 'Y' ? '' : 'style="display:none"'}>
                 <input type="number" class="form-control" id="no_basket${idx}" name="weightDetails[${idx}][no_basket]" step="1" min="0" value="${parseInt(detail.no_per_basket)||0}">
               </td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+              <td class="wd-currency" data-label="<?=$languageArray['currency_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
                 <select class="form-control select2" id="currency${idx}" name="weightDetails[${idx}][currency]" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? 'required' : ''}>
                   <option value="" selected disabled>Select Currency</option>
                   <?php while($rowCurrency=mysqli_fetch_assoc($currency3)){ ?>
@@ -2781,10 +2819,10 @@ function edit(id) {
                   <?php } ?>
                 </select>
               </td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="price${idx}" name="weightDetails[${idx}][price]" value="${(parseFloat(detail.price)||0).toFixed(2)}"></td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="before_discount${idx}" name="weightDetails[${idx}][before_discount]" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}" readonly></td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
-                <div class="input-group input-group-sm">
+              <td class="wd-price" data-label="<?=$languageArray['price_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="price${idx}" name="weightDetails[${idx}][price]" value="${(parseFloat(detail.price)||0).toFixed(2)}"></td>
+              <td class="wd-before" data-label="<?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="before_discount${idx}" name="weightDetails[${idx}][before_discount]" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}" readonly></td>
+              <td class="wd-discount" data-label="<?=$languageArray['discount_code'][$language] ?? 'Discount'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+                <div class="input-group">
                   <select class="form-control" id="discount_type${idx}" name="weightDetails[${idx}][discount_type]" style="max-width:60px;">
                     <option value="fixed" ${(detail.discount_type||'fixed')==='fixed'?'selected':''}>Fix</option>
                     <option value="percent" ${detail.discount_type==='percent'?'selected':''}>%</option>
@@ -2792,16 +2830,16 @@ function edit(id) {
                   <input type="number" class="form-control" id="discount${idx}" name="weightDetails[${idx}][discount]" value="${(parseFloat(detail.discount)||0).toFixed(2)}" step="0.01">
                 </div>
               </td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="total${idx}" name="weightDetails[${idx}][total]" value="${(parseFloat(detail.total)||0).toFixed(2)}" readonly></td>
-              <td><input type="time" class="form-control" id="time${idx}" name="weightDetails[${idx}][time]" value="${detail.time}"></td>
-              <td ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
+              <td class="wd-total" data-label="<?=$languageArray['total_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="total${idx}" name="weightDetails[${idx}][total]" value="${(parseFloat(detail.total)||0).toFixed(2)}" readonly></td>
+              <td class="wd-time" data-label="<?=$languageArray['time_code'][$language]?>"><input type="time" class="form-control" id="time${idx}" name="weightDetails[${idx}][time]" value="${detail.time}"></td>
+              <td class="wd-photo" ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
                 <input type="hidden" id="photo${idx}" name="weightDetails[${idx}][photoPath]" value="${detail.photoPath || ''}">
                 <input type="file" name="photoFiles[${idx}]" id="photoFile${idx}" accept=".png,.jpg,.jpeg" style="display:none">
                 ${detail.photoPath ? '<a href="php/viewPhoto.php?file=' + detail.photoPath + '" target="_blank" class="btn btn-success btn-sm mr-1" title="View Photo"><i class="fas fa-image"></i></a>' : ''}
                 <button type="button" class="btn btn-info btn-sm" onclick="$('#photoFile${idx}').click()"><i class="fas fa-camera"></i></button>
                 <span id="photoStatus${idx}"></span>
               </td>
-              <td>
+              <td class="wd-actions">
                 <button type="button" class="btn btn-warning btn-sm" onclick="rejectRow(this)"><i class="fas fa-times"></i></button>
                 <button type="button" class="btn btn-danger btn-sm" onclick="removeWeightDetail(this)"><i class="fas fa-trash"></i></button>
               </td>
@@ -2890,7 +2928,7 @@ function edit(id) {
           var idx = rejectCount++;
           var row = `
             <tr class="details">
-              <td>${i + 1}</td>
+              <td class="wd-sel">${i + 1}</td>
               <td style="display:none">
                 <input type="hidden" id="product${idx}" name="rejectDetails[${idx}][product]" value="${detail.product}">
                 <input type="hidden" id="product_desc${idx}" name="rejectDetails[${idx}][product_desc]" value="${detail.product_desc}">
@@ -2902,14 +2940,14 @@ function edit(id) {
                 <input type="hidden" id="reject${idx}" name="rejectDetails[${idx}][reject]" value="${detail.reject}">
                 <input type="hidden" id="isRejected${idx}" name="rejectDetails[${idx}][isRejected]" value="${detail.isRejected}">
               </td>
-              <td><input type="hidden" id="product_name${idx}" name="rejectDetails[${idx}][product_name]" value="${detail.product_name}">${detail.product_name}</td>
-              <td>
+              <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>"><input type="hidden" id="product_name${idx}" name="rejectDetails[${idx}][product_name]" value="${detail.product_name}">${detail.product_name}</td>
+              <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>">
                 <input type="hidden" id="grade${idx}" name="rejectDetails[${idx}][grade]" value="${detail.grade}">${detail.grade}
               </td>
-              <td><input type="number" class="form-control" id="gross${idx}" name="rejectDetails[${idx}][gross]" value="${(parseFloat(detail.gross)||0).toFixed(2)}" step="0.01"></td>
-              <td><input type="number" class="form-control" id="tare${idx}" name="rejectDetails[${idx}][tare]" value="${(parseFloat(detail.tare)||0).toFixed(2)}" step="0.01"></td>
-              <td><input type="hidden" id="net${idx}" name="rejectDetails[${idx}][net]" value="${detail.net}">${(parseFloat(detail.net)||0).toFixed(2)} ${detail.unit}</td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+              <td class="wd-gross" data-label="<?=$languageArray['gross_code'][$language]?>"><input type="number" class="form-control" id="gross${idx}" name="rejectDetails[${idx}][gross]" value="${(parseFloat(detail.gross)||0).toFixed(2)}" step="0.01"></td>
+              <td class="wd-tare" data-label="<?=$languageArray['tare_code'][$language]?>"><input type="number" class="form-control" id="tare${idx}" name="rejectDetails[${idx}][tare]" value="${(parseFloat(detail.tare)||0).toFixed(2)}" step="0.01"></td>
+              <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="hidden" id="net${idx}" name="rejectDetails[${idx}][net]" value="${detail.net}">${(parseFloat(detail.net)||0).toFixed(2)} ${detail.unit}</td>
+              <td class="wd-currency" data-label="<?=$languageArray['currency_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
                 <select class="form-control select2" id="currency${idx}" name="rejectDetails[${idx}][currency]" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? 'required' : ''}>
                   <option value="" selected disabled>Select Currency</option>
                   <?php while($rowCurrency=mysqli_fetch_assoc($currency4)){ ?>
@@ -2917,23 +2955,23 @@ function edit(id) {
                   <?php } ?>
                 </select>
               </td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="price${idx}" name="rejectDetails[${idx}][price]" value="${detail.price}">RM ${(parseFloat(detail.price)||0).toFixed(2)}</td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="before_discount${idx}" name="rejectDetails[${idx}][before_discount]" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}">${(parseFloat(detail.before_discount)||0).toFixed(2)}</td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
+              <td class="wd-price" data-label="<?=$languageArray['price_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="price${idx}" name="rejectDetails[${idx}][price]" value="${detail.price}">RM ${(parseFloat(detail.price)||0).toFixed(2)}</td>
+              <td class="wd-before" data-label="<?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="before_discount${idx}" name="rejectDetails[${idx}][before_discount]" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}">${(parseFloat(detail.before_discount)||0).toFixed(2)}</td>
+              <td class="wd-discount" data-label="<?=$languageArray['discount_code'][$language] ?? 'Discount'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
                 <input type="hidden" id="discount_type${idx}" name="rejectDetails[${idx}][discount_type]" value="${detail.discount_type||'fixed'}">
                 <input type="hidden" id="discount${idx}" name="rejectDetails[${idx}][discount]" value="${(parseFloat(detail.discount)||0).toFixed(2)}">
                 ${detail.discount_type==='percent' ? (parseFloat(detail.discount)||0).toFixed(2)+'%' : 'RM '+(parseFloat(detail.discount)||0).toFixed(2)}
               </td>
-              <td ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="total${idx}" name="rejectDetails[${idx}][total]" value="${detail.total}">RM ${(parseFloat(detail.total)||0).toFixed(2)}</td>
-              <td><input type="time" class="form-control" id="time${idx}" name="rejectDetails[${idx}][time]" value="${detail.time}"></td>
-              <td ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
+              <td class="wd-total" data-label="<?=$languageArray['total_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="total${idx}" name="rejectDetails[${idx}][total]" value="${detail.total}">RM ${(parseFloat(detail.total)||0).toFixed(2)}</td>
+              <td class="wd-time" data-label="<?=$languageArray['time_code'][$language]?>"><input type="time" class="form-control" id="time${idx}" name="rejectDetails[${idx}][time]" value="${detail.time}"></td>
+              <td class="wd-photo" ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
                 <input type="hidden" id="photo${idx}" name="rejectDetails[${idx}][photoPath]" value="${detail.photoPath || ''}">
                 <input type="file" name="rejectPhotoFiles[${idx}]" id="rejectPhotoFile${idx}" accept=".png,.jpg,.jpeg" style="display:none">
                 ${detail.photoPath ? '<a href="php/viewPhoto.php?file=' + detail.photoPath + '" target="_blank" class="btn btn-success btn-sm mr-1" title="View Photo"><i class="fas fa-image"></i></a>' : ''}
                 <button type="button" class="btn btn-info btn-sm" onclick="$(\'#rejectPhotoFile${idx}\').click()"><i class="fas fa-camera"></i></button>
                 <span id="rejectPhotoStatus${idx}"></span>
               </td>
-              <td>
+              <td class="wd-actions">
                 <button type="button" class="btn btn-success btn-sm" onclick="acceptRow(this)"><i class="fas fa-check"></i></button>
                 <button type="button" class="btn btn-danger btn-sm" onclick="removeRejectDetail(this)"><i class="fas fa-trash"></i></button>
               </td>
@@ -3348,7 +3386,7 @@ function toggleProcessingLayout(isProcessing) {
 // Supplier cell for a Weigh In row; only visible on PROCESSING
 function buildRowSupplierCell(namePrefix, supplierId) {
   var isProcessing = $('#extendModal').find('#status').val() == 'PROCESSING';
-  var cell = $('<td class="processing-col"></td>');
+  var cell = $('<td class="processing-col wd-supplier"></td>').attr('data-label', "<?=$languageArray['supplier_code'][$language]?>");
   if (!isProcessing) {
     cell.hide();
   }
@@ -3404,7 +3442,7 @@ function addWeightOutRow(detail) {
 
   var row = `
     <tr class="details">
-      <td style="text-align: center">${rowNum}</td>
+      <td class="wd-sel" style="text-align: center">${rowNum}</td>
       <td style="display:none">
         <input type="hidden" id="product_nameOut${idx}" name="${n}[product_name]" value="">
         <input type="hidden" id="product_descOut${idx}" name="${n}[product_desc]" value="">
@@ -3417,29 +3455,29 @@ function addWeightOutRow(detail) {
         <input type="hidden" id="isRejectedOut${idx}" name="${n}[isRejected]" value="">
         <input type="hidden" id="gradeOut${idx}" name="${n}[grade]" value="">
       </td>
-      <td>
+      <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>">
         <select class="form-control select2" id="productOut${idx}" name="${n}[product]">
           ${buildProductOptions()}
         </select>
       </td>
-      <td>
+      <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>">
         <select class="form-control select2" id="grade_idOut${idx}" name="${n}[grade_id]">
           ${buildGradeOptions(detail.product)}
         </select>
       </td>
-      <td><input type="number" class="form-control" id="grossOut${idx}" name="${n}[gross]" step="0.01" value="${(parseFloat(detail.gross)||0).toFixed(2)}"></td>
-      <td><input type="number" class="form-control" id="tareOut${idx}" name="${n}[tare]" step="0.01" value="${(parseFloat(detail.tare)||0).toFixed(2)}"></td>
-      <td><input type="number" class="form-control" id="netOut${idx}" name="${n}[net]" step="0.01" value="${(parseFloat(detail.net)||0).toFixed(2)}"></td>
-      <td ${allowPcsBasket == 'Y' ? '' : 'style="display:none"'}>
+      <td class="wd-gross" data-label="<?=$languageArray['gross_code'][$language]?>"><input type="number" class="form-control" id="grossOut${idx}" name="${n}[gross]" step="0.01" value="${(parseFloat(detail.gross)||0).toFixed(2)}"></td>
+      <td class="wd-tare" data-label="<?=$languageArray['tare_code'][$language]?>"><input type="number" class="form-control" id="tareOut${idx}" name="${n}[tare]" step="0.01" value="${(parseFloat(detail.tare)||0).toFixed(2)}"></td>
+      <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="number" class="form-control" id="netOut${idx}" name="${n}[net]" step="0.01" value="${(parseFloat(detail.net)||0).toFixed(2)}"></td>
+      <td class="wd-pcs" data-label="<?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?>" ${allowPcsBasket == 'Y' ? '' : 'style="display:none"'}>
         <input type="number" class="form-control" id="no_basketOut${idx}" name="${n}[no_basket]" step="1" min="0" value="${parseInt(detail.no_per_basket)||0}">
       </td>
-      <td ${priceCell}>
+      <td class="wd-currency" data-label="<?=$languageArray['currency_code'][$language]?>" ${priceCell}>
         <select class="form-control select2" id="currencyOut${idx}" name="${n}[currency]">${currencyOptions}</select>
       </td>
-      <td ${priceCell}><input type="number" class="form-control" id="priceOut${idx}" name="${n}[price]" step="0.01" value="${(parseFloat(detail.price)||0).toFixed(2)}"></td>
-      <td ${priceCell}><input type="number" class="form-control" id="before_discountOut${idx}" name="${n}[before_discount]" step="0.01" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}" readonly></td>
-      <td ${priceCell}>
-        <div class="input-group input-group-sm">
+      <td class="wd-price" data-label="<?=$languageArray['price_code'][$language]?>" ${priceCell}><input type="number" class="form-control" id="priceOut${idx}" name="${n}[price]" step="0.01" value="${(parseFloat(detail.price)||0).toFixed(2)}"></td>
+      <td class="wd-before" data-label="<?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?>" ${priceCell}><input type="number" class="form-control" id="before_discountOut${idx}" name="${n}[before_discount]" step="0.01" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}" readonly></td>
+      <td class="wd-discount" data-label="<?=$languageArray['discount_code'][$language] ?? 'Discount'?>" ${priceCell}>
+        <div class="input-group">
           <select class="form-control" id="discount_typeOut${idx}" name="${n}[discount_type]" style="max-width:60px;">
             <option value="fixed">Fix</option>
             <option value="percent">%</option>
@@ -3447,16 +3485,16 @@ function addWeightOutRow(detail) {
           <input type="number" class="form-control" id="discountOut${idx}" name="${n}[discount]" step="0.01" value="${(parseFloat(detail.discount)||0).toFixed(2)}">
         </div>
       </td>
-      <td ${priceCell}><input type="number" class="form-control" id="totalOut${idx}" name="${n}[total]" step="0.01" value="${(parseFloat(detail.total)||0).toFixed(2)}" readonly></td>
-      <td><input type="time" class="form-control" id="timeOut${idx}" name="${n}[time]" value=""></td>
-      <td ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
+      <td class="wd-total" data-label="<?=$languageArray['total_code'][$language]?>" ${priceCell}><input type="number" class="form-control" id="totalOut${idx}" name="${n}[total]" step="0.01" value="${(parseFloat(detail.total)||0).toFixed(2)}" readonly></td>
+      <td class="wd-time" data-label="<?=$languageArray['time_code'][$language]?>"><input type="time" class="form-control" id="timeOut${idx}" name="${n}[time]" value=""></td>
+      <td class="wd-photo" ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
         <input type="hidden" id="photoOut${idx}" name="${n}[photoPath]" value="">
         <input type="file" name="photoOutFiles[${rowNum - 1}]" id="photoOutFile${idx}" accept=".png,.jpg,.jpeg" style="display:none">
         ${detail.photoPath ? '<a href="php/viewPhoto.php?file=' + encodeURIComponent(detail.photoPath) + '" target="_blank" class="btn btn-success btn-sm mr-1"><i class="fas fa-image"></i></a>' : ''}
         <button type="button" class="btn btn-info btn-sm" onclick="$('#photoOutFile${idx}').click()"><i class="fas fa-camera"></i></button>
         <span id="photoOutStatus${idx}"></span>
       </td>
-      <td>
+      <td class="wd-actions">
         <button type="button" class="btn btn-danger btn-sm" onclick="removeWeightOutDetail(this)"><i class="fas fa-trash"></i></button>
       </td>
     </tr>
@@ -3542,27 +3580,35 @@ function addBasketRow(detail) {
   var weight = detail ? (parseFloat(detail.weight) || 0).toFixed(2) : '';
   var count = detail ? (parseInt(detail.count) || 0) : '';
   $('#basketDetailsTable').append(`
-    <tr class="text-center">
-      <td class="align-middle"></td>
-      <td><input type="number" class="form-control form-control-sm text-right" name="${n}[weight]" step="0.01" min="0" value="${weight}" placeholder="0.00"></td>
-      <td><input type="number" class="form-control form-control-sm text-right" name="${n}[count]" step="1" min="0" value="${count}" placeholder="0"></td>
-      <td><button type="button" class="btn btn-outline-danger btn-sm" onclick="removeBasketRow(this)" title="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>" aria-label="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>"><i class="fas fa-trash"></i></button></td>
-    </tr>
+    <div class="basket-row">
+      <span class="basket-row-no"></span>
+      <input type="number" class="form-control text-right" name="${n}[weight]" step="0.01" min="0" value="${weight}" placeholder="0.00" aria-label="<?=$languageArray['empty_baskets_weight_code'][$language] ?? 'Empty Baskets Weight'?>">
+      <span class="basket-row-unit">kg</span>
+      <span class="basket-row-op">&divide;</span>
+      <input type="number" class="form-control text-right" name="${n}[count]" step="1" min="0" value="${count}" placeholder="0" aria-label="<?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?>">
+      <span class="basket-row-unit"><i class="fas fa-shopping-basket"></i></span>
+      <span class="basket-row-op">=</span>
+      <span class="basket-row-avg"></span>
+      <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeBasketRow(this)" title="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>" aria-label="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>"><i class="fas fa-trash"></i></button>
+    </div>
   `);
 }
 
 function removeBasketRow(button) {
-  $(button).closest('tr').remove();
+  $(button).closest('.basket-row').remove();
   updateBasketTotals();
 }
 
 function updateBasketTotals() {
   // Whole hundredths avoid float errors when rounding the average
   var totalCents = 0, totalCount = 0;
-  $('#basketDetailsTable tr').each(function(index) {
-    $(this).find('td:first').text(index + 1);
-    totalCents += Math.round((parseFloat($(this).find('input[name$="[weight]"]').val()) || 0) * 100);
-    totalCount += parseInt($(this).find('input[name$="[count]"]').val()) || 0;
+  $('#basketDetailsTable .basket-row').each(function(index) {
+    var cents = Math.round((parseFloat($(this).find('input[name$="[weight]"]').val()) || 0) * 100);
+    var count = parseInt($(this).find('input[name$="[count]"]').val()) || 0;
+    $(this).find('.basket-row-no').text(index + 1);
+    $(this).find('.basket-row-avg').text((count > 0 ? Math.round(cents / count) / 100 : 0).toFixed(2) + ' kg');
+    totalCents += cents;
+    totalCount += count;
   });
   var avg = totalCount > 0 ? Math.round(totalCents / totalCount) / 100 : 0;
   $('#emptyBasketWeight').val((totalCents / 100).toFixed(2));
@@ -3573,7 +3619,7 @@ function updateBasketTotals() {
 // A row needs both weight and count, or neither; a half-filled row distorts the average
 function checkBasketRows() {
   var badRow = 0;
-  $('#basketDetailsTable tr').each(function(index) {
+  $('#basketDetailsTable .basket-row').each(function(index) {
     var weight = parseFloat($(this).find('input[name$="[weight]"]').val()) || 0;
     var count = parseInt($(this).find('input[name$="[count]"]').val()) || 0;
     if (!(weight > 0 && count > 0) && !(weight == 0 && count == 0)) {
