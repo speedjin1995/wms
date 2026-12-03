@@ -35,6 +35,35 @@ function searchCompanyFeatureById($value, $db) {
     return $features;
 }
 
+function searchCompanyRoundingMethod($company, $db) {
+    $method = '';
+
+    if ($select_stmt = $db->prepare("SELECT misc_value FROM company_features WHERE company=? AND feature='include_rounding' AND value='Y'")) {
+        $select_stmt->bind_param('s', $company);
+        $select_stmt->execute();
+        $result = $select_stmt->get_result();
+        if ($row = $result->fetch_assoc()) {
+            $method = $row['misc_value'] ?? '';
+        }
+        $select_stmt->close();
+    }
+
+    return $method;
+}
+
+function roundUnitPrice($price, $method) {
+    // Whole cents avoid float errors at the 0.25 / 0.75 boundaries
+    $cents = (int) round($price * 100);
+
+    switch ($method) {
+        case 'CASH':  return intdiv($cents + 24, 50) * 50 / 100; // .25 and .75 go down
+        case 'ROUND': return intdiv($cents + 5, 10) * 10 / 100;
+        case 'CEIL':  return intdiv($cents + 9, 10) * 10 / 100;
+        case 'FLOOR': return intdiv($cents, 10) * 10 / 100;
+        default:      return $price;
+    }
+}
+
 function searchCustomerParentById($value, $db) {
     $id = '';
 
