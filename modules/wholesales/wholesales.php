@@ -623,32 +623,39 @@ else{
           <!-- Basket Tare Calculation Section -->
           <div class="modal-section" <?php if ($allowBasketTare != 'Y') { echo 'style="display:none;"'; } ?>>
             <h6 class="section-title"><i class="fas fa-shopping-basket mr-2"></i><?=$languageArray['basket_tare_calculation_code'][$language] ?? 'Basket Tare Calculation'?></h6>
-            <div class="row align-items-end">
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$languageArray['empty_baskets_weight_code'][$language] ?? 'Empty Baskets Weight'?> (kg)</label>
-                  <input type="number" class="form-control" id="emptyBasketWeight" name="emptyBasketWeight" step="0.01" min="0" value="0.00" placeholder="0.00">
-                </div>
+            <div class="d-flex flex-wrap align-items-start" style="gap:1.5rem;">
+              <div style="flex:0 1 480px;">
+                <table class="table table-sm mb-2" style="font-size:0.72rem;">
+                  <thead class="thead-light">
+                    <tr class="text-center">
+                      <th style="width:40px;"><?=$languageArray['no_code'][$language] ?? 'No'?></th>
+                      <th><?=$languageArray['empty_baskets_weight_code'][$language] ?? 'Empty Baskets Weight'?> (kg)</th>
+                      <th style="width:32%;"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></th>
+                      <th style="width:44px;"><span class="sr-only"><?=$languageArray['actions_code'][$language]?></span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="basketDetailsTable"></tbody>
+                </table>
+                <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="addBasketBtn">
+                  <i class="fas fa-plus mr-1"></i><?=$languageArray['add_basket_code'][$language] ?? 'Add Basket'?>
+                </button>
               </div>
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></label>
-                  <input type="number" class="form-control" id="basketCount" name="basketCount" step="1" min="0" value="0" placeholder="0">
+              <div class="bg-light border rounded p-3" style="flex:0 1 280px;">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label class="form-label-modern mb-0 text-nowrap" for="emptyBasketWeight"><?=$languageArray['total_weight_code'][$language] ?? 'Total Weight'?> (kg)</label>
+                  <input type="number" class="form-control-plaintext text-right font-weight-bold p-0" id="emptyBasketWeight" name="emptyBasketWeight" step="0.01" value="0.00" readonly style="width:110px;">
                 </div>
-              </div>
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$languageArray['average_weight_code'][$language] ?? 'Average Weight'?> (kg)</label>
-                  <input type="number" class="form-control" id="avgBasketWeight" name="avgBasketWeight" step="0.01" value="0.00" readonly style="background-color:#e9ecef;">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label class="form-label-modern mb-0 text-nowrap" for="basketCount"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></label>
+                  <input type="number" class="form-control-plaintext text-right font-weight-bold p-0" id="basketCount" name="basketCount" step="1" value="0" readonly style="width:110px;">
                 </div>
-              </div>
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern">&nbsp;</label>
-                  <button type="button" class="btn btn-modern btn-modern-primary btn-block" id="applyTareBtn">
-                    <i class="fas fa-sync-alt mr-1"></i><?=$languageArray['apply_to_tare_code'][$language] ?? 'Apply to Tare'?>
-                  </button>
+                <div class="d-flex justify-content-between align-items-center border-top mt-2 pt-2 mb-2">
+                  <label class="form-label-modern mb-0 text-nowrap" for="avgBasketWeight"><?=$languageArray['average_weight_code'][$language] ?? 'Average Weight'?> (kg)</label>
+                  <input type="number" class="form-control-plaintext text-right font-weight-bold p-0" id="avgBasketWeight" name="avgBasketWeight" step="0.01" value="0.00" readonly style="width:110px;font-size:1.25rem;">
                 </div>
+                <button type="button" class="btn btn-modern btn-modern-primary btn-sm btn-block" id="applyTareBtn">
+                  <i class="fas fa-sync-alt mr-1"></i><?=$languageArray['apply_to_tare_code'][$language] ?? 'Apply to Tare'?>
+                </button>
               </div>
             </div>
           </div>
@@ -935,6 +942,7 @@ var currency = "1";
 var weightCount = 0;
 var rejectCount = 0;
 var weightOutCount = 0;
+var basketRowCount = 0;
 var weightDetailsLabel = '<?=$languageArray['weight_details_code'][$language]?>';
 var weighInLabel = '<?=$languageArray['weigh_in_code'][$language] ?? 'Weigh In'?>';
 var weighOutLabel = '<?=$languageArray['weigh_out_code'][$language] ?? 'Weigh Out'?>';
@@ -958,6 +966,7 @@ var allowPrice = '<?=$allowPrice?>';
 var userAllowPrice = '<?=$userAllowPrice?>';
 var allowInvoice = '<?=$allowInvoice?>';
 var allowPcsBasket = '<?=$allowPcsBasket?>';
+var allowBasketTare = '<?=$allowBasketTare?>';
 var userLocation = '<?=$userLocationId?>';
 var columnSetup = <?=json_encode($columnSetup)?>;
 var productsDataByType = [];
@@ -1146,6 +1155,9 @@ $(function () {
         }
         if (nettWeightError) {
           toastr["error"]("Nett weight cannot be negative. Please check your gross and tare values.", "Validation Error:");
+          return false;
+        }
+        if (allowBasketTare == 'Y' && !checkBasketRows()) {
           return false;
         }
         $('#spinnerLoading').show();
@@ -1917,16 +1929,18 @@ $(function () {
     checkboxes.prop('checked', $(this).prop('checked')).trigger('change');
   });
 
-  // Calculate average basket weight
-  $('#emptyBasketWeight, #basketCount').on('input change', function() {
-    var emptyWeight = parseFloat($('#emptyBasketWeight').val()) || 0;
-    var count = parseInt($('#basketCount').val()) || 0;
-    var avg = count > 0 ? (emptyWeight / count) : 0;
-    $('#avgBasketWeight').val(avg.toFixed(2));
+  $('#addBasketBtn').on('click', function() {
+    addBasketRow();
+    updateBasketTotals();
   });
+
+  $('#basketDetailsTable').on('input change', 'input', updateBasketTotals);
 
   // Apply average weight to all tare fields
   $('#applyTareBtn').on('click', function() {
+    if (!checkBasketRows()) {
+      return;
+    }
     var avgWeight = parseFloat($('#avgBasketWeight').val()) || 0;
     if (avgWeight <= 0) {
       toastr["warning"]("<?=$languageArray['please_calculate_average_first_code'][$language] ?? 'Please calculate average weight first'?>", "Warning:");
@@ -2281,10 +2295,33 @@ function format(row) {
     <!-- Basket Tare Calculation -->
     <div class="info-section" <?php if ($allowBasketTare != 'Y') { echo 'style="display:none;"'; } ?>>
       <div class="info-section-title"><i class="fas fa-shopping-basket mr-1"></i><?=$languageArray['basket_tare_calculation_code'][$language] ?? 'Basket Tare Calculation'?></div>
-      <div class="info-grid">
-        <div><span class="info-item-label"><?=$languageArray['empty_baskets_weight_code'][$language] ?? 'Empty Baskets Weight'?></span><span class="info-item-value">${row.empty_baskets_weight ? parseFloat(row.empty_baskets_weight).toFixed(2) + ' kg' : '-'}</span></div>
-        <div><span class="info-item-label"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></span><span class="info-item-value">${row.basket_count || '-'}</span></div>
-        <div><span class="info-item-label"><?=$languageArray['average_weight_code'][$language] ?? 'Average Weight'?></span><span class="info-item-value">${row.avg_basket_weight ? parseFloat(row.avg_basket_weight).toFixed(2) + ' kg' : '-'}</span></div>
+      <div class="table-responsive">
+        <table class="table details-table mb-0">
+          <thead>
+            <tr>
+              <th><?=$languageArray['no_code'][$language] ?? 'No'?></th>
+              <th class="text-right"><?=$languageArray['empty_baskets_weight_code'][$language] ?? 'Empty Baskets Weight'?> (kg)</th>
+              <th class="text-right"><?=$languageArray['basket_count_code'][$language] ?? 'Basket Count'?></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(row.basketDetails || []).map(function(b, i) {
+              return '<tr><td>' + (i + 1) + '</td><td class="text-right text-mono">' + (parseFloat(b.weight) || 0).toFixed(2) + '</td><td class="text-right text-mono">' + (parseInt(b.count) || 0) + '</td></tr>';
+            }).join('') || '<tr><td colspan="3" class="text-center">-</td></tr>'}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td><?=$languageArray['total_code'][$language]?></td>
+              <td class="text-right text-mono">${(parseFloat(row.empty_baskets_weight) || 0).toFixed(2)}</td>
+              <td class="text-right text-mono">${parseInt(row.basket_count) || 0}</td>
+            </tr>
+            <tr>
+              <td><?=$languageArray['average_weight_code'][$language] ?? 'Average Weight'?> (kg)</td>
+              <td class="text-right text-mono">${(parseFloat(row.avg_basket_weight) || 0).toFixed(2)}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
     </div>
 
@@ -2603,9 +2640,7 @@ function newEntry() {
   $('#extendModal').find('#totalRejectBeforeDiscount').text(0.00);
   $('#extendModal').find('#totalRejectDiscount').text(0.00);
   $('#extendModal').find('#bulkUnitPrice').val('');
-  $('#extendModal').find('#emptyBasketWeight').val('0.00');
-  $('#extendModal').find('#basketCount').val('0');
-  $('#extendModal').find('#avgBasketWeight').val('0.00');
+  loadBasketRows([]);
   $('#weightDetailsTable').empty();
   $('#rejectDetailsTable').empty();
   $('#weightOutDetailsTable').empty();
@@ -2664,9 +2699,7 @@ function edit(id) {
       $('#extendModal').find('#remarks').val(obj.message.remark);
       $('#extendModal').find('#remarks2').val(obj.message.remarks2).trigger('change');
       $('#extendModal').find('#bulkUnitPrice').val('');
-      $('#extendModal').find('#emptyBasketWeight').val(obj.message.empty_baskets_weight || '0.00');
-      $('#extendModal').find('#basketCount').val(obj.message.basket_count || '0');
-      $('#extendModal').find('#avgBasketWeight').val(obj.message.avg_basket_weight || '0.00');
+      loadBasketRows(obj.message.basketDetails || []);
 
       if (obj.message.other_vehicle){
         $('#extendModal').find('#vehicle').val('OTHERS').trigger('change');
@@ -3490,6 +3523,69 @@ function removeWeightOutDetail(button) {
   $(button).closest('tr').remove();
   reindexWeightOutDetails();
   updateTotals();
+}
+
+function loadBasketRows(details) {
+  $('#basketDetailsTable').empty();
+  basketRowCount = 0;
+  details.forEach(function(detail) {
+    addBasketRow(detail);
+  });
+  if (details.length == 0) {
+    addBasketRow();
+  }
+  updateBasketTotals();
+}
+
+function addBasketRow(detail) {
+  var n = 'basketDetails[' + (basketRowCount++) + ']';
+  var weight = detail ? (parseFloat(detail.weight) || 0).toFixed(2) : '';
+  var count = detail ? (parseInt(detail.count) || 0) : '';
+  $('#basketDetailsTable').append(`
+    <tr class="text-center">
+      <td class="align-middle"></td>
+      <td><input type="number" class="form-control form-control-sm text-right" name="${n}[weight]" step="0.01" min="0" value="${weight}" placeholder="0.00"></td>
+      <td><input type="number" class="form-control form-control-sm text-right" name="${n}[count]" step="1" min="0" value="${count}" placeholder="0"></td>
+      <td><button type="button" class="btn btn-outline-danger btn-sm" onclick="removeBasketRow(this)" title="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>" aria-label="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>"><i class="fas fa-trash"></i></button></td>
+    </tr>
+  `);
+}
+
+function removeBasketRow(button) {
+  $(button).closest('tr').remove();
+  updateBasketTotals();
+}
+
+function updateBasketTotals() {
+  // Whole hundredths avoid float errors when rounding the average
+  var totalCents = 0, totalCount = 0;
+  $('#basketDetailsTable tr').each(function(index) {
+    $(this).find('td:first').text(index + 1);
+    totalCents += Math.round((parseFloat($(this).find('input[name$="[weight]"]').val()) || 0) * 100);
+    totalCount += parseInt($(this).find('input[name$="[count]"]').val()) || 0;
+  });
+  var avg = totalCount > 0 ? Math.round(totalCents / totalCount) / 100 : 0;
+  $('#emptyBasketWeight').val((totalCents / 100).toFixed(2));
+  $('#basketCount').val(totalCount);
+  $('#avgBasketWeight').val(avg.toFixed(2));
+}
+
+// A row needs both weight and count, or neither; a half-filled row distorts the average
+function checkBasketRows() {
+  var badRow = 0;
+  $('#basketDetailsTable tr').each(function(index) {
+    var weight = parseFloat($(this).find('input[name$="[weight]"]').val()) || 0;
+    var count = parseInt($(this).find('input[name$="[count]"]').val()) || 0;
+    if (!(weight > 0 && count > 0) && !(weight == 0 && count == 0)) {
+      badRow = index + 1;
+      return false;
+    }
+  });
+  if (badRow) {
+    toastr["error"]("<?=$languageArray['basket_row_incomplete_code'][$language] ?? 'Please fill in both weight and count for basket row'?> " + badRow, "Validation Error:");
+    return false;
+  }
+  return true;
 }
 
 // ============================================================================

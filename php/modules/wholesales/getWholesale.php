@@ -71,6 +71,12 @@ if(isset($_POST['userID'])){
                 $message['empty_baskets_weight'] = $row['empty_baskets_weight'];
                 $message['basket_count'] = $row['basket_count'];
                 $message['avg_basket_weight'] = $row['avg_basket_weight'];
+                $basketDetails = json_decode($row['basket_details'] ?? '', true) ?: [];
+                // Records saved before basket rows existed only have totals
+                if (empty($basketDetails) && (floatval($row['empty_baskets_weight']) > 0 || intval($row['basket_count']) > 0)) {
+                    $basketDetails[] = ['weight' => floatval($row['empty_baskets_weight']), 'count' => intval($row['basket_count'])];
+                }
+                $message['basketDetails'] = $basketDetails;
                 $message['type'] = $row['type'] ?? 'Local';
                 $message['processing_type'] = $row['processing_type'];
                 
