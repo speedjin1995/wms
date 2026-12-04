@@ -796,7 +796,22 @@ else{
                 <i class="fas fa-plus mr-1"></i><?=$languageArray['add_reject_weight_code'][$language]?>
               </button>
             </div>
-            <div class="table-responsive">
+            <div class="wd-list border rounded mb-3 bg-white<?=($allowPrice == 'Y' && $userAllowPrice == 'Y') ? '' : ' wd-noprice'?>">
+              <div class="wd-list-head d-flex align-items-center px-3 py-2 border-bottom text-muted">
+                <span class="ws-name"><?=$languageArray['product_code'][$language]?> · <?=$languageArray['grade_code'][$language]?></span>
+                <span class="ws-gross"><?=$languageArray['gross_code'][$language]?></span>
+                <span class="ws-tare"><?=$languageArray['tare_code'][$language]?></span>
+                <span class="ws-net"><?=$languageArray['net_code'][$language]?></span>
+                <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
+                <span class="ws-cur"><?=$languageArray['currency_code'][$language]?></span>
+                <span class="ws-price"><?=$languageArray['price_code'][$language]?></span>
+                <span class="ws-before"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?></span>
+                <span class="ws-disc"><?=$languageArray['discount_code'][$language] ?? "Discount"?></span>
+                <span class="ws-total"><?=$languageArray['total_code'][$language]?></span>
+                <?php } ?>
+                <span class="ws-time"><?=$languageArray['time_code'][$language]?></span>
+                <span class="ws-icons"></span>
+              </div>
               <table class="table mb-0 wd-cards wd-cards-reject">
                 <thead>
                   <tr>
@@ -823,15 +838,15 @@ else{
                 <tbody id="rejectDetailsTable"></tbody>
               </table>
             </div>
-            <div class="wd-totals d-flex flex-wrap align-items-center px-3 py-2 bg-light border rounded text-muted" id="rejectDetailsFooter">
-              <span class="wd-totals-title font-weight-bold text-dark mr-4"><?=$languageArray['total_code'][$language]?></span>
+            <div class="wd-totals d-flex flex-wrap align-items-center py-1 text-muted" id="rejectDetailsFooter">
+              <span class="wd-totals-title d-none"><?=$languageArray['total_code'][$language]?></span>
               <span class="mr-4"><?=$languageArray['gross_code'][$language]?> <b class="text-dark ml-1" id="totalRejectGross">0.00</b></span>
               <span class="mr-4"><?=$languageArray['tare_code'][$language]?> <b class="text-dark ml-1" id="totalRejectTare">0.00</b></span>
               <span class="mr-4"><?=$languageArray['net_code'][$language]?> <b class="text-danger ml-1" id="totalRejectNet">0.00</b></span>
               <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
               <span class="ml-md-auto mr-4"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b class="text-dark ml-1" id="totalRejectBeforeDiscount">0.00</b></span>
-              <span class="mr-4"><?=$languageArray['discount_code'][$language] ?? "Discount"?> <b class="text-danger ml-1" id="totalRejectDiscount">0.00</b></span>
-              <span class="mr-4"><?=$languageArray['total_code'][$language]?> <b class="text-danger ml-1" id="totalRejectPrice">0.00</b></span>
+              <span class="mr-4"><?=$languageArray['discount_code'][$language] ?? "Discount"?> <b class="text-dark ml-1" id="totalRejectDiscount">0.00</b></span>
+              <span class="mr-4"><?=$languageArray['total_code'][$language]?> <b class="text-dark ml-1" id="totalRejectPrice">0.00</b></span>
               <?php } ?>
             </div>
           </div>
@@ -1097,6 +1112,7 @@ $(function () {
             var nettWeight = parseFloat($(this).find('input[name*="[net]"]').val());
             if (nettWeight < 0) {
               nettWeightError = true;
+              openWeightRow($(this));
               return false;
             }
           });
@@ -1422,8 +1438,8 @@ $(function () {
           <input type="hidden" id="product_name${idx}" name="rejectDetails[${idx}][product_name]" value="REJECT (拒收)">
           <input type="hidden" id="grade${idx}" name="rejectDetails[${idx}][grade]" value="REJ">
         </td>
-        <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>">REJECT (拒收)</td>
-        <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>">REJ</td>
+        <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>"><input type="text" class="form-control" value="REJECT (拒收)" readonly></td>
+        <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>"><input type="text" class="form-control" value="REJ" readonly></td>
         <td class="wd-gross" data-label="<?=$languageArray['gross_code'][$language]?>"><input type="number" class="form-control" id="gross${idx}" name="rejectDetails[${idx}][gross]" step="0.01" value="0.00"></td>
         <td class="wd-tare" data-label="<?=$languageArray['tare_code'][$language]?>"><input type="number" class="form-control" id="tare${idx}" name="rejectDetails[${idx}][tare]" step="0.01" value="0.00"></td>
         <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="number" class="form-control" id="net${idx}" name="rejectDetails[${idx}][net]" step="0.01" value="0.00" readonly></td>
@@ -1470,6 +1486,18 @@ $(function () {
     `;
     $('#rejectDetailsTable').append(row);
 
+    var newRow = $('#rejectDetailsTable tr:last');
+    addWeightRowChrome(newRow);
+    openWeightRow(newRow);
+    newRow.find('.select2').each(function() {
+      $(this).select2({
+        allowClear: true,
+        placeholder: <?=json_encode($languageArray['please_select_code'][$language] ?? 'Please Select')?>,
+        dropdownParent: $('#extendModal .modal-content'),
+        width: '100%'
+      });
+    });
+
     var status = $('#extendModal').find('#status').val();
     var currencyId = status === 'RECEIVING' || status === 'INCOMING'
       ? $('#extendModal').find('#supplier option:selected').data('currency')
@@ -1478,6 +1506,7 @@ $(function () {
     if (currencyId) {
       $(`#rejectDetailsTable`).find(`select[name="rejectDetails[${idx}][currency]"]`).val(currencyId).trigger('change');
     }
+    refreshWeightSummary(newRow);
   });
 
   $('#addWeightBtn').on('click', function() {
@@ -1586,15 +1615,15 @@ $(function () {
     refreshWeightSummary(newRow);
   });
 
-  $('#weightDetailsTable').on('input change', 'input, select', function() {
+  $('#weightDetailsTable, #rejectDetailsTable').on('input change', 'input, select', function() {
     refreshWeightSummary($(this).closest('tr'));
   });
 
-  $('#weightDetailsTable').on('click', '.wd-disc-toggle .btn', function() {
+  $('#weightDetailsTable, #rejectDetailsTable').on('click', '.wd-disc-toggle .btn', function() {
     $(this).closest('td').find('select[name$="[discount_type]"]').val($(this).attr('data-value')).trigger('change');
   });
 
-  $('#weightDetailsTable').on('click', 'td.wd-summary', function() {
+  $('#weightDetailsTable, #rejectDetailsTable').on('click', 'td.wd-summary', function() {
     openWeightRow($(this).closest('tr'));
   });
 
@@ -2668,6 +2697,7 @@ function newEntry() {
     },
     highlight: function (element, errorClass, validClass) {
       $(element).addClass('is-invalid');
+      openWeightRow($(element).closest('tr.details')); // a collapsed row would hide the error
       if ($(element).hasClass('select2') || $(element).next('.select2-container').length) {
         $(element).next('.select2-container').find('.select2-selection').addClass('is-invalid').css('border-color', '#dc3545');
       }
@@ -2906,13 +2936,13 @@ function edit(id) {
                 <input type="hidden" id="reject${idx}" name="rejectDetails[${idx}][reject]" value="${detail.reject}">
                 <input type="hidden" id="isRejected${idx}" name="rejectDetails[${idx}][isRejected]" value="${detail.isRejected}">
               </td>
-              <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>"><input type="hidden" id="product_name${idx}" name="rejectDetails[${idx}][product_name]" value="${detail.product_name}">${detail.product_name}</td>
+              <td class="wd-product" data-label="<?=$languageArray['product_code'][$language]?>"><input type="hidden" id="product_name${idx}" name="rejectDetails[${idx}][product_name]" value="${detail.product_name}"><input type="text" class="form-control" value="${detail.product_name}" readonly></td>
               <td class="wd-grade" data-label="<?=$languageArray['grade_code'][$language]?>">
-                <input type="hidden" id="grade${idx}" name="rejectDetails[${idx}][grade]" value="${detail.grade}">${detail.grade}
+                <input type="hidden" id="grade${idx}" name="rejectDetails[${idx}][grade]" value="${detail.grade}"><input type="text" class="form-control" value="${detail.grade}" readonly>
               </td>
               <td class="wd-gross" data-label="<?=$languageArray['gross_code'][$language]?>"><input type="number" class="form-control" id="gross${idx}" name="rejectDetails[${idx}][gross]" value="${(parseFloat(detail.gross)||0).toFixed(2)}" step="0.01"></td>
               <td class="wd-tare" data-label="<?=$languageArray['tare_code'][$language]?>"><input type="number" class="form-control" id="tare${idx}" name="rejectDetails[${idx}][tare]" value="${(parseFloat(detail.tare)||0).toFixed(2)}" step="0.01"></td>
-              <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="hidden" id="net${idx}" name="rejectDetails[${idx}][net]" value="${detail.net}">${(parseFloat(detail.net)||0).toFixed(2)} ${detail.unit}</td>
+              <td class="wd-net" data-label="<?=$languageArray['net_code'][$language]?>"><input type="number" class="form-control" id="net${idx}" name="rejectDetails[${idx}][net]" value="${(parseFloat(detail.net)||0).toFixed(2)}" readonly></td>
               <td class="wd-currency" data-label="<?=$languageArray['currency_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
                 <select class="form-control select2" id="currency${idx}" name="rejectDetails[${idx}][currency]" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? 'required' : ''}>
                   <option value="" selected disabled><?=htmlspecialchars($languageArray['select_currency_code'][$language] ?? 'Select Currency', ENT_QUOTES)?></option>
@@ -2921,14 +2951,18 @@ function edit(id) {
                   <?php } ?>
                 </select>
               </td>
-              <td class="wd-price" data-label="<?=$languageArray['price_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="price${idx}" name="rejectDetails[${idx}][price]" value="${detail.price}">RM ${(parseFloat(detail.price)||0).toFixed(2)}</td>
-              <td class="wd-before" data-label="<?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="before_discount${idx}" name="rejectDetails[${idx}][before_discount]" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}">${(parseFloat(detail.before_discount)||0).toFixed(2)}</td>
+              <td class="wd-price" data-label="<?=$languageArray['price_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="price${idx}" name="rejectDetails[${idx}][price]" value="${parseFloat(detail.price)||0}" readonly></td>
+              <td class="wd-before" data-label="<?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="before_discount${idx}" name="rejectDetails[${idx}][before_discount]" value="${(parseFloat(detail.before_discount)||0).toFixed(2)}" readonly></td>
               <td class="wd-discount" data-label="<?=$languageArray['discount_code'][$language] ?? 'Discount'?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}>
-                <input type="hidden" id="discount_type${idx}" name="rejectDetails[${idx}][discount_type]" value="${detail.discount_type||'fixed'}">
-                <input type="hidden" id="discount${idx}" name="rejectDetails[${idx}][discount]" value="${(parseFloat(detail.discount)||0).toFixed(2)}">
-                ${detail.discount_type==='percent' ? (parseFloat(detail.discount)||0).toFixed(2)+'%' : 'RM '+(parseFloat(detail.discount)||0).toFixed(2)}
+                <div class="input-group">
+                  <select class="form-control" id="discount_type${idx}" name="rejectDetails[${idx}][discount_type]" style="max-width:60px;">
+                    <option value="fixed" ${(detail.discount_type||'fixed')==='fixed'?'selected':''}>Fix</option>
+                    <option value="percent" ${detail.discount_type==='percent'?'selected':''}>%</option>
+                  </select>
+                  <input type="number" class="form-control" id="discount${idx}" name="rejectDetails[${idx}][discount]" value="${(parseFloat(detail.discount)||0).toFixed(2)}" step="0.01">
+                </div>
               </td>
-              <td class="wd-total" data-label="<?=$languageArray['total_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="hidden" id="total${idx}" name="rejectDetails[${idx}][total]" value="${detail.total}">RM ${(parseFloat(detail.total)||0).toFixed(2)}</td>
+              <td class="wd-total" data-label="<?=$languageArray['total_code'][$language]?>" ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '' : 'style="display:none"'}><input type="number" class="form-control" id="total${idx}" name="rejectDetails[${idx}][total]" value="${(parseFloat(detail.total)||0).toFixed(2)}" readonly></td>
               <td class="wd-time" data-label="<?=$languageArray['time_code'][$language]?>"><input type="time" class="form-control" id="time${idx}" name="rejectDetails[${idx}][time]" value="${detail.time}"></td>
               <td class="wd-photo" ${allowPhoto == 'Y' ? '' : 'style="display:none"'}>
                 <input type="hidden" id="photo${idx}" name="rejectDetails[${idx}][photoPath]" value="${detail.photoPath || ''}">
@@ -2945,7 +2979,7 @@ function edit(id) {
           `;
           tbody.append(row);
           
-          tbody.find(`select[name="rejectDetails[${idx}][currency]"]`).val(detail.currency).trigger('change');
+          tbody.find(`select[name="rejectDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId).trigger('change');
 
           // Set the selected value for the grade dropdown
           tbody.find(`select[name="rejectDetails[${idx}][grade]"]`).val(detail.grade);
@@ -2960,6 +2994,9 @@ function edit(id) {
         $('#rejectDetailsFooter').find('#totalRejectTare').text(totalRejectTare.toFixed(2));
         $('#rejectDetailsFooter').find('#totalRejectNet').text(totalRejectNet.toFixed(2));
         $('#rejectDetailsFooter').find('#totalRejectPrice').text(totalRejectPrice.toFixed(2));
+        $('#rejectDetailsTable tr.details').each(function() {
+          addWeightRowChrome($(this));
+        });
       }
 
       $('.select2').each(function() {
@@ -2997,6 +3034,7 @@ function edit(id) {
         },
         highlight: function (element, errorClass, validClass) {
           $(element).addClass('is-invalid');
+          openWeightRow($(element).closest('tr.details')); // a collapsed row would hide the error
           if ($(element).hasClass('select2') || $(element).next('.select2-container').length) {
             $(element).next('.select2-container').find('.select2-selection').addClass('is-invalid').css('border-color', '#dc3545');
           }
@@ -3096,7 +3134,7 @@ var weightRowText = <?=json_encode([
   'done' => $languageArray['done_code'][$language] ?? 'Done'
 ])?>;
 
-// Adds the summary line, group labels and Done button to a weigh-in row (safe to call twice)
+// Adds the summary line, group labels and Done button to a weigh-in or reject row (safe to call twice)
 function addWeightRowChrome(row) {
   if (row.children('td.wd-summary').length > 0) {
     return;
@@ -3157,7 +3195,10 @@ function refreshWeightSummary(row) {
     return select.find('option:selected').text();
   };
 
-  var name = [pickedText('select[name$="[product]"]'), pickedText('select[name$="[grade_id]"]')].filter(Boolean).join(' · ');
+  // Reject rows have a fixed product and grade instead of selects
+  var product = row.find('select[name$="[product]"]').length ? pickedText('select[name$="[product]"]') : row.find('input[name$="[product_name]"]').val();
+  var grade = row.find('select[name$="[grade_id]"]').length ? pickedText('select[name$="[grade_id]"]') : row.find('input[name$="[grade]"]').val();
+  var name = [product, grade].filter(Boolean).join(' · ');
   var supplier = pickedText('select[name$="[supplier]"]');
   if (supplier) {
     name = supplier + ' — ' + name;
@@ -3195,7 +3236,7 @@ function refreshWeightSummary(row) {
   });
 }
 
-// Only one weigh-in row is open for editing at a time
+// Only one row per table is open for editing at a time
 function openWeightRow(row) {
   row.siblings('tr.editing').removeClass('editing');
   row.addClass('editing');
@@ -3294,9 +3335,34 @@ function acceptRow(button) {
     }
   });
   
+  // Rows added directly as reject have a fixed product and grade, so give them the weigh-in fields
+  var needsProduct = row.find('select[name$="[product]"]').length == 0;
+  if (needsProduct) {
+    var idx = weightCount++;
+    var namePrefix = 'weightDetails[' + weightIndex + ']';
+    row.find('input[name$="[product]"]').remove();
+    // On saved rows these sit in the cells emptied below
+    row.find('input[name$="[product_desc]"]').after(row.find('input[name$="[product_name]"], input[name$="[grade]"]').val(''));
+    row.children('td.wd-product').empty().append($('<select class="form-control select2" required></select>').attr({id: 'product' + idx, name: namePrefix + '[product]'}).html(buildProductOptions()));
+    row.children('td.wd-grade').empty().append($('<select class="form-control select2" required></select>').attr({id: 'grade_id' + idx, name: namePrefix + '[grade_id]'}).html(buildGradeOptions('')));
+    row.children('td.wd-sel').css('text-align', 'center').html('<input type="checkbox" id="weightCheckbox' + idx + '">');
+    row.find('input[name$="[gross]"]').attr({required: true, min: '0.01'});
+    row.find('input[name$="[net]"], input[name$="[price]"]').prop('readonly', false);
+    var pcsCell = $('<td class="wd-pcs"></td>').attr('data-label', <?=json_encode($languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket')?>);
+    pcsCell.append($('<input type="number" class="form-control" step="1" min="0" value="0">').attr({id: 'no_basket' + idx, name: namePrefix + '[no_basket]'}));
+    pcsCell.toggle(allowPcsBasket == 'Y');
+    row.children('td.wd-net').after(pcsCell);
+  }
+
+  // Undo the REJECT values set by rejectRow
+  var productName = row.find('select[name$="[product]"] option:selected').attr('data-name') || '';
+  row.find('input[name$="[product_name]"], input[name$="[product_desc]"]').val(productName);
+  row.find('input[name$="[isRejected]"]').val('NO');
+
   row.find('button[onclick*="acceptRow"]').replaceWith('<button type="button" class="btn btn-modern btn-modern-warning btn-sm" onclick="rejectRow(this)"><i class="fas fa-times"></i></button>');
   row.find('button[onclick*="removeRejectDetail"]').attr('onclick', 'removeWeightDetail(this)');
   
+  row.removeClass('editing');
   $('#weightDetailsTable').append(row);
   addRowSupplierCell(row, '', false);
   addWeightRowChrome(row);
@@ -3312,6 +3378,9 @@ function acceptRow(button) {
       width: '100%'
     });
   });
+  if (needsProduct) {
+    openWeightRow(row);
+  }
 }
 
 function reindexWeightDetails() {
@@ -3375,7 +3444,7 @@ function updateTotals() {
     totalBasket += parseInt($(this).find('input[name*="[no_basket]"]').val() || 0);
   });
   $('#totalWeightBasket').text(totalBasket);
-  $('#weightDetailsTable tr.details').each(function() {
+  $('#weightDetailsTable tr.details, #rejectDetailsTable tr.details').each(function() {
     refreshWeightSummary($(this));
   });
 

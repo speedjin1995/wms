@@ -15,7 +15,7 @@
 /* min-width beats the inline max-width:60px that clipped "Fix" */
 #extendModal .wd-cards .wd-discount select { min-width: 4.5rem; }
 
-/* Weight / weigh out / reject rows: each <tr> is laid out as a two-line card */
+/* Base row layout (weigh out uses it as is): each <tr> is laid out as a two-line card */
 #extendModal .wd-cards, #extendModal .wd-cards tbody { display: block; width: 100%; }
 #extendModal .wd-cards thead { display: none; }
 #extendModal .wd-cards tr.details { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 0.75rem; padding: 0.75rem; margin-bottom: 0.5rem; background: var(--modal-bg); border: 1px solid var(--modal-border); border-radius: var(--modal-radius); }
@@ -38,11 +38,12 @@
 #extendModal .wd-cards .wd-discount { flex: 1.6 1 160px; }
 #extendModal .wd-cards .wd-time { flex: 0 0 140px; }
 #extendModal .wd-cards .wd-photo, #extendModal .wd-cards .wd-actions { flex: 0 0 auto; align-self: flex-end; white-space: nowrap; }
-#extendModal .wd-cards-reject tr.details { border-left: 3px solid var(--modal-danger); }
 #extendModal .wd-cards-reject .wd-net, #extendModal .wd-cards-reject .wd-net input { color: var(--modal-danger); }
 
-/* Weigh-in list: each row is a one-line summary; the row with .editing opens as an editor card */
-#extendModal #weightDetailsTable td.wd-summary { display: flex; align-items: center; gap: 0.5rem; }
+/* Weigh-in and reject lists: each row is a one-line summary; the row with .editing opens as an editor card */
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) td.wd-summary { display: flex; align-items: center; gap: 0.5rem; }
+/* Same gap as the rows so the headings line up with the values */
+#extendModal .wd-list-head { gap: 0.5rem; }
 #extendModal .ws-sel { flex: 0 0 1.5rem; text-align: center; }
 /* Name keeps a minimum width; the number columns shrink first */
 #extendModal .ws-name { flex: 2 1 9rem; min-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
@@ -52,64 +53,64 @@
 #extendModal .ws-cur { flex: 0 0 3rem; text-align: center; }
 #extendModal .ws-time { flex: 0 0 4.5rem; text-align: center; }
 #extendModal .ws-icons { flex: 0 0 2.75rem; text-align: center; white-space: nowrap; color: var(--modal-text-muted); }
-#extendModal #weightDetailsTable .ws-name, #extendModal #weightDetailsTable .ws-total { font-weight: 600; color: var(--modal-text); }
-#extendModal #weightDetailsTable tr.editing .ws-name { text-align: left; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .ws-name, #extendModal :is(#weightDetailsTable, #rejectDetailsTable) .ws-total { font-weight: 600; color: var(--modal-text); }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing .ws-name { text-align: left; }
 /* Signature: net weight is the one figure in the brand colour */
-#extendModal #weightDetailsTable .ws-net { font-weight: 600; color: var(--modal-primary); }
-#extendModal #weightDetailsTable tr.details { margin: 0; padding: 0.75rem 1rem; border: 0; border-bottom: 1px solid var(--modal-border); border-radius: 0; }
-#extendModal #weightDetailsTable tr.details::before { display: none; }
-#extendModal #weightDetailsTable tr.details:not(.editing) { flex-wrap: nowrap; align-items: center; gap: 0.5rem; cursor: pointer; }
-#extendModal #weightDetailsTable tr.details:not(.editing):hover { background: var(--modal-surface); }
-#extendModal #weightDetailsTable tr.details:not(.editing) > td:not(.wd-sel):not(.wd-summary) { display: none !important; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .ws-net { font-weight: 600; color: var(--modal-primary); }
+#extendModal #rejectDetailsTable .ws-net { color: var(--modal-danger); }
+/* Pcs/Basket is not saved for reject rows */
+#extendModal #rejectDetailsTable .ws-pcs, #extendModal #rejectDetailsTable .wd-pcs { display: none; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details { margin: 0; padding: 0.75rem 1rem; border: 0; border-bottom: 1px solid var(--modal-border); border-radius: 0; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details::before { display: none; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details:not(.editing) { flex-wrap: nowrap; align-items: center; gap: 0.5rem; cursor: pointer; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details:not(.editing):hover { background: var(--modal-surface); }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details:not(.editing) > td:not(.wd-sel):not(.wd-summary) { display: none !important; }
 #extendModal #weightDetailsTable td.wd-sel { display: block; flex: 0 0 1.5rem; }
-#extendModal #weightDetailsTable td.wd-summary { flex: 1 1 auto; min-width: 0; }
-#extendModal #weightDetailsTable .select2-container { width: 100% !important; }
-#extendModal #weightDetailsTable input[readonly] { background: var(--modal-surface); border-color: transparent; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) td.wd-summary { flex: 1 1 auto; min-width: 0; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .select2-container { width: 100% !important; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) input[readonly] { background: var(--modal-surface); border-color: transparent; }
 /* Row gap 0 (cells pad themselves) so the group dividers run unbroken top to bottom */
-#extendModal #weightDetailsTable tr.details.editing { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 0 0.5rem 0.5rem; background: var(--modal-bg); cursor: default;
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details.editing { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 0 0.5rem 0.5rem; background: var(--modal-bg); cursor: default;
   grid-template-areas: "head head head head head head" "gi gi gw gw gp gp" "prod grade gross tare price before" "cur time net pcs disc total" "sup sup . . . ."; }
-#extendModal .wd-list.wd-noprice #weightDetailsTable tr.details.editing { grid-template-columns: repeat(4, minmax(0, 1fr));
+#extendModal .wd-list.wd-noprice :is(#weightDetailsTable, #rejectDetailsTable) tr.details.editing { grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-areas: "head head head head" "gi gi gw gw" "prod grade gross tare" "cur time net pcs" "sup sup . ."; }
-#extendModal #weightDetailsTable tr.editing > td.wd-sel { display: none; }
-#extendModal #weightDetailsTable tr.editing > td { padding: 0 0.5rem 0.5rem; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-sel { display: none; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td { padding: 0 0.5rem 0.5rem; }
 /* Full-width line under the editor header */
-#extendModal #weightDetailsTable tr.details.editing::before { display: block; content: ''; grid-area: head; align-self: end; margin: 0 -0.5rem; border-top: 0; border-bottom: 1px solid var(--modal-border); }
-#extendModal #weightDetailsTable tr.editing > td.wd-summary { grid-area: head; justify-self: start; max-width: calc(100% - 22rem); padding: 0.75rem 0.5rem; }
-#extendModal #weightDetailsTable tr.editing > td.wd-summary > span:not(.ws-name) { display: none; }
-#extendModal #weightDetailsTable tr.editing > td.wd-photo { grid-area: head; justify-self: end; align-self: center; margin-right: 10rem; padding-bottom: 0; }
-#extendModal #weightDetailsTable tr.editing > td.wd-actions { grid-area: head; justify-self: end; align-self: center; display: flex; justify-content: flex-end; gap: 0.5rem; width: 10.5rem; padding-bottom: 0; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details.editing::before { display: block; content: ''; grid-area: head; align-self: end; margin: 0 -0.5rem; border-top: 0; border-bottom: 1px solid var(--modal-border); }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-summary { grid-area: head; justify-self: start; max-width: calc(100% - 22rem); padding: 0.75rem 0.5rem; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-summary > span:not(.ws-name) { display: none; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-photo { grid-area: head; justify-self: end; align-self: center; margin-right: 10rem; padding-bottom: 0; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-actions { grid-area: head; justify-self: end; align-self: center; display: flex; justify-content: flex-end; gap: 0.5rem; width: 10.5rem; padding-bottom: 0; }
 /* Header buttons: fixed sizes so photo, reject, delete and Done sit 0.5rem apart (actions content = 2.25 + 2.25 + 4 + 2 gaps = 9.5rem) */
-#extendModal #weightDetailsTable tr.editing > td.wd-photo .btn, #extendModal #weightDetailsTable tr.editing .wd-actions .btn { height: 2.25rem; }
-#extendModal #weightDetailsTable tr.editing > td.wd-photo .btn, #extendModal #weightDetailsTable tr.editing .wd-actions .btn:not(.wd-done) { width: 2.25rem; padding: 0; }
-#extendModal #weightDetailsTable tr.editing .wd-done { width: 4rem; padding: 0; }
-#extendModal #weightDetailsTable tr.editing > td.wd-group { padding: 0.75rem 0.5rem 0.25rem; font-size: var(--modal-font-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: var(--modal-text-secondary); }
-#extendModal #weightDetailsTable .wd-net input { background: var(--modal-surface); border-color: transparent; }
-#extendModal #weightDetailsTable .wd-total input { font-weight: 600; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-photo .btn, #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing .wd-actions .btn { height: 2.25rem; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-photo .btn, #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing .wd-actions .btn:not(.wd-done) { width: 2.25rem; padding: 0; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing .wd-done { width: 4rem; padding: 0; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-group { padding: 0.75rem 0.5rem 0.25rem; font-size: var(--modal-font-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: var(--modal-text-secondary); }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .wd-net input { background: var(--modal-surface); border-color: transparent; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .wd-total input { font-weight: 600; }
 /* Fix / % segmented toggle replaces the discount type select (the select still submits) */
-#extendModal #weightDetailsTable select[name$="[discount_type]"] { display: none; }
-#extendModal #weightDetailsTable .wd-discount .input-group > input { border-radius: var(--modal-radius) !important; }
-#extendModal #rejectDetailsTable .wd-disc-toggle { display: none; }
-#extendModal #weightDetailsTable .wd-group-item { grid-area: gi; }
-#extendModal #weightDetailsTable .wd-group-weight { grid-area: gw; }
-#extendModal #weightDetailsTable .wd-group-price { grid-area: gp; }
-#extendModal #weightDetailsTable tr.editing > .wd-product { grid-area: prod; }
-#extendModal #weightDetailsTable tr.editing > .wd-grade { grid-area: grade; }
-#extendModal #weightDetailsTable tr.editing > .wd-currency { grid-area: cur; }
-#extendModal #weightDetailsTable tr.editing > .wd-time { grid-area: time; }
-#extendModal #weightDetailsTable tr.editing > .wd-supplier { grid-area: sup; }
-#extendModal #weightDetailsTable tr.editing > .wd-gross { grid-area: gross; }
-#extendModal #weightDetailsTable tr.editing > .wd-tare { grid-area: tare; }
-#extendModal #weightDetailsTable tr.editing > .wd-net { grid-area: net; }
-#extendModal #weightDetailsTable tr.editing > .wd-pcs { grid-area: pcs; }
-#extendModal #weightDetailsTable tr.editing > .wd-price { grid-area: price; }
-#extendModal #weightDetailsTable tr.editing > .wd-before { grid-area: before; }
-#extendModal #weightDetailsTable tr.editing > .wd-discount { grid-area: disc; }
-#extendModal #weightDetailsTable tr.editing > .wd-total { grid-area: total; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) select[name$="[discount_type]"] { display: none; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .wd-discount .input-group > input { border-radius: var(--modal-radius) !important; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .wd-group-item { grid-area: gi; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .wd-group-weight { grid-area: gw; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) .wd-group-price { grid-area: gp; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-product { grid-area: prod; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-grade { grid-area: grade; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-currency { grid-area: cur; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-time { grid-area: time; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-supplier { grid-area: sup; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-gross { grid-area: gross; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-tare { grid-area: tare; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-net { grid-area: net; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-pcs { grid-area: pcs; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-price { grid-area: price; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-before { grid-area: before; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-discount { grid-area: disc; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-total { grid-area: total; }
 /* Dividers between the Item / Weight / Pricing groups */
-#extendModal #weightDetailsTable tr.editing > .wd-group-weight, #extendModal #weightDetailsTable tr.editing > .wd-gross, #extendModal #weightDetailsTable tr.editing > .wd-net,
-#extendModal #weightDetailsTable tr.editing > .wd-group-price, #extendModal #weightDetailsTable tr.editing > .wd-price, #extendModal #weightDetailsTable tr.editing > .wd-discount { border-left: 1px solid var(--modal-border); }
-/* Rows moved to the reject table keep the old card look */
-#extendModal #rejectDetailsTable .wd-summary, #extendModal #rejectDetailsTable .wd-group, #extendModal #rejectDetailsTable .wd-done { display: none; }
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-group-weight, #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-gross, #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-net,
+#extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-group-price, #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-price, #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > .wd-discount { border-left: 1px solid var(--modal-border); }
 
 /* AdminLTE bolds every label; match the row labels */
 #extendModal .form-label-modern { font-weight: 500; }
@@ -118,10 +119,10 @@
 @media (max-width: 767.98px) {
   #extendModal .wd-cards td:not(.wd-sel):not(.wd-photo):not(.wd-actions) { flex: 1 1 40%; }
   #extendModal .ws-tare, #extendModal .ws-cur, #extendModal .ws-price, #extendModal .ws-before, #extendModal .ws-disc, #extendModal .ws-time { display: none; }
-  #extendModal #weightDetailsTable tr.details.editing, #extendModal .wd-list.wd-noprice #weightDetailsTable tr.details.editing { grid-template-columns: repeat(2, minmax(0, 1fr));
+  #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.details.editing, #extendModal .wd-list.wd-noprice :is(#weightDetailsTable, #rejectDetailsTable) tr.details.editing { grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: "head head" "tools tools" "gi gi" "prod grade" "cur time" "sup sup" "gw gw" "gross tare" "net pcs" "gp gp" "price before" "disc total"; }
-  #extendModal #weightDetailsTable tr.editing > td.wd-summary { max-width: 100%; }
-  #extendModal #weightDetailsTable tr.editing > td.wd-photo { grid-area: tools; justify-self: start; margin: 0; }
-  #extendModal #weightDetailsTable tr.editing > td.wd-actions { grid-area: tools; margin: 0; }
-  #extendModal #weightDetailsTable tr.editing > td:not(.wd-group-item):not(.wd-product):not(.wd-grade):not(.wd-currency):not(.wd-time):not(.wd-supplier) { border-left: 0; }
+  #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-summary { max-width: 100%; }
+  #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-photo { grid-area: tools; justify-self: start; margin: 0; }
+  #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td.wd-actions { grid-area: tools; margin: 0; }
+  #extendModal :is(#weightDetailsTable, #rejectDetailsTable) tr.editing > td:not(.wd-group-item):not(.wd-product):not(.wd-grade):not(.wd-currency):not(.wd-time):not(.wd-supplier) { border-left: 0; }
 }
