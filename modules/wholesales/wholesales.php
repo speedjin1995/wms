@@ -181,11 +181,11 @@ else{
 <link rel="stylesheet" href="modules/wholesales/wholesales.css?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>">
 
 <!-- Main content -->
-<div class="content page-modern">
+<div class="content page-modern" id="wholesalesPage">
   <div class="container-fluid">
     <!-- Page Header -->
     <div class="page-header">
-      <h1 class="page-title"><i class="fas fa-weight"></i> <?=$languageArray['wholesales_code'][$language]?></h1>
+      <h1 class="page-title"><?=$languageArray['wholesales_code'][$language]?></h1>
     </div>
 
     <!-- Filter Card -->
@@ -261,9 +261,7 @@ else{
             <label class="filter-label"><?=$languageArray['other_vehicle_no_code'][$language]?></label>
             <input type="text" class="form-control" id="otherVehicleNoFilter" name="otherVehicleNoFilter" placeholder="<?=$languageArray['please_enter_vehicle_no_code'][$language]?>">
           </div>
-        </div>
 
-        <div class="filter-row mt-3">
           <div class="filter-group">
             <label class="filter-label"><?=$languageArray['category_code'][$language]?></label>
             <select class="form-control select2" id="categoryFilter" name="categoryFilter">
@@ -310,13 +308,8 @@ else{
               <?php } ?>
             </select>
           </div>
-        </div>
 
-        <div class="filter-row mt-3">
-          
-
-          <div class="filter-group filter-group-action" style="margin-left:auto;">
-            <label class="filter-label">&nbsp;</label>
+          <div class="filter-group filter-group-action">
             <button type="button" class="btn btn-filter btn-filter-primary" id="filterSearch">
               <i class="fas fa-search"></i> <?=$languageArray['search_code'][$language]?>
             </button>
@@ -332,7 +325,7 @@ else{
     <div class="card results-card show-dt-controls">
       <div class="card-header">
         <div class="results-header-left">
-          <h3 class="results-title"><i class="fas fa-list"></i> <?=$languageArray['wholesales_code'][$language]?></h3>
+          <h3 class="results-title" id="resultsTitle"><?=$languageArray['dispatch_code'][$language]?></h3>
         </div>
         <div class="results-header-right d-flex" style="gap: 0.5rem;">
           <div class="dropdown">
@@ -405,7 +398,7 @@ else{
     <div class="modal-content">
       <form role="form" id="extendForm">
         <div class="modal-header">
-          <h5 class="modal-title"><i class="fas fa-weight mr-2 text-muted"></i><?=$languageArray['add_new_entry_code'][$language]?></h5>
+          <h5 class="modal-title"><i class="fas fa-weight mr-2 text-muted"></i><span id="extendModalTitle"><?=$languageArray['add_new_entry_code'][$language]?></span></h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
@@ -1068,6 +1061,7 @@ $(function () {
           $.post('php/modules/wholesales/getWholesale.php', { userID: row.data().id}, function (data) {
             var obj = JSON.parse(data);
             if (obj.status === 'success') {
+              obj.message.total_price = row.data().total_price; // formatted per currency, same as the list
               row.child(format(obj.message)).show();
               tr.addClass("shown");
               if(obj.message.weightDetails && obj.message.weightDetails.length > 0) {
@@ -2036,6 +2030,8 @@ function renderTable() {
     $('#weightTable').DataTable().clear().destroy();
   }
 
+  $('#resultsTitle').text($('#transactionStatusFilter option:selected').text());
+
   // Create new Datatable
   table = $('#weightTable').DataTable({
     "responsive": true,
@@ -2091,17 +2087,22 @@ function getTableColumns() {
   var ordered = buildColumnDefs();
   var cols = [
     {
-      data: 'id', orderable: false, class: 'select-checkbox',
+      data: 'id', orderable: false, class: 'select-checkbox', responsivePriority: 1,
       render: function(data, type, row) {
         return '<input type="checkbox" class="rowCheckbox" value="'+data+'">';
       }
     }
   ];
   ordered.forEach(function(item) {
-    cols.push({ data: item.col[1], visible: item.visible });
+    var field = item.col[1];
+    var className = '';
+    if (field.indexOf('total_') === 0) className = 'text-right text-nowrap';
+    else if (['serial_no', 'start_time', 'end_time'].indexOf(field) !== -1) className = 'text-nowrap';
+    if (field === 'total_weight') className += ' net-figure';
+    cols.push({ data: field, visible: item.visible, className: className, responsivePriority: field === 'total_weight' ? 2 : 10000 }); // 10000 = plugin default
   });
   cols.push({
-    data: 'id', class: 'action-button', orderable: false,
+    data: 'id', class: 'action-button', orderable: false, responsivePriority: 1, // keep Actions when the table is too wide
     render: function(data, type, row) {
       var buttons = '<div class="d-flex" style="gap:4px;">';
       if(<?=$userAllowEdit == 'Y' ? 'true' : 'false'?>) {
@@ -2200,7 +2201,7 @@ function buildWeighOutDetailsHtml(row) {
   var html = `
     <div class="details-section">
       <div class="details-header">
-        <span class="details-title"><i class="fas fa-sign-out-alt mr-1"></i>${escapeHtml(weighOutLabel)}</span>
+        <span class="details-title">${escapeHtml(weighOutLabel)}</span>
       </div>
       <div class="table-responsive">
         <table class="table details-table mb-0">
@@ -2212,7 +2213,7 @@ function buildWeighOutDetailsHtml(row) {
               <th class="text-right"><?=$languageArray['tare_code'][$language]?></th>
               <th class="text-right"><?=$languageArray['net_code'][$language]?></th>
               ${allowPcsBasket == 'Y' ? '<th class="text-right"><?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?></th>' : ''}
-              ${showPrice ? '<th><?=$languageArray['currency_code'][$language]?></th><th class="text-right"><?=$languageArray['price_code'][$language]?></th><th class="text-right">Before Disc</th><th class="text-right">Discount</th><th class="text-right"><?=$languageArray['total_code'][$language]?></th>' : ''}
+              ${showPrice ? '<th><?=$languageArray['currency_code'][$language]?></th><th class="text-right"><?=$languageArray['price_code'][$language]?></th><th class="text-right"><?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?></th><th class="text-right"><?=$languageArray['discount_code'][$language] ?? 'Discount'?></th><th class="text-right"><?=$languageArray['total_code'][$language]?></th>' : ''}
               <th class="text-center"><?=$languageArray['time_code'][$language]?></th>
               ${allowPhoto == 'Y' ? '<th class="text-center"><?=$languageArray['photo_code'][$language]?></th>' : ''}
             </tr>
@@ -2236,7 +2237,7 @@ function buildWeighOutDetailsHtml(row) {
               <td class="text-right text-mono">${(parseFloat(detail.tare)||0).toFixed(2)}</td>
               <td class="text-right text-mono text-primary font-weight-bold">${(parseFloat(detail.net)||0).toFixed(2)}</td>
               ${allowPcsBasket == 'Y' ? '<td class="text-right text-mono">' + (parseInt(detail.no_per_basket)||0) + '</td>' : ''}
-              ${showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + (parseFloat(detail.price)||0).toFixed(2) + '</td><td class="text-right text-mono">' + (parseFloat(detail.before_discount)||0).toFixed(2) + '</td><td class="text-right text-mono">' + discountDisplay + '</td><td class="text-right text-mono text-success font-weight-bold">' + (parseFloat(detail.total)||0).toFixed(2) + '</td>' : ''}
+              ${showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + (parseFloat(detail.price)||0).toFixed(2) + '</td><td class="text-right text-mono">' + (parseFloat(detail.before_discount)||0).toFixed(2) + '</td><td class="text-right text-mono">' + discountDisplay + '</td><td class="text-right text-mono font-weight-bold">' + (parseFloat(detail.total)||0).toFixed(2) + '</td>' : ''}
               <td class="text-center text-muted">${escapeHtml(detail.time)}</td>
               ${allowPhoto == 'Y' ? '<td class="text-center">' + (detail.photoPath ? '<a href="php/viewPhoto.php?file=' + encodeURIComponent(detail.photoPath) + '" target="_blank" class="btn btn-outline-secondary btn-sm btn-photo"><i class="fas fa-image"></i></a>' : '-') + '</td>' : ''}
             </tr>`;
@@ -2258,7 +2259,7 @@ function buildWeighOutDetailsHtml(row) {
               <td class="text-right text-mono">${totalTare.toFixed(2)}</td>
               <td class="text-right text-mono text-primary">${totalNet.toFixed(2)}</td>
               ${allowPcsBasket == 'Y' ? '<td class="text-right text-mono">' + totalBasket + '</td>' : ''}
-              ${showPrice ? '<td></td><td></td><td class="text-right text-mono">' + totalBeforeDiscount.toFixed(2) + '</td><td></td><td class="text-right text-mono text-success">' + totalPrice.toFixed(2) + '</td>' : ''}
+              ${showPrice ? '<td></td><td></td><td class="text-right text-mono">' + totalBeforeDiscount.toFixed(2) + '</td><td></td><td class="text-right text-mono">' + totalPrice.toFixed(2) + '</td>' : ''}
               <td></td>
               ${allowPhoto == 'Y' ? '<td></td>' : ''}
             </tr>
@@ -2268,6 +2269,10 @@ function buildWeighOutDetailsHtml(row) {
     </div>`;
 
   return html;
+}
+
+function formatAmount(value) {
+  return (parseFloat(value) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function format(row) {
@@ -2280,31 +2285,31 @@ function format(row) {
         <div class="expanded-header-subtitle">${row.customer_supplier || '-'}</div>
       </div>
       <div class="expanded-actions">
-        ${<?=$userAllowEdit == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="edit('+row.id+')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-pen"></i></button>' : ''}
-        <button type="button" onclick="print(${row.id})" class="btn btn-sm btn-outline-secondary"><i class="fas fa-print"></i></button>
-        ${allowInvoice == 'Y' && userAllowPrice == 'Y' && (row.status == 'DISPATCH' || row.status == 'RECEIVING') ? '<button type="button" onclick="printInvoice('+row.id+')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-file-invoice"></i></button>' : ''}
-        ${<?=$userAllowDelete == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="deactivate('+row.id+')" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>' : ''}
+        ${<?=$userAllowEdit == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="edit('+row.id+')" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['edit_code'][$language] ?? 'Edit'?>" aria-label="<?=$languageArray['edit_code'][$language] ?? 'Edit'?>"><i class="fas fa-pen"></i></button>' : ''}
+        <button type="button" onclick="print(${row.id})" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['print_code'][$language] ?? 'Print'?>" aria-label="<?=$languageArray['print_code'][$language] ?? 'Print'?>"><i class="fas fa-print"></i></button>
+        ${allowInvoice == 'Y' && userAllowPrice == 'Y' && (row.status == 'DISPATCH' || row.status == 'RECEIVING') ? '<button type="button" onclick="printInvoice('+row.id+')" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['invoice_code'][$language] ?? 'Invoice'?>" aria-label="<?=$languageArray['invoice_code'][$language] ?? 'Invoice'?>"><i class="fas fa-file-invoice"></i></button>' : ''}
+        ${<?=$userAllowDelete == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="deactivate('+row.id+')" class="btn btn-sm btn-outline-danger" title="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>" aria-label="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>"><i class="fas fa-trash"></i></button>' : ''}
       </div>
     </div>
 
     <!-- KPI Summary -->
     <div class="kpi-row">
+      <div class="kpi-card kpi-card-net">
+        <div class="kpi-label"><?=$languageArray['total_weight_code'][$language]?></div>
+        <div class="kpi-value kpi-value-primary">${formatAmount(row.totalWeight)} <span class="kpi-unit">kg</span></div>
+      </div>
       <div class="kpi-card">
         <div class="kpi-label"><?=$languageArray['total_item_code'][$language]?></div>
         <div class="kpi-value">${row.totalItems || 0}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><?=$languageArray['total_weight_code'][$language]?></div>
-        <div class="kpi-value kpi-value-primary">${row.totalWeight ? parseFloat(row.totalWeight).toFixed(2) : '0.00'} <span class="kpi-unit">Kg</span></div>
-      </div>
-      <div class="kpi-card">
         <div class="kpi-label"><?=$languageArray['total_reject_code'][$language]?></div>
-        <div class="kpi-value kpi-value-danger">${row.totalReject ? parseFloat(row.totalReject).toFixed(2) : '0.00'} <span class="kpi-unit">Kg</span></div>
+        <div class="kpi-value ${row.totalReject > 0 ? 'kpi-value-danger' : ''}">${formatAmount(row.totalReject)} <span class="kpi-unit">kg</span></div>
       </div>
       ${allowPrice == 'Y' && userAllowPrice == 'Y' ? `
       <div class="kpi-card">
         <div class="kpi-label"><?=$languageArray['total_price_code'][$language]?></div>
-        <div class="kpi-value">${parseFloat(row.totalPrice).toFixed(2)}</div>
+        <div class="kpi-value">${row.total_price || formatAmount(row.totalPrice)}</div>
       </div>` : ''}
     </div>
 
@@ -2323,8 +2328,8 @@ function format(row) {
     </div>
 
     <!-- Basket Tare Calculation -->
-    <div class="info-section" <?php if ($allowBasketTare != 'Y') { echo 'style="display:none;"'; } ?>>
-      <div class="info-section-title"><i class="fas fa-shopping-basket mr-1"></i><?=$languageArray['basket_tare_calculation_code'][$language] ?? 'Basket Tare Calculation'?></div>
+    <div class="info-section ${(row.basketDetails || []).length || parseFloat(row.empty_baskets_weight) > 0 ? '' : 'd-none'}" <?php if ($allowBasketTare != 'Y') { echo 'style="display:none;"'; } ?>>
+      <div class="info-section-title"><?=$languageArray['basket_tare_calculation_code'][$language] ?? 'Basket Tare Calculation'?></div>
       <div class="table-responsive">
         <table class="table details-table mb-0">
           <thead>
@@ -2380,7 +2385,7 @@ function format(row) {
               <th class="text-right"><?=$languageArray['tare_code'][$language]?></th>
               <th class="text-right"><?=$languageArray['net_code'][$language]?></th>
               ${allowPcsBasket == 'Y' ? '<th class="text-right"><?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?></th>' : ''}
-              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<th><?=$languageArray['currency_code'][$language]?></th><th class="text-right"><?=$languageArray['price_code'][$language]?></th><th class="text-right">Before Disc</th><th class="text-right">Discount</th><th class="text-right"><?=$languageArray['total_code'][$language]?></th>' : ''}
+              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<th><?=$languageArray['currency_code'][$language]?></th><th class="text-right"><?=$languageArray['price_code'][$language]?></th><th class="text-right"><?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?></th><th class="text-right"><?=$languageArray['discount_code'][$language] ?? 'Discount'?></th><th class="text-right"><?=$languageArray['total_code'][$language]?></th>' : ''}
               <th class="text-center"><?=$languageArray['time_code'][$language]?></th>
               ${allowPhoto == 'Y' ? '<th class="text-center"><?=$languageArray['photo_code'][$language]?></th>' : ''}
             </tr>
@@ -2419,7 +2424,7 @@ function format(row) {
                 <td class="text-right text-mono">${parseFloat(detail.tare).toFixed(2)}</td>
                 <td class="text-right text-mono text-primary font-weight-bold">${parseFloat(detail.net).toFixed(2)}</td>
                 ${allowPcsBasket == 'Y' ? `<td class="text-right text-mono">${parseInt(detail.no_per_basket)||0}</td>` : ''}
-                ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td>'+detail.currency_name+'</td><td class="text-right text-mono">' + parseFloat(detail.price).toFixed(2) + '</td><td class="text-right text-mono">' + (parseFloat(detail.before_discount)||0).toFixed(2) + '</td><td class="text-right text-mono">' + discountDisplay + '</td><td class="text-right text-mono text-success font-weight-bold">' + parseFloat(detail.total).toFixed(2) + '</td>' : ''}
+                ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td>'+detail.currency_name+'</td><td class="text-right text-mono">' + parseFloat(detail.price).toFixed(2) + '</td><td class="text-right text-mono">' + (parseFloat(detail.before_discount)||0).toFixed(2) + '</td><td class="text-right text-mono">' + discountDisplay + '</td><td class="text-right text-mono font-weight-bold">' + parseFloat(detail.total).toFixed(2) + '</td>' : ''}
                 <td class="text-center text-muted">${detail.time}</td>
                 ${allowPhoto == 'Y' ? '<td class="text-center">' + (detail.photoPath ? '<a href="php/viewPhoto.php?file=' + detail.photoPath + '" target="_blank" class="btn btn-outline-secondary btn-sm btn-photo"><i class="fas fa-image"></i></a>' : '-') + '</td>' : ''}
               </tr>`;
@@ -2442,7 +2447,7 @@ function format(row) {
               <td class="text-right text-mono" id="footTare_${row.id}">${totalWeightTare.toFixed(2)}</td>
               <td class="text-right text-mono text-primary" id="footNet_${row.id}">${totalWeightNet.toFixed(2)}</td>
               ${allowPcsBasket == 'Y' ? `<td class="text-right text-mono">${totalWeightBasket}</td>` : ''}
-              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totalWeightBeforeDiscount.toFixed(2) + '</td><td class="text-right text-mono text-danger" id="footDiscount_' + row.id + '">' + totalWeightDiscount.toFixed(2) + '</td><td class="text-right text-mono text-success" id="footPrice_' + row.id + '">' + totalWeightPrice.toFixed(2) + '</td>' : ''}
+              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totalWeightBeforeDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footDiscount_' + row.id + '">' + totalWeightDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footPrice_' + row.id + '">' + totalWeightPrice.toFixed(2) + '</td>' : ''}
               <td></td>
               ${allowPhoto == 'Y' ? '<td></td>' : ''}
             </tr>
@@ -2456,7 +2461,7 @@ function format(row) {
     <!-- Reject Details -->
     <div class="details-section">
       <div class="details-header">
-        <span class="details-title details-title-danger"><i class="fas fa-times-circle mr-1"></i><?=$languageArray['reject_details_code'][$language]?></span>
+        <span class="details-title"><?=$languageArray['reject_details_code'][$language]?></span>
       </div>
       <div class="table-responsive">
         <table class="table details-table mb-0">
@@ -2467,7 +2472,7 @@ function format(row) {
               <th class="text-right"><?=$languageArray['gross_code'][$language]?></th>
               <th class="text-right"><?=$languageArray['tare_code'][$language]?></th>
               <th class="text-right"><?=$languageArray['net_code'][$language]?></th>
-              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<th><?=$languageArray['currency_code'][$language]?></th><th class="text-right"><?=$languageArray['price_code'][$language]?></th><th class="text-right">Before Disc</th><th class="text-right">Discount</th><th class="text-right"><?=$languageArray['total_code'][$language]?></th>' : ''}
+              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<th><?=$languageArray['currency_code'][$language]?></th><th class="text-right"><?=$languageArray['price_code'][$language]?></th><th class="text-right"><?=$languageArray['before_disc_code'][$language] ?? 'Before Disc'?></th><th class="text-right"><?=$languageArray['discount_code'][$language] ?? 'Discount'?></th><th class="text-right"><?=$languageArray['total_code'][$language]?></th>' : ''}
               <th class="text-center"><?=$languageArray['time_code'][$language]?></th>
               ${allowPhoto == 'Y' ? '<th class="text-center"><?=$languageArray['photo_code'][$language]?></th>' : ''}
             </tr>
@@ -2484,7 +2489,6 @@ function format(row) {
         returnString += `
               <tr>
                 <td colspan="${allowPrice == 'Y' && userAllowPrice == 'Y' ? (allowPhoto == 'Y' ? '12' : '11') : (allowPhoto == 'Y' ? '7' : '6')}" class="details-empty">
-                  <i class="fas fa-check-circle"></i>
                   <?=$languageArray['no_reject_items_code'][$language] ?? 'No rejected items'?>
                 </td>
               </tr>`;
@@ -2500,11 +2504,11 @@ function format(row) {
           returnString += `
               <tr>
                 <td>${detail.product_name}</td>
-                <td><span class="grade-badge grade-badge-danger">${detail.grade}</span></td>
+                <td><span class="grade-badge">${detail.grade}</span></td>
                 <td class="text-right text-mono">${parseFloat(detail.gross).toFixed(2)}</td>
                 <td class="text-right text-mono">${parseFloat(detail.tare).toFixed(2)}</td>
                 <td class="text-right text-mono text-danger font-weight-bold">${parseFloat(detail.net).toFixed(2)}</td>
-                ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td>'+detail.currency_name+'</td><td class="text-right text-mono">' + parseFloat(detail.price).toFixed(2) + '</td><td class="text-right text-mono">' + (parseFloat(detail.before_discount)||0).toFixed(2) + '</td><td class="text-right text-mono">' + discountDisplay + '</td><td class="text-right text-mono text-danger font-weight-bold">' + parseFloat(detail.total).toFixed(2) + '</td>' : ''}
+                ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td>'+detail.currency_name+'</td><td class="text-right text-mono">' + parseFloat(detail.price).toFixed(2) + '</td><td class="text-right text-mono">' + (parseFloat(detail.before_discount)||0).toFixed(2) + '</td><td class="text-right text-mono">' + discountDisplay + '</td><td class="text-right text-mono font-weight-bold">' + parseFloat(detail.total).toFixed(2) + '</td>' : ''}
                 <td class="text-center text-muted">${detail.time}</td>
                 ${allowPhoto == 'Y' ? '<td class="text-center">' + (detail.photoPath ? '<a href="php/viewPhoto.php?file=' + detail.photoPath + '" target="_blank" class="btn btn-outline-secondary btn-sm btn-photo"><i class="fas fa-image"></i></a>' : '-') + '</td>' : ''}
               </tr>`;
@@ -2526,7 +2530,7 @@ function format(row) {
               <td class="text-right text-mono">${totalRejectGross.toFixed(2)}</td>
               <td class="text-right text-mono">${totalRejectTare.toFixed(2)}</td>
               <td class="text-right text-mono text-danger">${totalRejectNet.toFixed(2)}</td>
-              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td></td><td class="text-right text-mono">' + totalRejectBeforeDiscount.toFixed(2) + '</td><td></td><td class="text-right text-mono text-danger">' + totalRejectPrice.toFixed(2) + '</td>' : ''}
+              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td></td><td class="text-right text-mono">' + totalRejectBeforeDiscount.toFixed(2) + '</td><td></td><td class="text-right text-mono">' + totalRejectPrice.toFixed(2) + '</td>' : ''}
               <td></td>
               ${allowPhoto == 'Y' ? '<td></td>' : ''}
             </tr>
@@ -2639,6 +2643,7 @@ function populateFilters(rowId, weightDetails) {
 // ============================================================================
 
 function newEntry() {
+  $('#extendModalTitle').text(<?=json_encode($languageArray['add_new_entry_code'][$language])?>);
   $('#extendModal').find('#id').val("");
   $('#extendModal').find('#serialNo').val("");
   $('#extendModal').find('#category').val("").trigger('change');
@@ -2716,6 +2721,7 @@ function edit(id) {
     var obj = JSON.parse(data);
     
     if(obj.status === 'success'){
+      $('#extendModalTitle').text(<?=json_encode($languageArray['edit_code'][$language] ?? 'Edit')?> + ' ' + obj.message.serial_no);
       $('#extendModal').find('#id').val(obj.message.id);
       $('#extendModal').find('#serialNo').val(obj.message.serial_no);
       $('#extendModal').find('#category').val(obj.message.category).trigger('change');
