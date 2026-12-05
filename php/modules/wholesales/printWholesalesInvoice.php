@@ -153,12 +153,17 @@ if(isset($_GET['id'])){
                     $grouped[$key]['pcs_per_basket'] += $pcsPerBasket;
                     $grouped[$key]['total_price'] += floatval($detail['total'] ?? 0);
                 }
+                $roundingMethod = searchCompanyRoundingMethod($wholesale['company'], $db);
                 $items = [];
                 foreach ($grouped as $item) {
                     $item['bin'] = count($item['weights']);
                     // Unit price = weighted average (total price / total weight) for this product + grade
                     if ($item['qty'] > 0) {
                         $item['unit_price'] = round($item['total_price'] / $item['qty'], 2);
+                        if (in_array($roundingMethod, ['CASH', 'ROUND', 'CEIL', 'FLOOR'], true)) {
+                            $item['unit_price'] = roundUnitPrice($item['unit_price'], $roundingMethod);
+                            $item['total_price'] = $item['qty'] * $item['unit_price'];
+                        }
                     } else {
                         $item['unit_price'] = 0;
                     }
