@@ -11,6 +11,7 @@ if(!isset($_SESSION['userID'])){
 else{
   $user = $_SESSION['userID'];
   $company = $_SESSION['customer'];
+  $roundingMethod = searchCompanyRoundingMethod($company, $db);
   $module = $_SESSION['module'];
   $companyProducts = $_SESSION['products'];
   $enableDailySales = $_SESSION['enableDailySales'];
@@ -960,6 +961,7 @@ var supplierOptions = <?php
 var allowPhoto = '<?=$allowPhoto?>';
 var allowPrice = '<?=$allowPrice?>';
 var userAllowPrice = '<?=$userAllowPrice?>';
+var roundingMethod = <?=json_encode($roundingMethod)?>;
 var allowInvoice = '<?=$allowInvoice?>';
 var allowPcsBasket = '<?=$allowPcsBasket?>';
 var allowBasketTare = '<?=$allowBasketTare?>';
@@ -3090,6 +3092,28 @@ function deactivate(id) {
 // PRICING FUNCTIONS
 // ============================================================================
 
+// Mirrors roundUnitPrice() in php/lookup.php so screen and invoice agree; whole cents avoid float errors
+function roundUnitPrice(price) {
+  var cents = Math.round(price * 100);
+  switch (roundingMethod) {
+    case 'CASH': {
+      return Math.floor((cents + 24) / 50) * 50 / 100; // .25 and .75 go down
+    }
+    case 'ROUND': {
+      return Math.floor((cents + 5) / 10) * 10 / 100;
+    }
+    case 'CEIL': {
+      return Math.floor((cents + 9) / 10) * 10 / 100;
+    }
+    case 'FLOOR': {
+      return Math.floor(cents / 10) * 10 / 100;
+    }
+    default: {
+      return price;
+    }
+  }
+}
+
 function calculatePrice(productId, status, customerId, currentGrade, element, overridePrice, forceReplace) {
   var currencyId = element.closest('tr').find('select[name*="[currency]"]').val();
 
@@ -3109,6 +3133,9 @@ function calculatePrice(productId, status, customerId, currentGrade, element, ov
           price = parseFloat(obj.message.price) || 0;
         } else {
           price = (existingPrice !== '' && parseFloat(existingPrice) > 0) ? parseFloat(existingPrice) : (parseFloat(obj.message.price) || 0);
+        }
+        if (pricingType == 'Float') {
+          price = roundUnitPrice(price);
         }
         var net = parseFloat(element.closest('tr').find('input[id^="net"]').val()) || 0;
         var total = (pricingType == 'Float') ? price * net : price;
