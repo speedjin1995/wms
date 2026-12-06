@@ -23,7 +23,7 @@ $companies = $role == 'SADMIN' ? $db->query("SELECT id, name FROM companies WHER
 </div>
 
 <!-- Main content -->
-<div class="content page-modern">
+<section class="content page-modern">
 	<div class="container-fluid">
         <div class="row">
 			<div class="col-12">
@@ -56,7 +56,7 @@ $companies = $role == 'SADMIN' ? $db->query("SELECT id, name FROM companies WHER
 			</div><!-- /.col -->
 		</div><!-- /.row -->
 	</div><!-- /.container-fluid -->
-</div><!-- /.content -->
+</section><!-- /.content -->
 
 <div class="modal fade modal-modern" id="addModal">
     <div class="modal-dialog modal-xl">
@@ -112,7 +112,7 @@ $(function () {
   $('#addModal .select2').select2({
     allowClear: true,
     placeholder: "Please Select",
-    dropdownParent: $('#addModal .modal-body')
+    dropdownParent: $('#addModal')
   });
 
   table = $("#paymentMethodTable").DataTable({
@@ -145,10 +145,13 @@ $(function () {
         orderable: false,
         render: function (data, type, row) {
           if (data == 0) {
-            return '<div class="row"><div class="col-3"><button type="button" id="edit' + row.id + '" onclick="edit(' + row.id + ')" class="btn btn-success btn-sm"><i class="fas fa-pen"></i></button></div><div class="col-3"><button type="button" id="delete' + row.id + '" onclick="deactivate(' + row.id + ')" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button></div></div>';
+            return '<div class="d-flex" style="gap:4px;">'
+              + '<button onclick="edit(' + row.id + ')" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fas fa-pen"></i></button>'
+              + '<button onclick="deactivate(' + row.id + ')" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>'
+              + '</div>';
           }
           else{
-            return '<button type="button" id="reactivate' + row.id + '" onclick="reactivate(' + row.id + ')" class="btn btn-warning btn-sm">Reactivate</button>';
+            return '<button onclick="reactivate(' + row.id + ')" class="btn btn-sm btn-outline-warning">Reactivate</button>';
           }
         }
       }

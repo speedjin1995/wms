@@ -101,6 +101,7 @@ else{
     $currency5 = $db->query("SELECT * FROM currency WHERE deleted = '0' AND customer = '$company' ORDER BY currency ASC");
     $indicators = $db->query("SELECT * FROM indicators WHERE customer = '$company' ORDER BY nickname ASC");
     $processingTypes = $db->query("SELECT * FROM processing_types WHERE deleted = '0' AND customer = '$company' ORDER BY name ASC");
+    $paymentMethods = $db->query("SELECT * FROM payment_methods WHERE deleted = '0' AND customer = '$company' ORDER BY name ASC");
 
     // Feature Flagging
     $allowPhoto = $_SESSION['featureFlags']['include_photo'] ?? 'N';
@@ -147,6 +148,7 @@ else{
     $currency5 = $db->query("SELECT * FROM currency WHERE deleted = '0' ORDER BY currency ASC");
     $indicators = $db->query("SELECT * FROM indicators ORDER BY nickname ASC");
     $processingTypes = $db->query("SELECT * FROM processing_types WHERE deleted = '0' ORDER BY name ASC");
+    $paymentMethods = $db->query("SELECT * FROM payment_methods WHERE deleted = '0' ORDER BY name ASC");
 
     $allowPhoto = 'Y';
     $allowPrice = 'Y';
@@ -588,8 +590,9 @@ else{
                   <label class="form-label-modern"><?=$languageArray['payment_method_code'][$language]?></label>
                   <select class="form-control select2" id="paymentMethod" name="paymentMethod">
                     <option value=""><?=$languageArray['please_select_code'][$language]?></option>
-                    <option value="Cash"><?=$languageArray['cash_code'][$language]?></option>
-                    <option value="Bank Transfer"><?=$languageArray['bank_transfer_code'][$language]?></option>
+                    <?php while($rowPaymentMethod=mysqli_fetch_assoc($paymentMethods)){ ?>
+                      <option value="<?=$rowPaymentMethod['id'] ?>"><?=htmlspecialchars($rowPaymentMethod['name']) ?></option>
+                    <?php } ?>
                   </select>
                 </div>
               </div>

@@ -273,7 +273,7 @@ if(isset($_POST['status'], $_POST['startTime'])){
 	}
 
     if(isset($_POST['paymentMethod']) && $_POST['paymentMethod'] != null && $_POST['paymentMethod'] != ''){
-		$paymentMethod = $_POST['paymentMethod'];
+		$paymentMethod = (int)$_POST['paymentMethod'];
 	}
 
     $productType = 'Local';
