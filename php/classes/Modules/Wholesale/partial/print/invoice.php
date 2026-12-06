@@ -356,7 +356,7 @@
 
                                     if ($companyIncludePayment == 'Y') {
                                         $message .= '
-                                        <div class="contact-row"><span class="contact-label">Payment <br>Method</span><span class="contact-colon">:</span><span class="contact-value">' . $wholesale['payment_method'] . '</span></div>';
+                                        <div class="contact-row"><span class="contact-label">Payment <br>Method</span><span class="contact-colon">:</span><span class="contact-value">' . htmlspecialchars(searchPaymentMethodById($wholesale['payment_method'], $db)) . '</span></div>';
                                     }
                                 $message .= '
                                 </div>
