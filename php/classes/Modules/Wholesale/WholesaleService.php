@@ -114,6 +114,7 @@ class WholesaleService extends BaseService
         $categories = $this->accessibleCategories();
 
         $defaultCurrency = $this->fetchOne("SELECT id FROM currency WHERE deleted = 0 AND customer = ? AND is_default = 1", 'i', [$this->company]);
+        $rounding = $this->fetchOne("SELECT misc_value FROM company_features WHERE company = ? AND feature = 'include_rounding' AND value = 'Y'", 'i', [$this->company]);
 
         return [
             'categories' => $categories,
@@ -127,6 +128,8 @@ class WholesaleService extends BaseService
             'currencies' => $this->companyRows("SELECT id, currency FROM currency WHERE deleted = '0'", 'customer', 'currency'),
             'indicators' => $this->companyRows("SELECT nickname FROM indicators WHERE 1 = 1", 'customer', 'nickname'),
             'processingTypes' => $this->companyRows("SELECT id, name FROM processing_types WHERE deleted = 0", 'customer', 'name'),
+            'paymentMethods' => $this->companyRows("SELECT id, name FROM payment_methods WHERE deleted = 0", 'customer', 'name'),
+            'roundingMethod' => $rounding['misc_value'] ?? '',
             'defaultCurrencyId' => $defaultCurrency['id'] ?? null,
             'columnSetup' => $this->columnSetup()
         ];

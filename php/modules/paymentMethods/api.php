@@ -2,8 +2,8 @@
 require_once __DIR__ . '/../../db_connect.php';
 require_once __DIR__ . '/../../bootstrap.php';
 
-use App\Controllers\PaymentMethodController;
-use App\Services\PaymentMethodService;
+use App\Modules\PaymentMethod\PaymentMethodController;
+use App\Modules\PaymentMethod\PaymentMethodService;
 
 session_start();
 header('Content-Type: application/json');

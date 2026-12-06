@@ -439,8 +439,9 @@ if (!empty($lookups['columnSetup'])) {
                   <label class="form-label-modern"><?=$t('payment_method_code')?></label>
                   <select class="form-control select2" id="paymentMethod" name="paymentMethod">
                     <option value=""><?=$t('please_select_code', 'Please Select')?></option>
-                    <option value="Cash"><?=$t('cash_code')?></option>
-                    <option value="Bank Transfer"><?=$t('bank_transfer_code')?></option>
+                    <?php foreach ($lookups['paymentMethods'] as $row) { ?>
+                    <option value="<?=$e($row['id'])?>"><?=$e($row['name'])?></option>
+                    <?php } ?>
                   </select>
                 </div>
               </div>
@@ -794,6 +795,7 @@ if (!empty($lookups['columnSetup'])) {
 <script>
 var wholesalesPermissions = <?=json_encode($permissions)?>;
 var wholesalesFlags = <?=json_encode($flags + ['showPrice' => $showPrice])?>;
+var roundingMethod = <?=json_encode($lookups['roundingMethod'])?>;
 var wholesalesLookups = <?=json_encode([
   'columns' => $columns,
   'currencies' => $lookups['currencies'],

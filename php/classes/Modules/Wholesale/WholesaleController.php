@@ -105,7 +105,7 @@ class WholesaleController extends BaseController
             'remark' => $this->optionalText('remarks'),
             'remarks2' => $this->optionalText('remarks2'),
             'category' => $this->optionalText('category'),
-            'payment_method' => $this->optionalText('paymentMethod'),
+            'payment_method' => $this->optionalNumber('paymentMethod', true),
             'processing_type' => $this->optionalNumber('processingType', true),
             'empty_baskets_weight' => $this->optionalNumber('emptyBasketWeight'),
             'basket_count' => $this->optionalNumber('basketCount', true),

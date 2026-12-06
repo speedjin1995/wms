@@ -1,5 +1,7 @@
 <?php
-namespace App\Services;
+namespace App\Modules\PaymentMethod;
+
+use App\Core\BaseService;
 
 class PaymentMethodService extends BaseService
 {

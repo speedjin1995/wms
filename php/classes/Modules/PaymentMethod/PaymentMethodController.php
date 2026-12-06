@@ -1,7 +1,7 @@
 <?php
-namespace App\Controllers;
+namespace App\Modules\PaymentMethod;
 
-use App\Services\PaymentMethodService;
+use App\Core\BaseController;
 
 class PaymentMethodController extends BaseController
 {

@@ -1735,6 +1735,28 @@ function recalculateRow(row) {
 }
 
 // mode: 'replace' = use the price list price, 'override' = keep the typed price, otherwise keep a price above 0
+// Mirrors roundUnitPrice() in php/lookup.php so screen and invoice agree; whole cents avoid float errors
+function roundUnitPrice(price) {
+  var cents = Math.round(price * 100);
+  switch (roundingMethod) {
+    case 'CASH': {
+      return Math.floor((cents + 24) / 50) * 50 / 100; // .25 and .75 go down
+    }
+    case 'ROUND': {
+      return Math.floor((cents + 5) / 10) * 10 / 100;
+    }
+    case 'CEIL': {
+      return Math.floor((cents + 9) / 10) * 10 / 100;
+    }
+    case 'FLOOR': {
+      return Math.floor(cents / 10) * 10 / 100;
+    }
+    default: {
+      return price;
+    }
+  }
+}
+
 function calculatePrice(row, mode) {
   var productId = field(row, 'product').val();
   var currencyId = field(row, 'currency').val();
@@ -1768,6 +1790,15 @@ function calculatePrice(row, mode) {
 function applyRowPrice(row) {
   var price = parseFloat(field(row, 'price').val()) || 0;
   var net = parseFloat(field(row, 'net').val()) || 0;
+
+  // Round every per-kg unit price (price list, typed, bulk) so the screen matches the invoice
+  if (field(row, 'fixedfloat').val() === 'Float') {
+    var rounded = roundUnitPrice(price);
+    if (rounded !== price) {
+      price = rounded;
+      field(row, 'price').val(price.toFixed(2));
+    }
+  }
   var beforeDiscount = field(row, 'fixedfloat').val() === 'Float' ? price * net : price;
   var discount = parseFloat(field(row, 'discount').val()) || 0;
   var total = field(row, 'discount_type').val() === 'percent' ? beforeDiscount - (beforeDiscount * discount / 100) : beforeDiscount - discount;
