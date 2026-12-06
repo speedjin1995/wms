@@ -4386,3 +4386,75 @@ CREATE OR REPLACE TRIGGER `TRG_UPD_WHOLESALES` BEFORE UPDATE ON `wholesales` FOR
 END
 $$
 DELIMITER ;
+
+-- 06/12/2026 --
+CREATE TABLE `payment_methods` (
+  `id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `name` varchar(100) NOT NULL,
+  `customer` int(11) NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_datetime` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_by` int(11) DEFAULT NULL,
+  `modified_datetime` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted` int(1) NOT NULL DEFAULT 0,
+  KEY idx_customer_deleted (customer, deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `payment_methods_log` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `payment_method_id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `customer` int(11) NOT NULL,
+  `action_id` int(1) NOT NULL,
+  `action_by` int(11) DEFAULT NULL,
+  `event_date` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_INS_PAYMENT_METHODS` AFTER INSERT ON `payment_methods` FOR EACH ROW INSERT INTO payment_methods_log (
+  payment_method_id, name, customer, action_id, action_by, event_date
+)
+VALUES (
+  NEW.id, NEW.name, NEW.customer, 1, NEW.created_by, NOW()
+)
+$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER `TRG_UPD_PAYMENT_METHODS` BEFORE UPDATE ON `payment_methods` FOR EACH ROW BEGIN
+  DECLARE action_value INT;
+
+  IF NEW.deleted = 1 THEN
+      SET action_value = 3;
+  ELSE
+      SET action_value = 2;
+  END IF;
+
+  INSERT INTO payment_methods_log (
+      payment_method_id, name, customer, action_id, action_by, event_date
+  )
+  VALUES (
+      NEW.id, NEW.name, NEW.customer, action_value, NEW.modified_by, NOW()
+  );
+END
+$$
+DELIMITER ;
+
+SET SESSION group_concat_max_len = 1000000;
+SELECT GROUP_CONCAT(CONCAT('(', QUOTE(pm.name), ',', c.id, ')')) INTO @pmRows
+FROM companies c
+CROSS JOIN (SELECT 'Cash' AS name UNION ALL SELECT 'Bank Transfer') pm
+WHERE NOT EXISTS (
+  SELECT 1 FROM payment_methods x WHERE x.customer = c.id AND x.name = pm.name AND x.deleted = 0
+);
+SET @pmSql = IF(@pmRows IS NULL, 'DO 0', CONCAT('INSERT INTO payment_methods (name, customer) VALUES ', @pmRows));
+PREPARE pmStmt FROM @pmSql;
+EXECUTE pmStmt;
+DEALLOCATE PREPARE pmStmt;
+
+UPDATE wholesales w
+JOIN payment_methods pm ON pm.customer = w.company AND pm.name = w.payment_method AND pm.deleted = 0
+SET w.payment_method = pm.id, w.modified_at = w.modified_at;
+
+UPDATE wholesales SET payment_method = NULL, modified_at = modified_at WHERE payment_method = 'null' OR payment_method = '';
