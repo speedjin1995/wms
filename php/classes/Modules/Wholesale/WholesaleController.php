@@ -113,6 +113,21 @@ class WholesaleController extends BaseController
             'type' => ($_POST['productType'] ?? '') === 'Export' ? 'Export' : 'Local'
         ];
 
+        // The modal always posts emptyBasketWeight; callers without basket fields leave the saved basket rows unchanged
+        if (isset($_POST['emptyBasketWeight'])) {
+            $basketDetails = [];
+            if (isset($_POST['basketDetails']) && is_array($_POST['basketDetails'])) {
+                foreach ($_POST['basketDetails'] as $basketDetail) {
+                    $basketRowWeight = max(0, floatval($basketDetail['weight'] ?? 0));
+                    $basketRowCount = max(0, intval($basketDetail['count'] ?? 0));
+                    if ($basketRowWeight > 0 || $basketRowCount > 0) {
+                        $basketDetails[] = ['weight' => number_format($basketRowWeight, 2, '.', ''), 'count' => $basketRowCount];
+                    }
+                }
+            }
+            $header['basket_details'] = json_encode($basketDetails);
+        }
+
         $weights = $this->postWeights($status === 'PROCESSING');
         $rejects = $this->postRejects();
         $weightsOut = $status === 'PROCESSING' ? $this->postWeightsOut() : [];

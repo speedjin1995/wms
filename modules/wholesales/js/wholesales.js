@@ -7,6 +7,7 @@ var wholesaleTable;
 var weightCount = 0;
 var rejectCount = 0;
 var weightOutCount = 0;
+var basketRowCount = 0;
 var netFromCalc = false; // true while net is written from gross - tare (not typed by the user)
 var currentProductType = 'Local';
 var productsDataByType = [];
@@ -62,6 +63,7 @@ $(document).ready(function () {
   });
 
   $('#filterSearch').on('click', function () {
+    $('#resultsTitle').text($('#transactionStatusFilter option:selected').text());
     wholesaleTable.ajax.reload();
   });
 
@@ -90,6 +92,7 @@ $(document).ready(function () {
 
     $.post(wholesaleApi, { action: 'get', id: row.data().id }, function (obj) {
       if (obj.status === 'success') {
+        obj.message.total_price_html = row.data().total_price; // formatted per currency, same as the list
         row.child(formatExpandedRow(obj.message)).show();
         tr.addClass('shown');
         populateDetailFilters(obj.message.id, obj.message.weightDetails);
@@ -315,14 +318,40 @@ $(document).ready(function () {
     $('#weightDetailsTable .weight-check').prop('checked', $(this).prop('checked'));
   });
 
+  // Collapsible weigh-in / reject rows
+  $('#weightDetailsTable, #rejectDetailsTable').on('input change', 'input, select', function () {
+    refreshWeightSummary($(this).closest('tr'));
+  });
+
+  $('#weightDetailsTable, #rejectDetailsTable').on('click', '.wd-disc-toggle .btn', function () {
+    $(this).closest('td').find('select[name$="[discount_type]"]').val($(this).attr('data-value')).trigger('change');
+  });
+
+  $('#weightDetailsTable, #rejectDetailsTable').on('click', 'td.wd-summary', function () {
+    openWeightRow($(this).closest('tr'));
+  });
+
+  $('#weightDetailsTable, #rejectDetailsTable').on('click', '.wd-done', function () {
+    closeWeightRow($(this).closest('tr'));
+  });
+
   // Basket tare: average empty basket weight applied to every tare
-  $('#emptyBasketWeight, #basketCount').on('input change', function () {
-    var emptyWeight = parseFloat($('#emptyBasketWeight').val()) || 0;
-    var count = parseInt($('#basketCount').val()) || 0;
-    $('#avgBasketWeight').val((count > 0 ? emptyWeight / count : 0).toFixed(2));
+  $('#addBasketBtn').on('click', function () {
+    addBasketRow(null);
+    updateBasketTotals();
+  });
+
+  $('#basketDetailsTable').on('input change', 'input', updateBasketTotals);
+
+  $('#basketDetailsTable').on('click', '.remove-basket-row', function () {
+    $(this).closest('.basket-row').remove();
+    updateBasketTotals();
   });
 
   $('#applyTareBtn').on('click', function () {
+    if (!checkBasketRows()) {
+      return;
+    }
     var avgWeight = parseFloat($('#avgBasketWeight').val()) || 0;
     if (avgWeight <= 0) {
       toastr.warning(wholesalesText.calculateAverageFirst, 'Warning:');
@@ -349,6 +378,10 @@ function escapeHtml(value) {
 
 function fixed(value) {
   return (parseFloat(value) || 0).toFixed(2);
+}
+
+function formatAmount(value) {
+  return (parseFloat(value) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function isSupplierStatus(status) {
@@ -411,6 +444,7 @@ function entryValidationOptions() {
     },
     highlight: function (element) {
       $(element).addClass('is-invalid');
+      openWeightRow($(element).closest('tr.details')); // a collapsed row would hide the error
       $(element).next('.select2-container').find('.select2-selection').css('border-color', '#dc3545');
     },
     unhighlight: function (element) {
@@ -448,13 +482,24 @@ function tableColumns() {
     data: 'id',
     orderable: false,
     className: 'select-checkbox',
+    responsivePriority: 1,
     render: function (data) {
       return '<input type="checkbox" class="rowCheckbox" value="' + data + '">';
     }
   }];
 
   $.each(wholesalesLookups.columns, function (i, column) {
-    var definition = { data: column.data, visible: column.visible };
+    var className = '';
+    if (column.data.indexOf('total_') === 0) {
+      className = 'text-right text-nowrap';
+    } else if (['serial_no', 'start_time', 'end_time'].indexOf(column.data) !== -1) {
+      className = 'text-nowrap';
+    }
+    if (column.data === 'total_weight') {
+      className += ' net-figure';
+    }
+    // 10000 = plugin default; net weight stays visible after the checkbox and actions
+    var definition = { data: column.data, visible: column.visible, className: className, responsivePriority: column.data === 'total_weight' ? 2 : 10000 };
     // total_price holds per-currency lines joined with <br>
     if (column.data !== 'total_price') {
       definition.render = $.fn.dataTable.render.text();
@@ -479,17 +524,17 @@ function actionButtons(row, compact) {
   var id = parseInt(row.id);
   var buttons = '';
   if (wholesalesPermissions.allowEdit) {
-    buttons += '<button type="button" onclick="edit(' + id + ')" class="btn btn-sm btn-outline-primary" title="' + escapeHtml(wholesalesText.edit) + '"><i class="fas fa-pen"></i></button>';
+    buttons += '<button type="button" onclick="edit(' + id + ')" class="btn btn-sm btn-outline-secondary" title="' + escapeHtml(wholesalesText.edit) + '" aria-label="' + escapeHtml(wholesalesText.edit) + '"><i class="fas fa-pen"></i></button>';
   }
-  buttons += '<button type="button" onclick="openPrint(' + id + ')" class="btn btn-sm btn-outline-secondary" title="' + escapeHtml(wholesalesText.print) + '"><i class="fas fa-print"></i></button>';
+  buttons += '<button type="button" onclick="openPrint(' + id + ')" class="btn btn-sm btn-outline-secondary" title="' + escapeHtml(wholesalesText.print) + '" aria-label="' + escapeHtml(wholesalesText.print) + '"><i class="fas fa-print"></i></button>';
   if (!compact) {
     buttons += '<button type="button" onclick="exportExcel(' + id + ')" class="btn btn-sm btn-outline-success" title="' + escapeHtml(wholesalesText.exportExcel) + '"><i class="fas fa-file-excel"></i></button>';
   }
   if (wholesalesFlags.invoice && wholesalesPermissions.allowPrice && (row.status === 'DISPATCH' || row.status === 'RECEIVING')) {
-    buttons += '<button type="button" onclick="printInvoice(' + id + ')" class="btn btn-sm btn-outline-info" title="' + escapeHtml(wholesalesText.invoice) + '"><i class="fas fa-file-invoice"></i></button>';
+    buttons += '<button type="button" onclick="printInvoice(' + id + ')" class="btn btn-sm btn-outline-secondary" title="' + escapeHtml(wholesalesText.invoice) + '" aria-label="' + escapeHtml(wholesalesText.invoice) + '"><i class="fas fa-file-invoice"></i></button>';
   }
   if (wholesalesPermissions.allowDelete) {
-    buttons += '<button type="button" onclick="deactivate(' + id + ')" class="btn btn-sm btn-outline-danger" title="' + escapeHtml(wholesalesText.delete) + '"><i class="fas fa-trash"></i></button>';
+    buttons += '<button type="button" onclick="deactivate(' + id + ')" class="btn btn-sm btn-outline-danger" title="' + escapeHtml(wholesalesText.delete) + '" aria-label="' + escapeHtml(wholesalesText.delete) + '"><i class="fas fa-trash"></i></button>';
   }
   return buttons;
 }
@@ -518,9 +563,6 @@ function formatExpandedRow(row) {
   var info = function (label, value) {
     return '<div><span class="info-item-label">' + escapeHtml(label) + '</span><span class="info-item-value">' + escapeHtml(value || '-') + '</span></div>';
   };
-  var kg = function (value) {
-    return value ? fixed(value) + ' kg' : '-';
-  };
   var priceHeaders = '<th>' + escapeHtml(t.currency) + '</th><th class="text-right">' + escapeHtml(t.price) + '</th><th class="text-right">' + escapeHtml(t.beforeDisc) + '</th><th class="text-right">' + escapeHtml(t.discount) + '</th><th class="text-right">' + escapeHtml(t.total) + '</th>';
   var photoCell = function (detail) {
     return wholesalesFlags.photo
@@ -542,10 +584,10 @@ function formatExpandedRow(row) {
       '<div class="expanded-header-subtitle">' + escapeHtml(row.customer_supplier || '-') + '</div>' +
     '</div><div class="expanded-actions">' + actionButtons(row, true) + '</div></div>' +
     '<div class="kpi-row">' +
+      '<div class="kpi-card kpi-card-net"><div class="kpi-label">' + escapeHtml(t.totalWeight) + '</div><div class="kpi-value kpi-value-primary">' + formatAmount(row.totalWeight) + ' <span class="kpi-unit">kg</span></div></div>' +
       '<div class="kpi-card"><div class="kpi-label">' + escapeHtml(t.totalItem) + '</div><div class="kpi-value">' + (row.totalItems || 0) + '</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">' + escapeHtml(t.totalWeight) + '</div><div class="kpi-value kpi-value-primary">' + fixed(row.totalWeight) + ' <span class="kpi-unit">Kg</span></div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">' + escapeHtml(t.totalReject) + '</div><div class="kpi-value kpi-value-danger">' + fixed(row.totalReject) + ' <span class="kpi-unit">Kg</span></div></div>' +
-      (showPrice ? '<div class="kpi-card kpi-card-success"><div class="kpi-label">' + escapeHtml(t.totalPrice) + '</div><div class="kpi-value">' + fixed(row.totalPrice) + '</div></div>' : '') +
+      '<div class="kpi-card"><div class="kpi-label">' + escapeHtml(t.totalReject) + '</div><div class="kpi-value' + (row.totalReject > 0 ? ' kpi-value-danger' : '') + '">' + formatAmount(row.totalReject) + ' <span class="kpi-unit">kg</span></div></div>' +
+      (showPrice ? '<div class="kpi-card"><div class="kpi-label">' + escapeHtml(t.totalPrice) + '</div><div class="kpi-value">' + (row.total_price_html || formatAmount(row.totalPrice)) + '</div></div>' : '') +
     '</div>' +
     '<div class="info-section"><div class="info-section-title">' + escapeHtml(t.orderInformation) + '</div><div class="info-grid">' +
       info(t.serialNo, row.serial_no) + info(t.doPoNo, row.po_no) + info(t.vehicleNo, row.vehicle_no) +
@@ -554,10 +596,21 @@ function formatExpandedRow(row) {
     (row.remark ? '<div class="info-remark"><span class="info-item-label">' + escapeHtml(t.remark) + '</span><span class="info-item-value">' + escapeHtml(row.remark) + '</span></div>' : '') +
     '</div>';
 
-  if (wholesalesFlags.basketTare) {
-    html += '<div class="info-section"><div class="info-section-title"><i class="fas fa-shopping-basket mr-1"></i>' + escapeHtml(t.basketTare) + '</div><div class="info-grid">' +
-      info(t.emptyBasketsWeight, kg(row.empty_baskets_weight)) + info(t.basketCount, row.basket_count) + info(t.averageWeight, kg(row.avg_basket_weight)) +
-      '</div></div>';
+  var basketDetails = row.basketDetails || [];
+  if (wholesalesFlags.basketTare && (basketDetails.length || parseFloat(row.empty_baskets_weight) > 0)) {
+    html += '<div class="info-section"><div class="info-section-title">' + escapeHtml(t.basketTare) + '</div>' +
+      '<div class="table-responsive"><table class="table details-table mb-0"><thead><tr>' +
+        '<th>' + escapeHtml(t.no) + '</th>' +
+        '<th class="text-right">' + escapeHtml(t.emptyBasketsWeight) + ' (kg)</th>' +
+        '<th class="text-right">' + escapeHtml(t.basketCount) + '</th>' +
+      '</tr></thead><tbody>';
+    $.each(basketDetails, function (i, basket) {
+      html += '<tr><td>' + (i + 1) + '</td><td class="text-right text-mono">' + fixed(basket.weight) + '</td><td class="text-right text-mono">' + (parseInt(basket.count) || 0) + '</td></tr>';
+    });
+    html += '</tbody><tfoot>' +
+      '<tr><td>' + escapeHtml(t.total) + '</td><td class="text-right text-mono">' + fixed(row.empty_baskets_weight) + '</td><td class="text-right text-mono">' + (parseInt(row.basket_count) || 0) + '</td></tr>' +
+      '<tr><td>' + escapeHtml(t.averageWeight) + ' (kg)</td><td class="text-right text-mono">' + fixed(row.avg_basket_weight) + '</td><td></td></tr>' +
+      '</tfoot></table></div></div>';
   }
 
   // Weighing details (rows carry their values for the product / grade filters)
@@ -594,7 +647,7 @@ function formatExpandedRow(row) {
       '<td class="text-right text-mono">' + fixed(detail.tare) + '</td>' +
       '<td class="text-right text-mono text-primary font-weight-bold">' + fixed(detail.net) + '</td>' +
       (wholesalesFlags.pcsBasket ? '<td class="text-right text-mono">' + (parseInt(detail.no_per_basket) || 0) + '</td>' : '') +
-      (showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + fixed(detail.price) + '</td><td class="text-right text-mono">' + fixed(detail.before_discount) + '</td><td class="text-right text-mono">' + discountText(detail) + '</td><td class="text-right text-mono text-success font-weight-bold">' + fixed(detail.total) + '</td>' : '') +
+      (showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + fixed(detail.price) + '</td><td class="text-right text-mono">' + fixed(detail.before_discount) + '</td><td class="text-right text-mono">' + discountText(detail) + '</td><td class="text-right text-mono font-weight-bold">' + fixed(detail.total) + '</td>' : '') +
       '<td class="text-center text-muted">' + escapeHtml(detail.time) + '</td>' +
       photoCell(detail)
     );
@@ -614,7 +667,7 @@ function formatExpandedRow(row) {
     '<td class="text-right text-mono" id="footTare_' + row.id + '">' + totals.tare.toFixed(2) + '</td>' +
     '<td class="text-right text-mono text-primary" id="footNet_' + row.id + '">' + totals.net.toFixed(2) + '</td>' +
     (wholesalesFlags.pcsBasket ? '<td class="text-right text-mono">' + totals.basket + '</td>' : '') +
-    (showPrice ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totals.before.toFixed(2) + '</td><td class="text-right text-mono text-danger" id="footDiscount_' + row.id + '">' + totals.discount.toFixed(2) + '</td><td class="text-right text-mono text-success" id="footPrice_' + row.id + '">' + totals.total.toFixed(2) + '</td>' : '') +
+    (showPrice ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totals.before.toFixed(2) + '</td><td class="text-right text-mono" id="footDiscount_' + row.id + '">' + totals.discount.toFixed(2) + '</td><td class="text-right text-mono" id="footPrice_' + row.id + '">' + totals.total.toFixed(2) + '</td>' : '') +
     '<td></td>' + (wholesalesFlags.photo ? '<td></td>' : '') +
     '</tr></tfoot></table></div></div>';
 
@@ -622,7 +675,7 @@ function formatExpandedRow(row) {
   if (processing) {
     var outTotals = { gross: 0, tare: 0, net: 0, basket: 0, before: 0, total: 0 };
     html += '<div class="details-section"><div class="details-header">' +
-      '<span class="details-title"><i class="fas fa-sign-out-alt mr-1"></i>' + escapeHtml(t.weighOut) + '</span></div>' +
+      '<span class="details-title">' + escapeHtml(t.weighOut) + '</span></div>' +
       '<div class="table-responsive"><table class="table details-table mb-0"><thead><tr>' +
         '<th>' + escapeHtml(t.product) + '</th><th>' + escapeHtml(t.grade) + '</th>' +
         '<th class="text-right">' + escapeHtml(t.gross) + '</th><th class="text-right">' + escapeHtml(t.tare) + '</th><th class="text-right">' + escapeHtml(t.net) + '</th>' +
@@ -640,7 +693,7 @@ function formatExpandedRow(row) {
         '<td class="text-right text-mono">' + fixed(detail.tare) + '</td>' +
         '<td class="text-right text-mono text-primary font-weight-bold">' + fixed(detail.net) + '</td>' +
         (wholesalesFlags.pcsBasket ? '<td class="text-right text-mono">' + (parseInt(detail.no_per_basket) || 0) + '</td>' : '') +
-        (showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + fixed(detail.price) + '</td><td class="text-right text-mono">' + fixed(detail.before_discount) + '</td><td class="text-right text-mono">' + discountText(detail) + '</td><td class="text-right text-mono text-success font-weight-bold">' + fixed(detail.total) + '</td>' : '') +
+        (showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + fixed(detail.price) + '</td><td class="text-right text-mono">' + fixed(detail.before_discount) + '</td><td class="text-right text-mono">' + discountText(detail) + '</td><td class="text-right text-mono font-weight-bold">' + fixed(detail.total) + '</td>' : '') +
         '<td class="text-center text-muted">' + escapeHtml(detail.time) + '</td>' +
         photoCell(detail) +
         '</tr>';
@@ -658,7 +711,7 @@ function formatExpandedRow(row) {
       '<td class="text-right text-mono">' + outTotals.tare.toFixed(2) + '</td>' +
       '<td class="text-right text-mono text-primary">' + outTotals.net.toFixed(2) + '</td>' +
       (wholesalesFlags.pcsBasket ? '<td class="text-right text-mono">' + outTotals.basket + '</td>' : '') +
-      (showPrice ? '<td></td><td></td><td class="text-right text-mono">' + outTotals.before.toFixed(2) + '</td><td></td><td class="text-right text-mono text-success">' + outTotals.total.toFixed(2) + '</td>' : '') +
+      (showPrice ? '<td></td><td></td><td class="text-right text-mono">' + outTotals.before.toFixed(2) + '</td><td></td><td class="text-right text-mono">' + outTotals.total.toFixed(2) + '</td>' : '') +
       '<td></td>' + (wholesalesFlags.photo ? '<td></td>' : '') +
       '</tr></tfoot></table></div></div>';
   }
@@ -667,7 +720,7 @@ function formatExpandedRow(row) {
   var rejectColspan = 6 + (showPrice ? 5 : 0) + (wholesalesFlags.photo ? 1 : 0);
   var rejectTotals = { gross: 0, tare: 0, net: 0, before: 0, total: 0 };
   html += '<div class="details-section"><div class="details-header">' +
-    '<span class="details-title details-title-danger"><i class="fas fa-times-circle mr-1"></i>' + escapeHtml(t.rejectDetails) + '</span></div>' +
+    '<span class="details-title">' + escapeHtml(t.rejectDetails) + '</span></div>' +
     '<div class="table-responsive"><table class="table details-table mb-0"><thead><tr>' +
       '<th>' + escapeHtml(t.product) + '</th><th>' + escapeHtml(t.grade) + '</th>' +
       '<th class="text-right">' + escapeHtml(t.gross) + '</th><th class="text-right">' + escapeHtml(t.tare) + '</th><th class="text-right">' + escapeHtml(t.net) + '</th>' +
@@ -677,17 +730,17 @@ function formatExpandedRow(row) {
     '</tr></thead><tbody>';
 
   if (!row.rejectDetails.length) {
-    html += '<tr><td colspan="' + rejectColspan + '" class="details-empty"><i class="fas fa-check-circle"></i> ' + escapeHtml(t.noRejectItems) + '</td></tr>';
+    html += '<tr><td colspan="' + rejectColspan + '" class="details-empty">' + escapeHtml(t.noRejectItems) + '</td></tr>';
   }
 
   $.each(row.rejectDetails, function (i, detail) {
     html += '<tr>' +
       '<td>' + escapeHtml(detail.product_name) + '</td>' +
-      '<td><span class="grade-badge grade-badge-danger">' + escapeHtml(detail.grade) + '</span></td>' +
+      '<td><span class="grade-badge">' + escapeHtml(detail.grade) + '</span></td>' +
       '<td class="text-right text-mono">' + fixed(detail.gross) + '</td>' +
       '<td class="text-right text-mono">' + fixed(detail.tare) + '</td>' +
       '<td class="text-right text-mono text-danger font-weight-bold">' + fixed(detail.net) + '</td>' +
-      (showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + fixed(detail.price) + '</td><td class="text-right text-mono">' + fixed(detail.before_discount) + '</td><td class="text-right text-mono">' + discountText(detail) + '</td><td class="text-right text-mono text-danger font-weight-bold">' + fixed(detail.total) + '</td>' : '') +
+      (showPrice ? '<td>' + escapeHtml(detail.currency_name) + '</td><td class="text-right text-mono">' + fixed(detail.price) + '</td><td class="text-right text-mono">' + fixed(detail.before_discount) + '</td><td class="text-right text-mono">' + discountText(detail) + '</td><td class="text-right text-mono font-weight-bold">' + fixed(detail.total) + '</td>' : '') +
       '<td class="text-center text-muted">' + escapeHtml(detail.time) + '</td>' +
       photoCell(detail) +
       '</tr>';
@@ -705,7 +758,7 @@ function formatExpandedRow(row) {
       '<td class="text-right text-mono">' + rejectTotals.gross.toFixed(2) + '</td>' +
       '<td class="text-right text-mono">' + rejectTotals.tare.toFixed(2) + '</td>' +
       '<td class="text-right text-mono text-danger">' + rejectTotals.net.toFixed(2) + '</td>' +
-      (showPrice ? '<td></td><td></td><td class="text-right text-mono">' + rejectTotals.before.toFixed(2) + '</td><td></td><td class="text-right text-mono text-danger">' + rejectTotals.total.toFixed(2) + '</td>' : '') +
+      (showPrice ? '<td></td><td></td><td class="text-right text-mono">' + rejectTotals.before.toFixed(2) + '</td><td></td><td class="text-right text-mono">' + rejectTotals.total.toFixed(2) + '</td>' : '') +
       '<td></td>' + (wholesalesFlags.photo ? '<td></td>' : '') +
       '</tr></tfoot>';
   }
@@ -790,8 +843,7 @@ function resetForm() {
   $('#productType').val('Local');
   currentProductType = 'Local';
   $('#endTimePicker').datetimepicker('clear');
-  $('#emptyBasketWeight, #avgBasketWeight').val('0.00');
-  $('#basketCount').val('0');
+  loadBasketRows([]);
   $('#selectAllWeightCheckbox').prop('checked', false);
 }
 
@@ -806,6 +858,7 @@ function clearDetailRows() {
 
 function newEntry() {
   resetForm();
+  $('#extendModalTitle').text(wholesalesText.addNewEntry);
   $('#status').val('DISPATCH').trigger('change');
   $('#location').val(wholesalesLookups.userLocationId || '').trigger('change');
   $('#startTimePicker').datetimepicker('date', moment());
@@ -826,6 +879,7 @@ function edit(id) {
 
     var record = obj.message;
     resetForm();
+    $('#extendModalTitle').text(wholesalesText.edit + ' ' + record.serial_no);
     $('#id').val(record.id);
     $('#serialNo').val(record.serial_no);
     $('#category').val(record.category || '').trigger('change');
@@ -843,9 +897,7 @@ function edit(id) {
     $('#location').val(record.location || '').trigger('change');
     $('#remarks').val(record.remark || '');
     $('#remarks2').val(record.remarks2 || '');
-    $('#emptyBasketWeight').val(record.empty_baskets_weight || '0.00');
-    $('#basketCount').val(record.basket_count || '0');
-    $('#avgBasketWeight').val(record.avg_basket_weight || '0.00');
+    loadBasketRows(record.basketDetails || []);
 
     if (record.other_vehicle && record.vehicle_no) {
       $('#vehicle').val('OTHERS').trigger('change');
@@ -906,16 +958,19 @@ function saveEntry() {
     var row = $(this);
     if (!field(row, 'product').val() || !field(row, 'grade_id').val() || !(parseFloat(field(row, 'gross').val()) > 0)) {
       weightRowError = true;
+      openWeightRow(row);
       return false;
     }
     if (parseFloat(field(row, 'net').val()) < 0) {
       netError = true;
+      openWeightRow(row);
       return false;
     }
   });
   $('#rejectDetailsTable tr').each(function () {
     if (parseFloat(field($(this), 'net').val()) < 0) {
       netError = true;
+      openWeightRow($(this));
       return false;
     }
   });
@@ -925,6 +980,7 @@ function saveEntry() {
     $('#weightDetailsTable tr').each(function () {
       if (!field($(this), 'supplier').val()) {
         processingError = wholesalesText.supplierRowError;
+        openWeightRow($(this));
         return false;
       }
     });
@@ -956,6 +1012,9 @@ function saveEntry() {
   }
   if (netError) {
     toastr.error(wholesalesText.negativeNetError, 'Validation Error:');
+    return;
+  }
+  if (wholesalesFlags.basketTare && !checkBasketRows()) {
     return;
   }
 
@@ -1195,55 +1254,61 @@ function addDetailRow(type, detail, fileInput) {
     hiddenKeys.push('currency', 'price', 'before_discount', 'discount_type', 'discount', 'total');
   }
 
+  var t = wholesalesText;
+  var cell = function (className, label, content) {
+    return '<td class="' + className + '" data-label="' + escapeHtml(label) + '">' + content + '</td>';
+  };
+
   var cells = isWeight
-    ? '<td class="text-center"><input type="checkbox" class="weight-check"></td>'
-    : '<td class="text-center row-no"></td>';
+    ? '<td class="wd-sel text-center"><input type="checkbox" class="weight-check"></td>'
+    : '<td class="wd-sel text-center row-no"></td>';
   cells += '<td style="display:none">' + $.map(hiddenKeys, hidden).join('') + '</td>';
 
   if (isWeight) {
-    cells += '<td class="processing-col"' + (isProcessing() ? '' : ' style="display:none"') + '><select class="form-control detail-select" name="' + name('supplier') + '">' + supplierOptions() + '</select></td>';
+    cells += '<td class="processing-col wd-supplier" data-label="' + escapeHtml(t.supplier) + '"' + (isProcessing() ? '' : ' style="display:none"') + '><select class="form-control detail-select" name="' + name('supplier') + '">' + supplierOptions() + '</select></td>';
   }
 
   if (isReject) {
-    cells += '<td>' + escapeHtml(d.product_name) + '</td><td>' + escapeHtml(d.grade) + '</td>';
+    cells += cell('wd-product', t.product, '<input type="text" class="form-control" value="' + escapeHtml(d.product_name) + '" readonly>') +
+      cell('wd-grade', t.grade, '<input type="text" class="form-control" value="' + escapeHtml(d.grade) + '" readonly>');
   } else {
-    cells += '<td><select class="form-control detail-select" name="' + name('product') + '">' + productOptions(d.product, d.product_name) + '</select></td>' +
-      '<td><select class="form-control detail-select" name="' + name('grade_id') + '">' + gradeOptions(d.product, d.grade_id, d.grade) + '</select></td>';
+    cells += cell('wd-product', t.product, '<select class="form-control detail-select" name="' + name('product') + '">' + productOptions(d.product, d.product_name) + '</select>') +
+      cell('wd-grade', t.grade, '<select class="form-control detail-select" name="' + name('grade_id') + '">' + gradeOptions(d.product, d.grade_id, d.grade) + '</select>');
   }
 
-  cells += '<td>' + number('gross') + '</td><td>' + number('tare') + '</td><td>' + number('net', isReject ? ' readonly' : '') + '</td>';
+  cells += cell('wd-gross', t.gross, number('gross')) + cell('wd-tare', t.tare, number('tare')) + cell('wd-net', t.net, number('net', isReject ? ' readonly' : ''));
 
   if (!isReject && wholesalesFlags.pcsBasket) {
-    cells += '<td><input type="number" class="form-control" name="' + name('no_basket') + '" step="1" min="0" value="' + (parseInt(d.no_basket) || 0) + '"></td>';
+    cells += cell('wd-pcs', t.pcsBasket, '<input type="number" class="form-control" name="' + name('no_basket') + '" step="1" min="0" value="' + (parseInt(d.no_basket) || 0) + '">');
   }
 
   if (wholesalesFlags.showPrice) {
-    cells += '<td><select class="form-control detail-select" name="' + name('currency') + '">' + currencyOptions() + '</select></td>' +
-      '<td>' + number('price', isReject ? ' readonly' : '') + '</td>' +
-      '<td>' + number('before_discount', ' readonly') + '</td>' +
-      '<td><div class="input-group input-group-sm">' +
+    cells += cell('wd-currency', t.currency, '<select class="form-control detail-select" name="' + name('currency') + '">' + currencyOptions() + '</select>') +
+      cell('wd-price', t.price, number('price', isReject ? ' readonly' : '')) +
+      cell('wd-before', t.beforeDisc, number('before_discount', ' readonly')) +
+      cell('wd-discount', t.discount, '<div class="input-group">' +
         '<select class="form-control" name="' + name('discount_type') + '" style="max-width:60px;"><option value="fixed">Fix</option><option value="percent">%</option></select>' +
         number('discount') +
-      '</div></td>' +
-      '<td>' + number('total', ' readonly') + '</td>';
+      '</div>') +
+      cell('wd-total', t.total, number('total', ' readonly'));
   }
 
-  cells += '<td><input type="time" class="form-control" name="' + name('time') + '" value="' + escapeHtml(d.time) + '"></td>';
+  cells += cell('wd-time', t.time, '<input type="time" class="form-control" name="' + name('time') + '" value="' + escapeHtml(d.time) + '">');
 
   if (wholesalesFlags.photo) {
-    cells += '<td class="text-nowrap">' +
+    cells += '<td class="wd-photo text-nowrap">' +
       '<input type="file" name="' + fileName + '" accept=".png,.jpg,.jpeg" style="display:none">' +
-      (d.photoPath ? '<a href="' + photoUrl(d.photoPath) + '" target="_blank" class="btn btn-success btn-sm mr-1"><i class="fas fa-image"></i></a>' : '') +
-      '<button type="button" class="btn btn-info btn-sm photo-btn"><i class="fas fa-camera"></i></button>' +
+      (d.photoPath ? '<a href="' + photoUrl(d.photoPath) + '" target="_blank" class="btn btn-sm btn-light mr-1" title="' + escapeHtml(t.viewPhoto) + '"><i class="fas fa-image"></i></a>' : '') +
+      '<button type="button" class="btn btn-modern btn-modern-secondary btn-sm photo-btn" title="' + escapeHtml(t.capturePhoto) + '" aria-label="' + escapeHtml(t.capturePhoto) + '"><i class="fas fa-camera"></i></button>' +
       '<span class="photo-status"></span>' +
       '</td>';
   }
 
-  cells += '<td class="text-nowrap">' +
+  cells += '<td class="wd-actions text-nowrap">' +
     (isReject
-      ? '<button type="button" class="btn btn-success btn-sm accept-row"><i class="fas fa-check"></i></button> '
-      : (isWeight ? '<button type="button" class="btn btn-warning btn-sm reject-row"><i class="fas fa-times"></i></button> ' : '')) +
-    '<button type="button" class="btn btn-danger btn-sm remove-row"><i class="fas fa-trash"></i></button>' +
+      ? '<button type="button" class="btn btn-modern btn-modern-success btn-sm accept-row"><i class="fas fa-check"></i></button> '
+      : (isWeight ? '<button type="button" class="btn btn-modern btn-modern-warning btn-sm reject-row"><i class="fas fa-times"></i></button> ' : '')) +
+    '<button type="button" class="btn btn-modern btn-modern-danger btn-sm remove-row"><i class="fas fa-trash"></i></button>' +
     '</td>';
 
   var row = $('<tr class="details">' + cells + '</tr>');
@@ -1276,9 +1341,215 @@ function addDetailRow(type, detail, fileInput) {
     width: '100%'
   });
 
+  if (!isWeightOut(type)) {
+    addWeightRowChrome(row);
+    // A row added by the user opens for editing; saved rows stay collapsed
+    if (!detail) {
+      openWeightRow(row);
+    }
+  }
+
   renumberRows();
   updateTotals();
   return row;
+}
+
+function isWeightOut(type) {
+  return type === 'weightOut';
+}
+
+// Adds the summary line, group labels and Done button to a weigh-in or reject row (safe to call twice)
+function addWeightRowChrome(row) {
+  if (row.children('td.wd-summary').length > 0) {
+    return;
+  }
+  var t = wholesalesText;
+  var cols = ['name', 'gross', 'tare', 'net'];
+  if (wholesalesFlags.pcsBasket) {
+    cols.push('pcs');
+  }
+  if (wholesalesFlags.showPrice) {
+    cols = cols.concat(['cur', 'price', 'before', 'disc', 'total']);
+  }
+  cols.push('time', 'icons');
+
+  var summary = $('<td class="wd-summary"></td>');
+  $.each(cols, function (i, col) {
+    summary.append($('<span></span>').addClass('ws-' + col));
+  });
+  summary.find('.ws-icons').html('<i class="fas fa-camera ws-photo mr-2"></i><i class="fas fa-chevron-down"></i>');
+  if (!wholesalesFlags.photo) {
+    summary.find('.ws-photo').hide();
+  }
+  row.append(summary);
+
+  row.append($('<td class="wd-group wd-group-item"></td>').text(t.item));
+  row.append($('<td class="wd-group wd-group-weight"></td>').text(t.weightKg));
+  var priceGroup = $('<td class="wd-group wd-group-price"></td>').text(t.pricing);
+  if (!wholesalesFlags.showPrice) {
+    priceGroup.hide();
+  }
+  row.append(priceGroup);
+
+  var discountType = row.find('select[name$="[discount_type]"]');
+  var discountToggle = $('<div class="wd-disc-toggle btn-group btn-group-sm mr-2"></div>');
+  discountType.find('option').each(function () {
+    discountToggle.append($('<button type="button" class="btn btn-outline-secondary"></button>').attr('data-value', $(this).val()).text($(this).text()));
+  });
+  discountType.after(discountToggle);
+
+  row.find('td.wd-actions').append($('<button type="button" class="btn btn-modern btn-modern-primary btn-sm wd-done"></button>').text(t.done));
+  refreshWeightSummary(row);
+}
+
+// Copies the row's current input values into its summary line
+function refreshWeightSummary(row) {
+  var summary = row.children('td.wd-summary');
+  if (summary.length === 0) {
+    return;
+  }
+  var num = function (key) {
+    return parseFloat(field(row, key).val()) || 0;
+  };
+  var pickedText = function (key) {
+    var select = row.find('select[name$="[' + key + ']"]');
+    if (!select.val()) {
+      return '';
+    }
+    return select.find('option:selected').text();
+  };
+
+  // Reject rows have a fixed product and grade instead of selects
+  var product = row.find('select[name$="[product]"]').length ? pickedText('product') : field(row, 'product_name').val();
+  var grade = row.find('select[name$="[grade_id]"]').length ? pickedText('grade_id') : field(row, 'grade').val();
+  var name = [product, grade].filter(Boolean).join(' · ');
+  var supplier = pickedText('supplier');
+  if (supplier) {
+    name = supplier + ' — ' + name;
+  }
+  var before = num('before_discount');
+  var discount = num('discount');
+  if (field(row, 'discount_type').val() === 'percent') {
+    discount = before * discount / 100;
+  }
+  var fileInput = row.find('input[type="file"]')[0];
+  var hasPhoto = !!field(row, 'photoPath').val() || !!(fileInput && fileInput.files && fileInput.files.length);
+  var currency = pickedText('currency');
+
+  summary.find('.ws-name').text(name || '—');
+  summary.find('.ws-gross').text(num('gross').toFixed(2));
+  summary.find('.ws-tare').text(num('tare').toFixed(2));
+  summary.find('.ws-net').text(num('net').toFixed(2));
+  summary.find('.ws-pcs').text(parseInt(field(row, 'no_basket').val()) || 0);
+  summary.find('.ws-cur').text(currency);
+  summary.find('.ws-price').text(num('price').toFixed(2));
+  summary.find('.ws-before').text(before.toFixed(2));
+  summary.find('.ws-disc').text(discount.toFixed(2));
+  summary.find('.ws-total').text(num('total').toFixed(2));
+  summary.find('.ws-time').text(field(row, 'time').val() || '');
+  summary.find('.ws-photo').toggleClass('text-success', hasPhoto);
+
+  var pricingLabel = wholesalesText.pricing;
+  if (currency) {
+    pricingLabel += ' (' + currency + ')';
+  }
+  row.children('td.wd-group-price').text(pricingLabel);
+  var discountType = field(row, 'discount_type').val();
+  row.find('.wd-disc-toggle .btn').each(function () {
+    $(this).toggleClass('active', $(this).attr('data-value') === discountType);
+  });
+}
+
+// Only one row per table is open for editing at a time
+function openWeightRow(row) {
+  row.siblings('tr.editing').removeClass('editing');
+  row.addClass('editing');
+}
+
+function closeWeightRow(row) {
+  row.removeClass('editing');
+  refreshWeightSummary(row);
+}
+
+// ============================================================================
+// BASKET TARE
+// ============================================================================
+
+function loadBasketRows(details) {
+  $('#basketDetailsTable').empty();
+  basketRowCount = 0;
+  $.each(details, function (i, detail) {
+    addBasketRow(detail);
+  });
+  if (details.length === 0) {
+    addBasketRow(null);
+  }
+  updateBasketTotals();
+}
+
+function addBasketRow(detail) {
+  var t = wholesalesText;
+  var n = 'basketDetails[' + (basketRowCount++) + ']';
+  var weight = detail ? fixed(detail.weight) : '';
+  var count = detail ? (parseInt(detail.count) || 0) : '';
+  var row = $('<div class="basket-row d-flex flex-wrap align-items-center py-2 border-bottom">' +
+    '<span class="basket-row-no text-muted text-center mr-3"></span>' +
+    '<input type="number" class="form-control w-auto text-right mr-2 basket-weight" step="0.01" min="0" placeholder="0.00">' +
+    '<span class="basket-row-unit text-muted mr-3">kg</span>' +
+    '<span class="basket-row-op text-muted mr-3">&divide;</span>' +
+    '<input type="number" class="form-control w-auto text-right mr-2 basket-count" step="1" min="0" placeholder="0">' +
+    '<span class="basket-row-unit text-muted mr-3"><i class="fas fa-shopping-basket"></i></span>' +
+    '<span class="basket-row-op text-muted mr-3">=</span>' +
+    '<span class="basket-row-avg font-weight-bold mr-3"></span>' +
+    '<button type="button" class="btn btn-modern btn-modern-danger btn-sm remove-basket-row"><i class="fas fa-trash"></i></button>' +
+    '</div>');
+  row.find('.basket-weight').attr({ name: n + '[weight]', 'aria-label': t.emptyBasketsWeight }).val(weight);
+  row.find('.basket-count').attr({ name: n + '[count]', 'aria-label': t.basketCount }).val(count);
+  row.find('.remove-basket-row').attr({ title: t.delete, 'aria-label': t.delete });
+  $('#basketDetailsTable').append(row);
+}
+
+function updateBasketTotals() {
+  // Whole hundredths avoid float errors when rounding the average
+  var totalCents = 0;
+  var totalCount = 0;
+  $('#basketDetailsTable .basket-row').each(function (index) {
+    var cents = Math.round((parseFloat($(this).find('.basket-weight').val()) || 0) * 100);
+    var count = parseInt($(this).find('.basket-count').val()) || 0;
+    var rowAvg = 0;
+    if (count > 0) {
+      rowAvg = Math.round(cents / count) / 100;
+    }
+    $(this).find('.basket-row-no').text(index + 1);
+    $(this).find('.basket-row-avg').text(rowAvg.toFixed(2) + ' kg');
+    totalCents += cents;
+    totalCount += count;
+  });
+  var avg = 0;
+  if (totalCount > 0) {
+    avg = Math.round(totalCents / totalCount) / 100;
+  }
+  $('#emptyBasketWeight').val((totalCents / 100).toFixed(2));
+  $('#basketCount').val(totalCount);
+  $('#avgBasketWeight').val(avg.toFixed(2));
+}
+
+// A row needs both weight and count, or neither; a half-filled row distorts the average
+function checkBasketRows() {
+  var badRow = 0;
+  $('#basketDetailsTable .basket-row').each(function (index) {
+    var weight = parseFloat($(this).find('.basket-weight').val()) || 0;
+    var count = parseInt($(this).find('.basket-count').val()) || 0;
+    if (!(weight > 0 && count > 0) && !(weight === 0 && count === 0)) {
+      badRow = index + 1;
+      return false;
+    }
+  });
+  if (badRow) {
+    toastr.error(wholesalesText.basketRowIncomplete + ' ' + badRow, 'Validation Error:');
+    return false;
+  }
+  return true;
 }
 
 // Field values of a row keyed by field name
@@ -1318,7 +1589,11 @@ function moveDetailRow(row, toType) {
   }
 
   removeDetailRow(row, toType === 'reject' ? 'weight' : 'reject');
-  addDetailRow(toType, data, fileInput);
+  var newRow = addDetailRow(toType, data, fileInput);
+  // A row added directly as reject comes back without a product, so open it to pick one
+  if (toType === 'weight' && !data.product) {
+    openWeightRow(newRow);
+  }
 }
 
 function removeDetailRow(row, type) {
@@ -1360,6 +1635,9 @@ function updateTotals() {
   sumDetailRows('#weightDetailsTable', 'Weight');
   sumDetailRows('#rejectDetailsTable', 'Reject');
   sumDetailRows('#weightOutDetailsTable', 'Out');
+  $('#weightDetailsTable tr.details, #rejectDetailsTable tr.details').each(function () {
+    refreshWeightSummary($(this));
+  });
 }
 
 function sumDetailRows(tableId, suffix) {

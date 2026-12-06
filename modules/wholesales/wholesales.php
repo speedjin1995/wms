@@ -76,8 +76,10 @@ if (!empty($lookups['columnSetup'])) {
   <div class="container-fluid"></div>
 </div>
 
+<link rel="stylesheet" href="modules/wholesales/wholesales.css?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>">
+
 <!-- Main content -->
-<div class="content page-modern">
+<div class="content page-modern" id="wholesalesPage">
   <div class="container-fluid">
     <!-- Filter Card -->
     <div class="card filter-card">
@@ -152,9 +154,7 @@ if (!empty($lookups['columnSetup'])) {
             <label class="filter-label"><?=$t('other_vehicle_no_code')?></label>
             <input type="text" class="form-control" id="otherVehicleNoFilter" placeholder="<?=$t('please_enter_vehicle_no_code')?>">
           </div>
-        </div>
 
-        <div class="filter-row mt-3">
           <div class="filter-group">
             <label class="filter-label"><?=$t('category_code')?></label>
             <select class="form-control select2" id="categoryFilter">
@@ -201,13 +201,8 @@ if (!empty($lookups['columnSetup'])) {
               <?php } ?>
             </select>
           </div>
-        </div>
 
-        <div class="filter-row mt-3">
-          
-
-          <div class="filter-group filter-group-action" style="margin-left:auto;">
-            <label class="filter-label">&nbsp;</label>
+          <div class="filter-group filter-group-action">
             <button type="button" class="btn btn-filter btn-filter-primary" id="filterSearch">
               <i class="fas fa-search"></i> <?=$t('search_code')?>
             </button>
@@ -220,7 +215,7 @@ if (!empty($lookups['columnSetup'])) {
     <div class="card results-card show-dt-controls">
       <div class="card-header">
         <div class="results-header-left">
-          <h3 class="results-title"><i class="fas fa-list"></i> <?=$t('wholesales_code')?></h3>
+          <h3 class="results-title" id="resultsTitle"><?=$t('dispatch_code')?></h3>
         </div>
         <div class="results-header-right d-flex" style="gap: 0.5rem;">
           <div class="dropdown">
@@ -264,11 +259,11 @@ if (!empty($lookups['columnSetup'])) {
 
 <!-- Add / Edit Modal -->
 <div class="modal fade modal-modern" id="extendModal">
-  <div class="modal-dialog modal-xl" style="max-width: 98vw; width: 98vw; margin: 1vh auto;">
+  <div class="modal-dialog modal-xl" style="width: 98vw; margin: 1vh auto;">
     <div class="modal-content">
       <form role="form" id="extendForm">
         <div class="modal-header">
-          <h5 class="modal-title"><i class="fas fa-weight mr-2 text-muted"></i><?=$t('add_new_entry_code')?></h5>
+          <h5 class="modal-title"><i class="fas fa-weight mr-2 text-muted"></i><span id="extendModalTitle"><?=$t('add_new_entry_code')?></span></h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
@@ -487,33 +482,26 @@ if (!empty($lookups['columnSetup'])) {
           <!-- Basket Tare Calculation Section -->
           <div class="modal-section" <?=$flags['basketTare'] ? '' : 'style="display:none;"'?>>
             <h6 class="section-title"><i class="fas fa-shopping-basket mr-2"></i><?=$t('basket_tare_calculation_code', 'Basket Tare Calculation')?></h6>
-            <div class="row align-items-end">
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$t('empty_baskets_weight_code', 'Empty Baskets Weight')?> (kg)</label>
-                  <input type="number" class="form-control" id="emptyBasketWeight" name="emptyBasketWeight" step="0.01" min="0" value="0.00" placeholder="0.00">
-                </div>
+            <div id="basketDetailsTable"></div>
+            <button type="button" class="btn btn-modern btn-modern-secondary btn-sm mt-2" id="addBasketBtn">
+              <i class="fas fa-plus mr-1"></i><?=$t('add_basket_code', 'Add Basket')?>
+            </button>
+            <div class="basket-summary d-flex flex-wrap align-items-end mt-3 px-3 py-2 bg-light border rounded">
+              <div class="d-flex flex-column mr-5">
+                <label class="form-label-modern mb-0 text-nowrap" for="emptyBasketWeight"><?=$t('total_weight_code', 'Total Weight')?> (kg)</label>
+                <input type="number" class="form-control-plaintext font-weight-bold p-0" id="emptyBasketWeight" name="emptyBasketWeight" step="0.01" value="0.00" readonly>
               </div>
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$t('basket_count_code', 'Basket Count')?></label>
-                  <input type="number" class="form-control" id="basketCount" name="basketCount" step="1" min="0" value="0" placeholder="0">
-                </div>
+              <div class="d-flex flex-column mr-5">
+                <label class="form-label-modern mb-0 text-nowrap" for="basketCount"><?=$t('basket_count_code', 'Basket Count')?></label>
+                <input type="number" class="form-control-plaintext font-weight-bold p-0" id="basketCount" name="basketCount" step="1" value="0" readonly>
               </div>
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern"><?=$t('average_weight_code', 'Average Weight')?> (kg)</label>
-                  <input type="number" class="form-control" id="avgBasketWeight" name="avgBasketWeight" step="0.01" value="0.00" readonly style="background-color:#e9ecef;">
-                </div>
+              <div class="basket-summary-avg d-flex flex-column mr-5">
+                <label class="form-label-modern mb-0 text-nowrap" for="avgBasketWeight"><?=$t('average_weight_code', 'Average Weight')?> (kg)</label>
+                <input type="number" class="form-control-plaintext font-weight-bold text-primary p-0" id="avgBasketWeight" name="avgBasketWeight" step="0.01" value="0.00" readonly>
               </div>
-              <div class="col-md-3">
-                <div class="form-group-modern">
-                  <label class="form-label-modern">&nbsp;</label>
-                  <button type="button" class="btn btn-modern btn-modern-primary btn-block" id="applyTareBtn">
-                    <i class="fas fa-sync-alt mr-1"></i><?=$t('apply_to_tare_code', 'Apply to Tare')?>
-                  </button>
-                </div>
-              </div>
+              <button type="button" class="btn btn-modern btn-modern-secondary btn-sm ml-auto" id="applyTareBtn">
+                <i class="fas fa-sync-alt mr-1"></i><?=$t('apply_to_tare_code', 'Apply to Tare')?>
+              </button>
             </div>
           </div>
 
@@ -524,20 +512,39 @@ if (!empty($lookups['columnSetup'])) {
               <div class="d-flex align-items-center" style="gap:0.5rem;">
                 <?php if ($showPrice) { ?>
                 <div class="d-flex align-items-center">
-                  <label class="form-label-modern mb-0 mr-2" style="font-size:0.75rem;"><?=$t('unit_price_code')?></label>
+                  <label class="form-label-modern mb-0 mr-2" for="bulkUnitPrice"><?=$t('unit_price_code')?></label>
                   <input type="number" class="form-control form-control-sm" id="bulkUnitPrice" step="0.01" placeholder="0.00" style="width:100px;">
                 </div>
                 <?php } ?>
-                <button type="button" class="btn btn-modern btn-modern-primary btn-sm" id="addWeightBtn">
+                <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="addWeightBtn">
                   <i class="fas fa-plus mr-1"></i><?=$t('add_weight_code')?>
                 </button>
               </div>
             </div>
-            <div class="table-responsive">
-              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
-                <thead class="thead-light">
-                  <tr class="text-center">
-                    <th style="width:3%;"><input type="checkbox" id="selectAllWeightCheckbox"></th>
+            <div class="wd-list border rounded mb-3 bg-white<?=$showPrice ? '' : ' wd-noprice'?>">
+              <div class="wd-list-head d-flex align-items-center px-3 py-2 border-bottom text-muted">
+                <span class="ws-sel"><input type="checkbox" id="selectAllWeightCheckbox"></span>
+                <span class="ws-name"><?=$t('product_code')?> · <?=$t('grade_code')?></span>
+                <span class="ws-gross"><?=$t('gross_code')?></span>
+                <span class="ws-tare"><?=$t('tare_code')?></span>
+                <span class="ws-net"><?=$t('net_code')?></span>
+                <?php if ($flags['pcsBasket']) { ?>
+                <span class="ws-pcs"><?=$t('pcs_basket_code', 'Pcs/Basket')?></span>
+                <?php } ?>
+                <?php if ($showPrice) { ?>
+                <span class="ws-cur"><?=$t('currency_code')?></span>
+                <span class="ws-price"><?=$t('price_code')?></span>
+                <span class="ws-before"><?=$t('before_disc_code', 'Before Disc')?></span>
+                <span class="ws-disc"><?=$t('discount_code', 'Discount')?></span>
+                <span class="ws-total"><?=$t('total_code')?></span>
+                <?php } ?>
+                <span class="ws-time"><?=$t('time_code')?></span>
+                <span class="ws-icons"></span>
+              </div>
+              <table class="table mb-0 wd-cards">
+                <thead>
+                  <tr>
+                    <th style="width:3%;"></th>
                     <th class="processing-col" style="width:11%; display:none;"><?=$t('supplier_code')?></th>
                     <th style="width:11%;"><?=$t('product_code')?></th>
                     <th style="width:8%;"><?=$t('grade_code')?></th>
@@ -562,29 +569,21 @@ if (!empty($lookups['columnSetup'])) {
                   </tr>
                 </thead>
                 <tbody id="weightDetailsTable"></tbody>
-                <tfoot class="bg-light font-weight-bold" id="weightDetailsFooter">
-                  <tr class="text-center">
-                    <td class="processing-col" style="display:none;"></td>
-                    <td colspan="3" class="text-right"><?=$t('total_code')?></td>
-                    <td id="totalWeightGross">0.00</td>
-                    <td id="totalWeightTare">0.00</td>
-                    <td class="text-primary font-weight-bold" id="totalWeightNet">0.00</td>
-                    <?php if ($flags['pcsBasket']) { ?>
-                    <td id="totalWeightBasket">0</td>
-                    <?php } ?>
-                    <?php if ($showPrice) { ?>
-                    <td></td>
-                    <td></td>
-                    <td class="font-weight-bold" id="totalWeightBeforeDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalWeightDiscount">0.00</td>
-                    <td class="text-success font-weight-bold" id="totalWeightPrice">0.00</td>
-                    <?php } ?>
-                    <td></td>
-                    <?php if ($flags['photo']) { ?><td></td><?php } ?>
-                    <td></td>
-                  </tr>
-                </tfoot>
               </table>
+            </div>
+            <div class="wd-totals d-flex flex-wrap align-items-center py-1 text-muted" id="weightDetailsFooter">
+              <span class="wd-totals-title d-none"><?=$t('total_code')?></span>
+              <span class="mr-4"><?=$t('gross_code')?> <b class="text-dark ml-1" id="totalWeightGross">0.00</b></span>
+              <span class="mr-4"><?=$t('tare_code')?> <b class="text-dark ml-1" id="totalWeightTare">0.00</b></span>
+              <span class="mr-4"><?=$t('net_code')?> <b class="text-primary ml-1" id="totalWeightNet">0.00</b></span>
+              <?php if ($flags['pcsBasket']) { ?>
+              <span class="mr-4"><?=$t('pcs_basket_code', 'Pcs/Basket')?> <b class="text-dark ml-1" id="totalWeightBasket">0</b></span>
+              <?php } ?>
+              <?php if ($showPrice) { ?>
+              <span class="ml-md-auto mr-4"><?=$t('before_disc_code', 'Before Disc')?> <b class="text-dark ml-1" id="totalWeightBeforeDiscount">0.00</b></span>
+              <span class="mr-4"><?=$t('discount_code', 'Discount')?> <b class="text-dark ml-1" id="totalWeightDiscount">0.00</b></span>
+              <span class="mr-4"><?=$t('total_code')?> <b class="text-dark ml-1" id="totalWeightPrice">0.00</b></span>
+              <?php } ?>
             </div>
           </div>
 
@@ -593,15 +592,15 @@ if (!empty($lookups['columnSetup'])) {
           <div class="modal-section" id="weightOutSection" style="display:none;">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h6 class="section-title mb-0"><i class="fas fa-sign-out-alt mr-2"></i><?=$t('weigh_out_code', 'Weigh Out')?></h6>
-              <button type="button" class="btn btn-modern btn-modern-primary btn-sm" id="addWeightOutBtn">
+              <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="addWeightOutBtn">
                 <i class="fas fa-plus mr-1"></i><?=$t('add_weigh_out_code', 'Add Weigh Out')?>
               </button>
             </div>
             <div class="table-responsive">
-              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
-                <thead class="thead-light">
-                  <tr class="text-center">
-                    <th style="width:3%;">#</th>
+              <table class="table mb-0 wd-cards">
+                <thead>
+                  <tr>
+                    <th style="width:3%;"></th>
                     <th style="width:11%;"><?=$t('product_code')?></th>
                     <th style="width:8%;"><?=$t('grade_code')?></th>
                     <th style="width:7%;"><?=$t('gross_code')?></th>
@@ -625,28 +624,21 @@ if (!empty($lookups['columnSetup'])) {
                   </tr>
                 </thead>
                 <tbody id="weightOutDetailsTable"></tbody>
-                <tfoot class="bg-light font-weight-bold" id="weightOutDetailsFooter">
-                  <tr class="text-center">
-                    <td colspan="3" class="text-right"><?=$t('total_code')?></td>
-                    <td id="totalOutGross">0.00</td>
-                    <td id="totalOutTare">0.00</td>
-                    <td class="text-primary font-weight-bold" id="totalOutNet">0.00</td>
-                    <?php if ($flags['pcsBasket']) { ?>
-                    <td id="totalOutBasket">0</td>
-                    <?php } ?>
-                    <?php if ($showPrice) { ?>
-                    <td></td>
-                    <td></td>
-                    <td class="font-weight-bold" id="totalOutBeforeDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalOutDiscount">0.00</td>
-                    <td class="text-success font-weight-bold" id="totalOutPrice">0.00</td>
-                    <?php } ?>
-                    <td></td>
-                    <?php if ($flags['photo']) { ?><td></td><?php } ?>
-                    <td></td>
-                  </tr>
-                </tfoot>
               </table>
+            </div>
+            <div class="wd-totals d-flex flex-wrap align-items-center px-3 py-2 bg-light border rounded text-muted" id="weightOutDetailsFooter">
+              <span class="wd-totals-title font-weight-bold text-dark mr-4"><?=$t('total_code')?></span>
+              <span class="mr-4"><?=$t('gross_code')?> <b class="text-dark ml-1" id="totalOutGross">0.00</b></span>
+              <span class="mr-4"><?=$t('tare_code')?> <b class="text-dark ml-1" id="totalOutTare">0.00</b></span>
+              <span class="mr-4"><?=$t('net_code')?> <b class="text-primary ml-1" id="totalOutNet">0.00</b></span>
+              <?php if ($flags['pcsBasket']) { ?>
+              <span class="mr-4"><?=$t('pcs_basket_code', 'Pcs/Basket')?> <b class="text-dark ml-1" id="totalOutBasket">0</b></span>
+              <?php } ?>
+              <?php if ($showPrice) { ?>
+              <span class="ml-md-auto mr-4"><?=$t('before_disc_code', 'Before Disc')?> <b class="text-dark ml-1" id="totalOutBeforeDiscount">0.00</b></span>
+              <span class="mr-4"><?=$t('discount_code', 'Discount')?> <b class="text-dark ml-1" id="totalOutDiscount">0.00</b></span>
+              <span class="mr-4"><?=$t('total_code')?> <b class="text-dark ml-1" id="totalOutPrice">0.00</b></span>
+              <?php } ?>
             </div>
           </div>
           <?php } ?>
@@ -654,16 +646,31 @@ if (!empty($lookups['columnSetup'])) {
           <!-- Reject Details Section -->
           <div class="modal-section">
             <div class="d-flex justify-content-between align-items-center mb-3">
-              <h6 class="section-title mb-0 text-danger"><i class="fas fa-times-circle mr-2"></i><?=$t('reject_details_code')?></h6>
-              <button type="button" class="btn btn-modern btn-modern-danger btn-sm" id="addRejectWeightBtn">
+              <h6 class="section-title mb-0"><i class="fas fa-times-circle mr-2"></i><?=$t('reject_details_code')?></h6>
+              <button type="button" class="btn btn-modern btn-modern-secondary btn-sm" id="addRejectWeightBtn">
                 <i class="fas fa-plus mr-1"></i><?=$t('add_reject_weight_code')?>
               </button>
             </div>
-            <div class="table-responsive">
-              <table class="table table-sm table-hover mb-0" style="font-size:0.72rem;">
-                <thead class="thead-light">
-                  <tr class="text-center">
-                    <th style="width:3%;">#</th>
+            <div class="wd-list border rounded mb-3 bg-white<?=$showPrice ? '' : ' wd-noprice'?>">
+              <div class="wd-list-head d-flex align-items-center px-3 py-2 border-bottom text-muted">
+                <span class="ws-name"><?=$t('product_code')?> · <?=$t('grade_code')?></span>
+                <span class="ws-gross"><?=$t('gross_code')?></span>
+                <span class="ws-tare"><?=$t('tare_code')?></span>
+                <span class="ws-net"><?=$t('net_code')?></span>
+                <?php if ($showPrice) { ?>
+                <span class="ws-cur"><?=$t('currency_code')?></span>
+                <span class="ws-price"><?=$t('price_code')?></span>
+                <span class="ws-before"><?=$t('before_disc_code', 'Before Disc')?></span>
+                <span class="ws-disc"><?=$t('discount_code', 'Discount')?></span>
+                <span class="ws-total"><?=$t('total_code')?></span>
+                <?php } ?>
+                <span class="ws-time"><?=$t('time_code')?></span>
+                <span class="ws-icons"></span>
+              </div>
+              <table class="table mb-0 wd-cards wd-cards-reject">
+                <thead>
+                  <tr>
+                    <th style="width:3%;"></th>
                     <th style="width:11%;"><?=$t('product_code')?></th>
                     <th style="width:8%;"><?=$t('grade_code')?></th>
                     <th style="width:7%;"><?=$t('gross_code')?></th>
@@ -684,25 +691,18 @@ if (!empty($lookups['columnSetup'])) {
                   </tr>
                 </thead>
                 <tbody id="rejectDetailsTable"></tbody>
-                <tfoot class="bg-light font-weight-bold">
-                  <tr class="text-center">
-                    <td colspan="3" class="text-right"><?=$t('total_code')?></td>
-                    <td id="totalRejectGross">0.00</td>
-                    <td id="totalRejectTare">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalRejectNet">0.00</td>
-                    <?php if ($showPrice) { ?>
-                    <td></td>
-                    <td></td>
-                    <td class="font-weight-bold" id="totalRejectBeforeDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalRejectDiscount">0.00</td>
-                    <td class="text-danger font-weight-bold" id="totalRejectPrice">0.00</td>
-                    <?php } ?>
-                    <td></td>
-                    <?php if ($flags['photo']) { ?><td></td><?php } ?>
-                    <td></td>
-                  </tr>
-                </tfoot>
               </table>
+            </div>
+            <div class="wd-totals d-flex flex-wrap align-items-center py-1 text-muted" id="rejectDetailsFooter">
+              <span class="wd-totals-title d-none"><?=$t('total_code')?></span>
+              <span class="mr-4"><?=$t('gross_code')?> <b class="text-dark ml-1" id="totalRejectGross">0.00</b></span>
+              <span class="mr-4"><?=$t('tare_code')?> <b class="text-dark ml-1" id="totalRejectTare">0.00</b></span>
+              <span class="mr-4"><?=$t('net_code')?> <b class="text-danger ml-1" id="totalRejectNet">0.00</b></span>
+              <?php if ($showPrice) { ?>
+              <span class="ml-md-auto mr-4"><?=$t('before_disc_code', 'Before Disc')?> <b class="text-dark ml-1" id="totalRejectBeforeDiscount">0.00</b></span>
+              <span class="mr-4"><?=$t('discount_code', 'Discount')?> <b class="text-dark ml-1" id="totalRejectDiscount">0.00</b></span>
+              <span class="mr-4"><?=$t('total_code')?> <b class="text-dark ml-1" id="totalRejectPrice">0.00</b></span>
+              <?php } ?>
             </div>
           </div>
         </div>
@@ -876,7 +876,16 @@ var wholesalesText = <?=json_encode([
   'selectRecord' => $t('please_select_record_code', 'Please select at least one record to print.'),
   'maxPrintRecords' => $t('max_print_records_code', 'Maximum 10 records can be printed at once. Please select fewer records.'),
   'noRecordsToPrint' => $t('no_records_to_print_code', 'No records to print'),
-  'selectInvoice' => $t('please_select_invoice_code', 'Please select at least one invoice.')
+  'selectInvoice' => $t('please_select_invoice_code', 'Please select at least one invoice.'),
+  'addNewEntry' => $t('add_new_entry_code'),
+  'item' => $t('item_code', 'Item'),
+  'weightKg' => $t('weight_kg_code', 'Weight (kg)'),
+  'pricing' => $t('pricing_code', 'Pricing'),
+  'done' => $t('done_code', 'Done'),
+  'no' => $t('no_code', 'No'),
+  'viewPhoto' => $t('view_photo_code', 'View Photo'),
+  'capturePhoto' => $t('capture_photo_code', 'Capture photo'),
+  'basketRowIncomplete' => $t('basket_row_incomplete_code', 'Please fill in both weight and count for basket row')
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?>;
 </script>
 <script src="modules/wholesales/js/wholesales.js?v=<?=time()?>"></script>

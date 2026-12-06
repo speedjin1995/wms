@@ -71,6 +71,7 @@ if(isset($_POST['status'], $_POST['startTime'])){
     $emptyBasketsWeight = null;
     $basketCount = null;
     $avgBasketWeight = null;
+    $basketDetailsJson = null;
     $doId = null;
 
     $startDateTimeObj = DateTime::createFromFormat('d/m/Y H:i', $startTime);
@@ -305,6 +306,21 @@ if(isset($_POST['status'], $_POST['startTime'])){
     if(isset($_POST['avgBasketWeight']) && $_POST['avgBasketWeight'] != null && $_POST['avgBasketWeight'] != ''){
 		$avgBasketWeight = floatval($_POST['avgBasketWeight']);
 	}
+
+    // The modal always posts emptyBasketWeight; callers without basket fields leave the saved basket data unchanged
+    if(isset($_POST['emptyBasketWeight'])){
+        $basketDetails = [];
+        if(isset($_POST['basketDetails']) && is_array($_POST['basketDetails'])){
+            foreach($_POST['basketDetails'] as $basketDetail){
+                $basketRowWeight = max(0, floatval($basketDetail['weight'] ?? 0));
+                $basketRowCount = max(0, intval($basketDetail['count'] ?? 0));
+                if($basketRowWeight > 0 || $basketRowCount > 0){
+                    $basketDetails[] = ['weight' => number_format($basketRowWeight, 2, '.', ''), 'count' => $basketRowCount];
+                }
+            }
+        }
+        $basketDetailsJson = json_encode($basketDetails);
+    }
 
     // Delivery Order link, only when the DO belongs to this company
     if(isset($_POST['doId']) && $_POST['doId'] != null && $_POST['doId'] != ''){
@@ -575,11 +591,11 @@ if(isset($_POST['status'], $_POST['startTime'])){
             }
         }
 
-        if ($update_stmt = $db->prepare("UPDATE wholesales SET serial_no=?, po_no=?, security_bills=?, status=?, customer=?, other_customer=?, supplier=?, other_supplier=?, vehicle_no=?, driver=?, weight_details=?, reject_details=?, total_item=?, total_weight=?, total_reject=?, total_price=?, remark=?, remarks2=?, category=?, payment_method=?, processing_type=?, start_time=?, end_time=?, modified_by=?, location=?, empty_baskets_weight=?, basket_count=?, avg_basket_weight=?, type=?, weight_out_details=?, total_weight_out=? WHERE id=?")){
+        if ($update_stmt = $db->prepare("UPDATE wholesales SET serial_no=?, po_no=?, security_bills=?, status=?, customer=?, other_customer=?, supplier=?, other_supplier=?, vehicle_no=?, driver=?, weight_details=?, reject_details=?, total_item=?, total_weight=?, total_reject=?, total_price=?, remark=?, remarks2=?, category=?, payment_method=?, processing_type=?, start_time=?, end_time=?, modified_by=?, location=?, empty_baskets_weight=COALESCE(?, empty_baskets_weight), basket_count=COALESCE(?, basket_count), avg_basket_weight=COALESCE(?, avg_basket_weight), basket_details=COALESCE(?, basket_details), type=?, weight_out_details=?, total_weight_out=? WHERE id=?")){
             $weightDetailsJson = json_encode($weightDetails);
             $rejectDetailsJson = json_encode($rejectDetails);
             $weightOutDetailsJson = json_encode($weightOutDetails);
-            $update_stmt->bind_param('ssssssssssssssssssssissssddssssi', $serialNo, $doPoNo, $securityBillNo, $status, $customer, $customerOther, $supplier, $supplierOther, $vehicle, $driver, $weightDetailsJson, $rejectDetailsJson, $totalItem, $totalNet, $totalReject, $totalPrice, $remarks, $remarks2, $category, $paymentMethod, $processingType, $startDateTime3, $endDateTime, $userID, $location, $emptyBasketsWeight, $basketCount, $avgBasketWeight, $productType, $weightOutDetailsJson, $totalWeightOut, $_POST['id']);
+            $update_stmt->bind_param('ssssssssssssssssssssissssddsssssi', $serialNo, $doPoNo, $securityBillNo, $status, $customer, $customerOther, $supplier, $supplierOther, $vehicle, $driver, $weightDetailsJson, $rejectDetailsJson, $totalItem, $totalNet, $totalReject, $totalPrice, $remarks, $remarks2, $category, $paymentMethod, $processingType, $startDateTime3, $endDateTime, $userID, $location, $emptyBasketsWeight, $basketCount, $avgBasketWeight, $basketDetailsJson, $productType, $weightOutDetailsJson, $totalWeightOut, $_POST['id']);
             
             // Execute the prepared query.
             if (! $update_stmt->execute()){
@@ -681,11 +697,11 @@ if(isset($_POST['status'], $_POST['startTime'])){
             exit;
         }
 
-        if ($insert_stmt = $db->prepare("INSERT INTO wholesales (serial_no, po_no, security_bills, status, customer, other_customer, supplier, other_supplier, vehicle_no, driver, weight_details, reject_details, total_item, total_weight, total_reject, total_price, remark, remarks2, category, payment_method, processing_type, created_by, start_time, end_time, company, weighted_by, indicator, records_type, location, empty_baskets_weight, basket_count, avg_basket_weight, type, do_id, weight_out_details, total_weight_out) VALUES  (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")){
+        if ($insert_stmt = $db->prepare("INSERT INTO wholesales (serial_no, po_no, security_bills, status, customer, other_customer, supplier, other_supplier, vehicle_no, driver, weight_details, reject_details, total_item, total_weight, total_reject, total_price, remark, remarks2, category, payment_method, processing_type, created_by, start_time, end_time, company, weighted_by, indicator, records_type, location, empty_baskets_weight, basket_count, avg_basket_weight, basket_details, type, do_id, weight_out_details, total_weight_out) VALUES  (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")){
             $weightDetailsJson = json_encode($weightDetails);
             $rejectDetailsJson = json_encode($rejectDetails);
             $weightOutDetailsJson = json_encode($weightOutDetails);
-            $insert_stmt->bind_param('ssssssssssssssssssssissssssssdidsiss', $serialNo, $doPoNo, $securityBillNo, $status, $customer, $customerOther, $supplier, $supplierOther, $vehicle, $driver, $weightDetailsJson, $rejectDetailsJson, $totalItem, $totalNet, $totalReject, $totalPrice, $remarks, $remarks2, $category, $paymentMethod, $processingType, $userID, $startDateTime3, $endDateTime, $company, $userID, $indicator, $recordType, $location, $emptyBasketsWeight, $basketCount, $avgBasketWeight, $productType, $doId, $weightOutDetailsJson, $totalWeightOut);
+            $insert_stmt->bind_param('ssssssssssssssssssssissssssssdidssiss', $serialNo, $doPoNo, $securityBillNo, $status, $customer, $customerOther, $supplier, $supplierOther, $vehicle, $driver, $weightDetailsJson, $rejectDetailsJson, $totalItem, $totalNet, $totalReject, $totalPrice, $remarks, $remarks2, $category, $paymentMethod, $processingType, $userID, $startDateTime3, $endDateTime, $company, $userID, $indicator, $recordType, $location, $emptyBasketsWeight, $basketCount, $avgBasketWeight, $basketDetailsJson, $productType, $doId, $weightOutDetailsJson, $totalWeightOut);
                         
             // Execute the prepared query.
             if (! $insert_stmt->execute()){

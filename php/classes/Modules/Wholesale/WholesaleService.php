@@ -280,7 +280,12 @@ class WholesaleService extends BaseService
         $weightDetails = json_decode((string)$row['weight_details'], true) ?: [];
         $rejectDetails = json_decode((string)$row['reject_details'], true) ?: [];
         $weightOutDetails = json_decode((string)($row['weight_out_details'] ?? ''), true) ?: [];
-        $productIds = array_merge(array_column($weightDetails, 'product'), array_column($weightOutDetails, 'product'));
+        $basketDetails = json_decode((string)($row['basket_details'] ?? ''), true) ?: [];
+        // Records saved before basket rows existed only have totals
+        if (empty($basketDetails) && (floatval($row['empty_baskets_weight']) > 0 || intval($row['basket_count']) > 0)) {
+            $basketDetails[] = ['weight' => floatval($row['empty_baskets_weight']), 'count' => intval($row['basket_count'])];
+        }
+        $productIds =array_merge(array_column($weightDetails, 'product'), array_column($weightOutDetails, 'product'));
         $gradeIds = array_filter(array_merge(array_column($weightDetails, 'grade_id'), array_column($weightOutDetails, 'grade_id')));
         $productNames = $this->namesById('products', 'product_name', $productIds);
         $gradeNames = $this->namesById('grades', 'units', $gradeIds, true);
@@ -375,6 +380,7 @@ class WholesaleService extends BaseService
             'empty_baskets_weight' => $row['empty_baskets_weight'],
             'basket_count' => $row['basket_count'],
             'avg_basket_weight' => $row['avg_basket_weight'],
+            'basketDetails' => $basketDetails,
             'type' => $row['type'] ?? 'Local',
             'customer_supplier' => $this->partyName($row + (array)$names),
             'parent' => (string)($this->isSupplierSide($row['status']) ? ($names['supplier_parent'] ?? '') : ($names['customer_parent'] ?? '')),
