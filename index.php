@@ -21,6 +21,7 @@ else{
   $allowPrice = $_SESSION['featureFlags']['include_price'] ?? 'N';
   $allowDeliveryOrder = $_SESSION['featureFlags']['include_delivery_order'] ?? 'N';
   $allowProcessing = $_SESSION['featureFlags']['include_processing'] ?? 'N';
+  $allowPayment = $_SESSION['featureFlags']['include_payment'] ?? 'N';
   $allowApiIntegration = $_SESSION['featureFlags']['include_api_integration'] ?? 'N';
 
   // User Details
@@ -847,6 +848,16 @@ to get the desired effect
                     <a href="#processingTypes" data-file="modules/processingTypes/processingTypes.php" class="nav-link link">
                       <i class="nav-icon fas fa-cogs"></i>
                       <p>'.$languageArray['processing_types_code'][$language].'</p>
+                    </a>
+                  </li>';
+                }
+
+                if ($allowPayment == 'Y') {
+                  echo '
+                  <li class="nav-item">
+                    <a href="#paymentMethods" data-file="modules/paymentMethods/paymentMethods.php" class="nav-link link">
+                      <i class="nav-icon fas fa-money-bill-wave"></i>
+                      <p>'.$languageArray['payment_methods_code'][$language].'</p>
                     </a>
                   </li>';
                 }
