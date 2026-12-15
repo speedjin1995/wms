@@ -1002,6 +1002,9 @@ to get the desired effect
 <script src="plugins/sheets/xlsx.full.min.js"></script>
 
 <script>
+// Modals do not close on outside click (backdrop). Use ×, Close or Esc.
+$.fn.modal.Constructor.Default.backdrop = 'static';
+
 // Define the conversion factors
 const conversionFactors = {
   kg: { kg: 1, g: 1000, oz: 35.27396, lbs: 2.20462 },
