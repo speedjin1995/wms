@@ -19,8 +19,13 @@ class DeliveryOrderController extends BaseController
     {
         $dateFrom = $this->parseDateInput($_POST['date_from'] ?? '');
         $dateTo = $this->parseDateInput($_POST['date_to'] ?? '');
+        $status = $_POST['status'] ?? '';
 
-        return ['status' => 'success', 'data' => $this->service->getList($dateFrom, $dateTo)];
+        if (!in_array($status, ['pending', 'completed'], true)) {
+            $status = null;
+        }
+
+        return ['status' => 'success', 'data' => $this->service->getList($dateFrom, $dateTo, $status)];
     }
 
     /**

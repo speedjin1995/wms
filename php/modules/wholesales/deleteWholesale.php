@@ -25,9 +25,9 @@ if(isset($_POST['id'], $_POST['cancelReason'])){
 		$typeStmt->close();
 	}
 
-	if ($stmt2 = $db->prepare("UPDATE wholesales SET deleted=?, delete_reason=? WHERE id=?")) {
-		$stmt2->bind_param('sss', $del, $deleteReason, $id);
-		
+	if ($stmt2 = $db->prepare("UPDATE wholesales SET deleted=?, delete_reason=?, modified_by=? WHERE id=?")) {
+		$stmt2->bind_param('ssss', $del, $deleteReason, $_SESSION['userID'], $id);
+
 		if($stmt2->execute()){
 			$stmt2->close();
 
