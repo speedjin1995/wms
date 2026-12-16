@@ -10,7 +10,7 @@ class DeliveryOrderService extends BaseService
     /**
      * DO list with supplier count and total weight of the linked wholesales
      */
-    public function getList(?string $dateFrom, ?string $dateTo): array
+    public function getList(?string $dateFrom, ?string $dateTo, ?string $status = null): array
     {
         $where = "d.company = ? AND d.deleted = 0";
         $params = [$this->company];
@@ -27,7 +27,7 @@ class DeliveryOrderService extends BaseService
             $types .= 's';
         }
 
-        return $this->fetchAll(
+        $rows = $this->fetchAll(
             "SELECT d.id, d.do_no, DATE_FORMAT(d.do_date, '%d/%m/%Y') AS do_date_display, d.remark,
                 (SELECT COUNT(DISTINCT i.supplier) FROM delivery_order_items i WHERE i.do_id = d.id AND i.company = d.company AND i.deleted = 0) AS supplier_count,
                 (SELECT COALESCE(SUM(i.total_do_weight), 0) FROM delivery_order_items i WHERE i.do_id = d.id AND i.company = d.company AND i.deleted = 0) AS do_weight,
@@ -40,6 +40,51 @@ class DeliveryOrderService extends BaseService
             $types,
             $params
         );
+
+        if (!$rows) {
+            return $rows;
+        }
+
+        // Same rule as the mobile app: each weight_details pair is one item, weighed once received > 0
+        $ids = array_column($rows, 'id');
+        $items = $this->fetchAll(
+            "SELECT do_id, weight_details FROM delivery_order_items
+            WHERE company = ? AND deleted = 0 AND do_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")",
+            'i' . str_repeat('i', count($ids)),
+            array_merge([$this->company], $ids)
+        );
+
+        $counts = [];
+        foreach ($items as $item) {
+            $pairs = json_decode($item['weight_details'] ?? '[]', true);
+            if (!is_array($pairs)) {
+                continue;
+            }
+            foreach ($pairs as $pair) {
+                $counts[$item['do_id']]['items'] = ($counts[$item['do_id']]['items'] ?? 0) + 1;
+                if ((float)($pair['received'] ?? 0) > 0) {
+                    $counts[$item['do_id']]['weighed'] = ($counts[$item['do_id']]['weighed'] ?? 0) + 1;
+                }
+            }
+        }
+
+        foreach ($rows as &$row) {
+            $itemCount = $counts[$row['id']]['items'] ?? 0;
+            $weighedCount = $counts[$row['id']]['weighed'] ?? 0;
+            $row['item_count'] = $itemCount;
+            $row['weighed_count'] = $weighedCount;
+            $row['progress'] = $itemCount > 0 ? round($weighedCount / $itemCount * 100, 1) : 0;
+            $row['status'] = ($itemCount > 0 && $weighedCount == $itemCount) ? 'completed' : 'pending';
+        }
+        unset($row);
+
+        if ($status) {
+            $rows = array_values(array_filter($rows, function ($row) use ($status) {
+                return $row['status'] === $status;
+            }));
+        }
+
+        return $rows;
     }
 
     /**
