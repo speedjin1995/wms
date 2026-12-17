@@ -17,7 +17,13 @@ var DO_WEIGHT_TOLERANCE = 0;
 var DO_FLAG_CLASSES = 'text-primary text-danger font-weight-bold';
 
 $(function() {
-  $('#doDateFromPicker, #doDateToPicker, #doDatePicker').datetimepicker({
+  $('#doDateFromPicker').datetimepicker({
+    icons: { time: 'far fa-clock' },
+    format: 'DD/MM/YYYY',
+    defaultDate: moment().subtract(7, 'days')
+  });
+
+  $('#doDateToPicker, #doDatePicker').datetimepicker({
     icons: { time: 'far fa-clock' },
     format: 'DD/MM/YYYY',
     defaultDate: new Date()
