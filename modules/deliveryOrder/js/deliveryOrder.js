@@ -143,8 +143,8 @@ function deleteDo(id) {
     var errors = [];
     var requests = obj.data.suppliers.map(function(w) {
       return {
-        url: 'php/modules/wholesales/deleteWholesale.php',
-        data: { id: w.id, cancelReason: 'DO deleted' },
+        url: 'php/modules/wholesales/api.php',
+        data: { action: 'cancel', id: w.id, cancelReason: 'DO deleted' },
         label: w.serial_no
       };
     });

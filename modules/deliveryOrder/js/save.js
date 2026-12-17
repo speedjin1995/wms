@@ -290,8 +290,8 @@ function saveWholesales(suppliers, header, prices) {
 
   doRemovedIds.slice().forEach(function(id) {
     requests.push({
-      url: 'php/modules/wholesales/deleteWholesale.php',
-      data: { id: id, cancelReason: 'Removed from DO' },
+      url: 'php/modules/wholesales/api.php',
+      data: { action: 'cancel', id: id, cancelReason: 'Removed from DO' },
       label: 'Remove',
       onSuccess: function() {
         doRemovedIds.splice(doRemovedIds.indexOf(id), 1);
