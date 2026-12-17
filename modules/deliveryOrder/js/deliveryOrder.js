@@ -196,6 +196,7 @@ function loadDoList() {
         d.action = 'list';
         d.date_from = $('#doDateFrom').val() || '';
         d.date_to = $('#doDateTo').val() || '';
+        d.status = $('#doStatusFilter').val() || '';
       },
       dataSrc: function(json) {
         return json.status === 'success' ? json.data : [];
@@ -214,6 +215,35 @@ function loadDoList() {
           var doWeight = parseFloat(d.do_weight) || 0;
           var receivedWeight = parseFloat(d.received_weight) || 0;
           return (doWeight - receivedWeight).toFixed(2);
+        }
+      },
+      {
+        data: 'progress',
+        render: function(progress, type, d) {
+          var pct = parseFloat(progress) || 0;
+
+          if (type !== 'display') {
+            return pct;
+          }
+
+          var barClass = 'bg-warning';
+          if (d.status === 'completed') {
+            barClass = 'bg-success';
+          }
+
+          return '<div class="progress" style="height: 6px; min-width: 100px;">' +
+            '<div class="progress-bar ' + barClass + '" style="width: ' + pct + '%;"></div></div>' +
+            '<small class="text-muted">' + (parseInt(d.weighed_count, 10) || 0) + '/' + (parseInt(d.item_count, 10) || 0) + ' (' + pct.toFixed(1) + '%)</small>';
+        }
+      },
+      {
+        data: 'status',
+        render: function(status) {
+          if (status === 'completed') {
+            return $('<span class="badge badge-success">').text(doText.completed).prop('outerHTML');
+          }
+
+          return $('<span class="badge badge-warning">').text(doText.pending).prop('outerHTML');
         }
       },
       { data: 'created_by_name', defaultContent: '-' },

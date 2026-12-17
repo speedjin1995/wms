@@ -48,6 +48,14 @@ $t = function ($key, $default = '') use ($languageArray, $language) { return $la
               </div>
             </div>
           </div>
+          <div class="filter-group">
+            <label class="filter-label"><?=$t('status_code', 'Status')?></label>
+            <select class="form-control" id="doStatusFilter">
+              <option value=""><?=$t('all_code', 'All')?></option>
+              <option value="pending"><?=$t('pending_code', 'Pending')?></option>
+              <option value="completed"><?=$t('complete_code', 'Completed')?></option>
+            </select>
+          </div>
           <div class="filter-group filter-group-action ml-auto">
             <label class="filter-label">&nbsp;</label>
             <div class="d-flex">
@@ -88,6 +96,8 @@ $t = function ($key, $default = '') use ($languageArray, $language) { return $la
               <th><?=$t('do_weight_code', 'DO Weight')?></th>
               <th><?=$t('received_weight_code', 'Received Weight')?></th>
               <th><?=$t('weight_loss_code', 'Weight Loss')?></th>
+              <th><?=$t('progress_code', 'Progress')?></th>
+              <th><?=$t('status_code', 'Status')?></th>
               <th><?=$t('created_by_code', 'Created By')?></th>
               <th><?=$t('actions_code', 'Actions')?></th>
             </tr>
@@ -298,6 +308,8 @@ var doText = <?=json_encode([
   'over' => $t('do_over_code', 'Over'),
   'noEntries' => $t('do_no_weight_entries_code', 'No weight entries yet'),
   'status' => $t('status_code', 'Status'),
+  'pending' => $t('pending_code', 'Pending'),
+  'completed' => $t('complete_code', 'Completed'),
   'supplier' => $t('supplier_code', 'Supplier'),
   'product' => $t('product_code', 'Product'),
   'grade' => $t('grade_code', 'Grade'),
