@@ -41,9 +41,10 @@ else{
     $allowPrice = $_SESSION['featureFlags']['include_price'] ?? 'N';
     $allowIntegration = $_SESSION['featureFlags']['include_integration'] ?? 'N';
     $allowPcsBasket = $_SESSION['featureFlags']['include_pcs_basket'] ?? 'N';
+    $allowProcessing = $_SESSION['featureFlags']['include_processing'] ?? 'N';
     $secRemarksExists = ($_SESSION['featureFlags']['include_sec_remark'] ?? '') == 'Y' ? true : false;
 
-    // Company Detail 
+    // Company Detail
     $companyDetail = searchCompanyById($company, $db);
     $columnSetup = [];
     if (!empty($companyDetail['column_setup'])) {
@@ -63,6 +64,7 @@ else{
     $allowPrice = 'Y';
     $allowIntegration = 'Y';
     $allowPcsBasket = 'Y';
+    $allowProcessing = 'Y';
     $secRemarksExists = true;
     $columnSetup = [];
   }
@@ -122,6 +124,9 @@ else{
             <select class="form-control" id="transactionStatusFilter">
               <option value="DISPATCH" selected><?=$languageArray['dispatch_code'][$language]?></option>
               <option value="RECEIVING"><?=$languageArray['receiving_code'][$language]?></option>
+              <?php if ($allowProcessing == 'Y') { ?>
+              <option value="PROCESSING"><?=$languageArray['processing_code'][$language]?></option>
+              <?php } ?>
               <?php if (in_array('stocks', $companyProducts)) { ?>
               <option value="STOCK-BAL"><?=$languageArray['stock_balance_code'][$language]?></option>
               <?php } ?>
@@ -198,21 +203,10 @@ else{
           </div>
 
           <div class="filter-group">
-            <label class="filter-label"><?=$languageArray['type_code'][$language] ?? 'Type'?></label>
-            <select class="form-control" id="partyTypeFilter" name="partyTypeFilter">
-              <option value="" selected><?=$languageArray['all_code'][$language] ?? 'All'?></option>
-              <option value="Normal"><?=$languageArray['normal_code'][$language] ?? 'Normal'?></option>
-              <option value="Packing"><?=$languageArray['packing_code'][$language] ?? 'Packing'?></option>
-            </select>
-          </div>
-
-          <div class="filter-group">
             <label class="filter-label"><?=$languageArray['checked_by_code'][$language]?></label>
             <input type="text" class="form-control" id="checkedByFilter" placeholder="<?=$languageArray['please_enter_name_code'][$language]?>">
           </div>
-        </div>
-
-        <div class="filter-row mt-3">
+          
           <div class="filter-group">
             <label class="filter-label"><?=$languageArray['weighed_by_code'][$language]?></label>
             <select class="form-control select2" id="weightByFilter">
@@ -222,7 +216,9 @@ else{
               <?php } ?>
             </select>
           </div>
+        </div>
 
+        <div class="filter-row mt-3">
           <div class="filter-group">
             <label class="filter-label"><?=$languageArray['status_code'][$language]?></label>
             <select class="form-control" id="statusFilter">
@@ -337,6 +333,7 @@ else{
             <label class="form-label-modern"><?=$languageArray['report_type_code'][$language]?></label>
             <select class="form-control" id="pdfReportType">
               <option value="summary"><?=$languageArray['summary_report_code'][$language]?></option>
+              <option value="detail"><?=$languageArray['detail_report_code'][$language] ?? 'Detail Report'?></option>
               <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
               <option value="invoice"><?=$languageArray['invoice_listing_report_code'][$language]?></option>
               <?php } ?>
@@ -348,6 +345,31 @@ else{
           <button type="submit" class="btn btn-modern btn-modern-primary"><?=$languageArray['submit_code'][$language]?></button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- Excel Export Modal -->
+<div class="modal fade modal-modern" id="excelModal" tabindex="-1">
+  <div class="modal-dialog" style="max-width:420px;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-file-excel mr-2 text-muted"></i><?=$languageArray['export_excel_code'][$language]?></h5>
+        <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group-modern">
+          <label class="form-label-modern"><?=$languageArray['report_type_code'][$language]?></label>
+          <select class="form-control" id="excelExportType">
+            <option value="summary"><?=$languageArray['summary_report_code'][$language]?></option>
+            <option value="detail"><?=$languageArray['detail_report_code'][$language] ?? 'Detail Report'?></option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['cancel_code'][$language]?></button>
+        <button type="button" class="btn btn-modern btn-modern-primary" id="excelExportBtn"><?=$languageArray['export_code'][$language]?></button>
+      </div>
     </div>
   </div>
 </div>
@@ -489,7 +511,6 @@ $(function () {
         var checkedByI = $('#checkedByFilter').val() ? $('#checkedByFilter').val() : '';
         var weightedByI = $('#weightByFilter').val() ? $('#weightByFilter').val() : '';
         var locationI = $('#locationFilter').val() ? $('#locationFilter').val() : '';
-        var partyTypeI = $('#partyTypeFilter').val() ? $('#partyTypeFilter').val() : '';
         var indicatorI = $('#indicatorFilter').val() ? $('#indicatorFilter').val() : '';
         var selectedIds = [];
 
@@ -501,7 +522,7 @@ $(function () {
           "&transactionStatus="+transactionStatusI+"&status="+statusI+
           "&customer="+customerNoI+"&supplier="+supplierNoI+"&product="+productI+"&category="+categoryI+
           "&vehicle="+vehicleNoI+"&otherVehicle="+otherVehicleNoI+"&checkedBy="+checkedByI+
-          "&weightedBy="+weightedByI+"&location="+locationI+"&partyType="+partyTypeI+"&indicator="+indicatorI;
+          "&weightedBy="+weightedByI+"&location="+locationI+"&indicator="+indicatorI;
 
         if (selectedIds.length > 0) {
           window.open(base + "&isMulti=Y&ids=" + selectedIds);
@@ -531,9 +552,15 @@ $(function () {
   });
 
   $('#exportExcel').on('click', function() {
+    $('#excelExportType').val('summary');
+    $('#excelModal').modal('show');
+  });
+
+  $('#excelExportBtn').on('click', function() {
     var params = buildParams();
     var selectedIds = getSelectedIds();
-    window.open("php/modules/wholesales/export.php?" + params.substring(1) + (selectedIds.length > 0 ? "&isMulti=Y&ids=" + selectedIds : "&isMulti=N"));
+    window.open("php/modules/wholesales/export.php?" + params.substring(1) + (selectedIds.length > 0 ? "&isMulti=Y&ids=" + selectedIds : "&isMulti=N") + "&exportType=" + $('#excelExportType').val());
+    $('#excelModal').modal('hide');
   });
 
   if (allowIntegration === 'Y') {
@@ -618,7 +645,6 @@ function buildParams() {
     "&checkedBy=" + ($('#checkedByFilter').val() || '') +
     "&weightedBy=" + ($('#weightByFilter').val() || '') +
     "&location=" + ($('#locationFilter').val() || '') +
-    "&partyType=" + ($('#partyTypeFilter').val() || '') +
     "&indicator=" + ($('#indicatorFilter').val() || '')
     ;
 }
@@ -686,7 +712,6 @@ function initTable() {
         checkedBy: $('#checkedByFilter').val() || '',
         weightedBy: $('#weightByFilter').val() || '',
         location: $('#locationFilter').val() || '', 
-        partyType: $('#partyTypeFilter').val() || '', 
         indicator: $('#indicatorFilter').val() || '', 
       }
     },

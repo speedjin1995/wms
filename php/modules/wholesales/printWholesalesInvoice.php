@@ -55,6 +55,7 @@ if(isset($_GET['id'])){
                 $vehicleNo = $wholesale['vehicle_no'] ?? '';
                 $priceStatus = (floatval($wholesale['total_price']) > 0) ? 'FIXED' : 'FLOAT';
                 $weightBy = searchUserNameById($wholesale['weighted_by'], $db);
+                $remark = $wholesale['remark'] ?? '';
 
                 if ($wholesale['status'] == 'RECEIVING'){
                     // Supplier info for Bill To
@@ -139,7 +140,7 @@ if(isset($_GET['id'])){
                             'qty' => 0,
                             'pcs_per_basket' => 0,
                             'uom' => strtoupper($detail['unit'] ?? 'KG'),
-                            'unit_price' => floatval($detail['price'] ?? 0),
+                            'unit_price' => 0,
                             'total_price' => 0,
                         ];
                     }
@@ -152,9 +153,21 @@ if(isset($_GET['id'])){
                     $grouped[$key]['pcs_per_basket'] += $pcsPerBasket;
                     $grouped[$key]['total_price'] += floatval($detail['total'] ?? 0);
                 }
+                $roundingMethod = searchCompanyRoundingMethod($wholesale['company'], $db);
                 $items = [];
                 foreach ($grouped as $item) {
                     $item['bin'] = count($item['weights']);
+                    // Unit price = weighted average (total price / total weight) for this product + grade
+                    if ($item['qty'] > 0) {
+                        $item['unit_price'] = round($item['total_price'] / $item['qty'], 2);
+                        if (in_array($roundingMethod, ['CASH', 'ROUND', 'CEIL', 'FLOOR'], true)) {
+                            $item['unit_price'] = roundUnitPrice($item['unit_price'], $roundingMethod);
+                            $item['total_price'] = $item['qty'] * $item['unit_price'];
+                        }
+                    } else {
+                        $item['unit_price'] = 0;
+                    }
+                    $item['total_price'] = round($item['total_price'], 2);
                     $items[] = $item;
                 }
 
@@ -302,7 +315,7 @@ if(isset($_GET['id'])){
                             .summary-list { font-size: 11px; line-height: 1.6; }
                             .summary-list-row { display: flex; }
                             .summary-list-bullet { width: 10px; }
-                            .summary-list-label { width: 140px; }
+                            .summary-list-label { width: 110px; }
                             .summary-list-colon { width: 10px; }
 
                             /* Footer */
@@ -346,16 +359,17 @@ if(isset($_GET['id'])){
 
                                 if ($wholesale['status'] == 'RECEIVING'){
                                     $message .= '
-                                    <div class="section-title">PAYMENT TO :</div>
+                                    <div class="section-title">SUPPLIER : ' . $deliverToName . '</div>
+                                    <div class="section-title">PAYMENT TO : ' . $billToName . '</div>
                                     ';
                                 }else{
                                     $message .= '
                                     <div class="section-title">BILL TO :</div>
+                                    <div class="addr-name">' . $billToName . '</div>
                                     ';
                                 }
 
                                 $message .= '
-                                    <div class="addr-name">' . $billToName . '</div>
                                     <div class="addr-line">' . $billToAddr1 . '</div>
                                     <div class="addr-line">' . $billToAddr2 . '</div>
                                     <div class="addr-line">' . $billToAddr3 . '</div>
@@ -434,6 +448,7 @@ if(isset($_GET['id'])){
                                             <div class="summary-list-row"><span class="summary-list-bullet">*</span><span class="summary-list-label">Total Tare Weight</span><span class="summary-list-colon">:</span><span>' . $totalTareWeight . ' kg</span></div>
                                             <div class="summary-list-row"><span class="summary-list-bullet">*</span><span class="summary-list-label">Start Weight Time</span><span class="summary-list-colon">:</span><span>' . $startWeightTime . '</span></div>
                                             <div class="summary-list-row"><span class="summary-list-bullet">*</span><span class="summary-list-label">End Weight Time</span><span class="summary-list-colon">:</span><span>' . $endWeightTime . '</span></div>
+                                            <div class="summary-list-row"><span class="summary-list-bullet">*</span><span class="summary-list-label">Remarks</span><span class="summary-list-colon">:</span><span>' . $remark . '</span></div>
                                         </div>
                                     </div>
                                     <div class="item-col-qty-empty"></div>

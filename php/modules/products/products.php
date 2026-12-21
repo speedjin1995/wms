@@ -36,6 +36,9 @@ if(isset($_POST['code'], $_POST['product'], $_POST['company'])){
     $productPackaging = null;
     $state = null;
     $colour = null;
+    $doWeightTolerance = '0';
+    $doWeightToleranceMinus = '0';
+    $doWeightToleranceType = 'KG';
     $isManual = 'N';
     $deleteStatus = 1;
 
@@ -131,9 +134,21 @@ if(isset($_POST['code'], $_POST['product'], $_POST['company'])){
         $colour = filter_input(INPUT_POST, 'productColour', FILTER_SANITIZE_STRING);
     }
 
+    if(isset($_POST['doWeightTolerance']) && is_numeric($_POST['doWeightTolerance']) && $_POST['doWeightTolerance'] >= 0){
+        $doWeightTolerance = $_POST['doWeightTolerance'];
+    }
+
+    if(isset($_POST['doWeightToleranceMinus']) && is_numeric($_POST['doWeightToleranceMinus']) && $_POST['doWeightToleranceMinus'] >= 0){
+        $doWeightToleranceMinus = $_POST['doWeightToleranceMinus'];
+    }
+
+    if(isset($_POST['doWeightToleranceType']) && in_array($_POST['doWeightToleranceType'], ['KG', 'PERCENT'], true)){
+        $doWeightToleranceType = $_POST['doWeightToleranceType'];
+    }
+
     if($_POST['id'] != null && $_POST['id'] != ''){
-        if ($update_stmt = $db->prepare("UPDATE products SET product_code=?, product_name=?, product_sn=?, batch_no=?, parts_no=?, uom=?, remark=?, pricing_type=?, pricing_currency=?, price=?, purchasing_pricing_type=?, purchasing_pricing_currency=?, purchasing_price=?, weight=?, range_set=?, ok_weight=?, ok_weight_unit=?, lo_weight=?, lo_weight_unit=?, hi_weight=?, hi_weight_unit=?, category=?, packaging=?, state=?, colour=?, is_manual=?, modified_by=? WHERE id=?")) {
-            $update_stmt->bind_param('ssssssssssssssssssssssssssss', $code, $product, $serial, $batch, $part, $uom, $remark, $pricingType, $pricingCurrency, $price, $purchasingPricingType, $purchasingPricingCurrency, $purchasingPrice, $weight, $rangeSet, $okWeight, $okWeightUnit, $loWeight, $loWeightUnit, $hiWeight, $hiWeightUnit, $productCategory, $productPackaging, $state, $colour, $isManual, $userID, $_POST['id']);
+        if ($update_stmt = $db->prepare("UPDATE products SET product_code=?, product_name=?, product_sn=?, batch_no=?, parts_no=?, uom=?, remark=?, pricing_type=?, pricing_currency=?, price=?, purchasing_pricing_type=?, purchasing_pricing_currency=?, purchasing_price=?, weight=?, range_set=?, ok_weight=?, ok_weight_unit=?, lo_weight=?, lo_weight_unit=?, hi_weight=?, hi_weight_unit=?, category=?, packaging=?, state=?, colour=?, do_weight_tolerance=?, do_weight_tolerance_minus=?, do_weight_tolerance_type=?, is_manual=?, modified_by=? WHERE id=?")) {
+            $update_stmt->bind_param('sssssssssssssssssssssssssssssss', $code, $product, $serial, $batch, $part, $uom, $remark, $pricingType, $pricingCurrency, $price, $purchasingPricingType, $purchasingPricingCurrency, $purchasingPrice, $weight, $rangeSet, $okWeight, $okWeightUnit, $loWeight, $loWeightUnit, $hiWeight, $hiWeightUnit, $productCategory, $productPackaging, $state, $colour, $doWeightTolerance, $doWeightToleranceMinus, $doWeightToleranceType, $isManual, $userID, $_POST['id']);
 
             // Execute the prepared query.
             if (! $update_stmt->execute()) {
@@ -203,7 +218,6 @@ if(isset($_POST['code'], $_POST['product'], $_POST['company'])){
                     $no = $_POST['gradeNo'];
                     $productGradeId = (array)$_POST['productGradeId'];
                     $grades =  (array)$_POST['grades'];
-                    $gradeType = isset($_POST['gradeType']) ? (array)$_POST['gradeType'] : [];
                     $gradePricingType = (array)$_POST['gradePricingType'];
                     $gradePricingCurrency = isset($_POST['gradePricingCurrency']) ? (array)$_POST['gradePricingCurrency'] : [];
                     $gradePrice = (array)$_POST['gradePrice'];
@@ -231,7 +245,7 @@ if(isset($_POST['code'], $_POST['product'], $_POST['company'])){
                                 $db->query("SET @skip_grade_log = NULL");
                                 foreach($no as $key => $number) {
                                     $gradeId = $grades[$key];
-                                    $gType = isset($gradeType[$key]) && $gradeType[$key] != '' ? $gradeType[$key] : 'Local';
+                                    $gType = 'Local';
                                     $gPricingType = $gradePricingType[$key];
                                     $gPricingCurrency = isset($gradePricingCurrency[$key]) && $gradePricingCurrency[$key] != '' ? $gradePricingCurrency[$key] : null;
                                     $gPrice = $gradePrice[$key];
@@ -304,8 +318,8 @@ if(isset($_POST['code'], $_POST['product'], $_POST['company'])){
         }
     }
     else{
-        if ($insert_stmt = $db->prepare("INSERT INTO products (product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, category, packaging, state, colour, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-            $insert_stmt->bind_param('sssssssssssssssssssssssssss', $code, $product, $serial, $batch, $part, $uom, $remark, $pricingType, $pricingCurrency, $price, $purchasingPricingType, $purchasingPricingCurrency, $purchasingPrice, $weight, $company, $rangeSet, $okWeight, $okWeightUnit, $loWeight, $loWeightUnit, $hiWeight, $hiWeightUnit, $productCategory, $productPackaging, $state, $colour, $userID);
+        if ($insert_stmt = $db->prepare("INSERT INTO products (product_code, product_name, product_sn, batch_no, parts_no, uom, remark, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, weight, customer, range_set, ok_weight, ok_weight_unit, lo_weight, lo_weight_unit, hi_weight, hi_weight_unit, category, packaging, state, colour, do_weight_tolerance, do_weight_tolerance_minus, do_weight_tolerance_type, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+            $insert_stmt->bind_param('ssssssssssssssssssssssssssssss', $code, $product, $serial, $batch, $part, $uom, $remark, $pricingType, $pricingCurrency, $price, $purchasingPricingType, $purchasingPricingCurrency, $purchasingPrice, $weight, $company, $rangeSet, $okWeight, $okWeightUnit, $loWeight, $loWeightUnit, $hiWeight, $hiWeightUnit, $productCategory, $productPackaging, $state, $colour, $doWeightTolerance, $doWeightToleranceMinus, $doWeightToleranceType, $userID);
             
             // Execute the prepared query.
             if (! $insert_stmt->execute()) {
@@ -355,7 +369,6 @@ if(isset($_POST['code'], $_POST['product'], $_POST['company'])){
                 if(isset($_POST['gradeNo'])){
                     $no = $_POST['gradeNo'];
                     $grades = $_POST['grades'];
-                    $gradeType = isset($_POST['gradeType']) ? $_POST['gradeType'] : [];
                     $gradePricingType = $_POST['gradePricingType'];
                     $gradePricingCurrency = isset($_POST['gradePricingCurrency']) ? $_POST['gradePricingCurrency'] : [];
                     $gradePrice = $_POST['gradePrice'];
@@ -365,7 +378,7 @@ if(isset($_POST['code'], $_POST['product'], $_POST['company'])){
 
                     if(isset($no) && $no != null && count($no) > 0){
                         foreach ($no as $key => $number) {
-                            $gType = isset($gradeType[$key]) && $gradeType[$key] != '' ? $gradeType[$key] : 'Local';
+                            $gType = 'Local';
                             $gPricingCurrency = isset($gradePricingCurrency[$key]) && $gradePricingCurrency[$key] != '' ? $gradePricingCurrency[$key] : null;
                             $gPurchasingPricingCurrency = isset($gradePurchasingPricingCurrency[$key]) && $gradePurchasingPricingCurrency[$key] != '' ? $gradePurchasingPricingCurrency[$key] : null;
                             if ($product_stmt = $db->prepare("INSERT INTO product_grades (product_id, grade_id, type, pricing_type, pricing_currency, price, purchasing_pricing_type, purchasing_pricing_currency, purchasing_price, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")){

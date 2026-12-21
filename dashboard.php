@@ -20,6 +20,17 @@ if (!isset($_SESSION['userID'])) {
     $suppliers2 = $db->query("SELECT * FROM supplies WHERE deleted = '0' AND customer = '$company' ORDER BY supplier_name ASC");
     $locations = $db->query("SELECT * FROM locations WHERE deleted = '0' AND customer = '$company' ORDER BY locations ASC");
     $productionLines = $db->query("SELECT * FROM production_lines WHERE deleted = '0' AND customers = '$company' ORDER BY production_line ASC");
+
+    $categoryIds = [];
+    if (!empty($_SESSION['userModuleAccess']['categories'])) {
+      foreach ($_SESSION['userModuleAccess']['categories'] as $module => $moduleCategories) {
+        if (in_array($module, ['wholesale', 'processing'])) {
+          $categoryIds = array_merge($categoryIds, $moduleCategories);
+        }
+      }
+    }
+    $categoryFilter = !empty($categoryIds) ? " AND c.id IN (" . implode(',', array_map('intval', array_unique($categoryIds))) . ")" : "";
+    $categories = $db->query("SELECT * FROM categories c WHERE c.deleted = '0' AND c.customer = '$company' AND c.module IN ('wholesale', 'processing')$categoryFilter ORDER BY c.category_name ASC");
   } else {
     $customers = $db->query("SELECT * FROM customers WHERE deleted = '0' ORDER BY customer_name ASC");
     $customers2 = $db->query("SELECT * FROM customers WHERE deleted = '0' ORDER BY customer_name ASC");
@@ -27,11 +38,12 @@ if (!isset($_SESSION['userID'])) {
     $suppliers2 = $db->query("SELECT * FROM supplies WHERE deleted = '0' ORDER BY supplier_name ASC");
     $locations = $db->query("SELECT * FROM locations WHERE deleted = '0' ORDER BY locations ASC");
     $productionLines = $db->query("SELECT * FROM production_lines WHERE deleted = '0' ORDER BY production_line ASC");
+    $categories = $db->query("SELECT * FROM categories WHERE deleted = '0' AND module IN ('wholesale', 'processing') ORDER BY category_name ASC");
   }
 }
 ?>
 
-<link rel="stylesheet" href="assets/css/dashboard.css">
+<link rel="stylesheet" href="assets/css/dashboard.css?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>">
 
 <!-- ── Page Header ──────────────────────────────────────── -->
 <div class="custom-title-content-box">
@@ -121,6 +133,13 @@ if (!isset($_SESSION['userID'])) {
           </a>
         </li>
         <?php } ?>
+        <?php if (!empty(array_intersect($companyProducts, ['wholesale', 'processing']))) { ?>
+        <li class="nav-item">
+          <a class="nav-link" data-toggle="tab" href="#tabRepacking">
+            <i class="fas fa-box-open"></i><span class="d-none d-sm-inline ml-1"><?=$languageArray['repacking_code'][$language]?></span>
+          </a>
+        </li>
+        <?php } ?>
       </ul>
 
       <!-- ── Tab Panes ──────────────────────────────────────── -->
@@ -135,17 +154,21 @@ if (!isset($_SESSION['userID'])) {
           <?php require_once 'modules/dashboard/tab_grading.php'; ?>
           <?php require_once 'modules/dashboard/tab_packaging.php'; ?>
         <?php } ?>
+        <?php if (!empty(array_intersect($companyProducts, ['wholesale', 'processing']))) { ?>
+          <?php require_once 'modules/dashboard/tab_repacking.php'; ?>
+        <?php } ?>
       </div>
     </div>
   </div>
 </div>
 
 <!-- ── JS — load shared utils first, then per-tab logic ── -->
-<script src="modules/dashboard/js/dashboard.js"></script>
-<script src="modules/dashboard/js/tab_wholesales.js?v=<?=time()?>"></script>
-<script src="modules/dashboard/js/tab_grading.js?v=<?=time()?>"></script>
-<script src="modules/dashboard/js/tab_packaging.js?v=<?=time()?>" ></script>
-<script src="modules/dashboard/js/tab_pulppaste.js"></script>
+<script src="modules/dashboard/js/dashboard.js?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>"></script>
+<script src="modules/dashboard/js/tab_wholesales.js?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>"></script>
+<script src="modules/dashboard/js/tab_repacking.js?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>"></script>
+<script src="modules/dashboard/js/tab_grading.js?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>"></script>
+<script src="modules/dashboard/js/tab_packaging.js?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>" ></script>
+<script src="modules/dashboard/js/tab_pulppaste.js?ver=<?=$_SESSION['ver'] ?? '1.0.0'?>"></script>
 <script>
 function toggleFilterCard() {
   var $body    = $('#dashFilterBody');

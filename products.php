@@ -99,6 +99,11 @@ else{
               <button type="button" id="uploadExcel" class="btn btn-block custom-upload-btn custom-card-header-btn-size btn-sm">
                 <?=$languageArray['upload_excel_code'][$language]?>
               </button>
+              <?php if(($_SESSION['featureFlags']['include_delivery_order'] ?? 'N') == 'Y') { ?>
+              <button type="button" id="bulkDoTolerance" class="btn btn-block custom-edit-btn custom-card-header-btn-size btn-sm">
+                <?=$languageArray['bulk_update_do_tolerance_code'][$language] ?? 'Bulk Update DO Tolerance'?>
+              </button>
+              <?php } ?>
               <button type="button" class="btn btn-block custom-add-btn custom-card-header-btn-size btn-sm" id="addProducts"><?=$languageArray['add_products_code'][$language]?></button>
             </div>
             <!-- <div class="col-2">
@@ -432,17 +437,38 @@ else{
             </div>
           </div>
 
+          <!-- DO Weight Tolerance -->
+          <!-- Always posted so saving never resets it; only shown when the company uses Delivery Order -->
+          <div class="modal-section <?=(($_SESSION['featureFlags']['include_delivery_order'] ?? 'N') == 'Y') ? '' : 'd-none'?>">
+            <div class="section-title mb-3"><i class="fas fa-balance-scale mr-2"></i><?=$languageArray['do_weight_tolerance_section_code'][$language] ?? 'DO Weight Tolerance'?></div>
+            <div class="row">
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern" style="color:#007bff;"><?=$languageArray['do_tolerance_gain_code'][$language] ?? 'Allowed Weight Gain (Received > DO)'?></label>
+                  <input type="number" class="form-control" id="productDoTolerance" name="doWeightTolerance" step="0.01" min="0" placeholder="0">
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern" style="color:#dc3545;"><?=$languageArray['do_tolerance_loss_code'][$language] ?? 'Allowed Weight Loss (Received < DO)'?></label>
+                  <input type="number" class="form-control" id="productDoToleranceMinus" name="doWeightToleranceMinus" step="0.01" min="0" placeholder="0">
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="form-group-modern">
+                  <label class="form-label-modern"><?=$languageArray['type_code'][$language] ?? 'Type'?></label>
+                  <select class="form-control" id="productDoToleranceType" name="doWeightToleranceType">
+                    <option value="KG">kg</option>
+                    <option value="PERCENT">%</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Grades -->
           <div class="modal-section">
             <div class="section-title mb-3"><i class="fas fa-layer-group mr-2"></i><?=$languageArray['grades_code'][$language]?></div>
-            <ul class="nav nav-tabs" id="gradeTypeTabs">
-              <li class="nav-item">
-                <a class="nav-link active" data-toggle="tab" href="#gradeLocalTab" style="font-size:0.8rem; padding:0.5rem 0.75rem;"><?=$languageArray['local_code'][$language] ?? 'Local'?></a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" data-toggle="tab" href="#gradeExportTab" style="font-size:0.8rem; padding:0.5rem 0.75rem;"><?=$languageArray['export_code'][$language] ?? 'Export'?></a>
-              </li>
-            </ul>
             <div class="tab-content mt-2">
               <div class="tab-pane fade show active" id="gradeLocalTab">
                 <div class="mb-2 text-right">
@@ -450,18 +476,6 @@ else{
                 </div>
                 <div id="gradeLocalRowsContainer">
                   <div id="gradeLocalEmptyState" class="empty-state">
-                    <i class="fas fa-layer-group"></i>
-                    <p><?=$languageArray['no_grades_added_code'][$language] ?? 'No grades added yet'?></p>
-                    <span><?=$languageArray['click_add_grade_code'][$language] ?? 'Click "Add Grade" to add pricing by grade'?></span>
-                  </div>
-                </div>
-              </div>
-              <div class="tab-pane fade" id="gradeExportTab">
-                <div class="mb-2 text-right">
-                  <button type="button" class="btn-modern btn-modern-primary btn-sm add-grade" data-type="Export"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_grade_code'][$language]?></button>
-                </div>
-                <div id="gradeExportRowsContainer">
-                  <div id="gradeExportEmptyState" class="empty-state">
                     <i class="fas fa-layer-group"></i>
                     <p><?=$languageArray['no_grades_added_code'][$language] ?? 'No grades added yet'?></p>
                     <span><?=$languageArray['click_add_grade_code'][$language] ?? 'Click "Add Grade" to add pricing by grade'?></span>
@@ -502,14 +516,6 @@ else{
             <div class="tab-pane fade show active" id="tabCustomers">
               <div class="mb-2 d-flex justify-content-between align-items-center">
                 <div>
-                  <label class="mr-2 mb-0" style="font-size:0.85rem;"><?=$languageArray['filter_code'][$language] ?? 'Filter'?>:</label>
-                  <select class="form-control form-control-sm d-inline-block" id="customerTypeFilter" style="width:auto;">
-                    <option value=""><?=$languageArray['all_code'][$language] ?? 'All'?></option>
-                    <option value="Local"><?=$languageArray['local_code'][$language] ?? 'Local'?></option>
-                    <option value="Export"><?=$languageArray['export_code'][$language] ?? 'Export'?></option>
-                  </select>
-                </div>
-                <div>
                   <button type="button" class="btn btn-warning btn-sm" id="bulkPriceByState"><i class="fas fa-tags mr-1"></i><?=$languageArray['bulk_price_by_state_code'][$language]?></button>
                   <button type="button" class="btn btn-success btn-sm add-customer"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_customers_code'][$language]?></button>
                 </div>
@@ -523,14 +529,6 @@ else{
             </div>
             <div class="tab-pane fade" id="tabSuppliers">
               <div class="mb-2 d-flex justify-content-between align-items-center">
-                <div>
-                  <label class="mr-2 mb-0" style="font-size:0.85rem;"><?=$languageArray['filter_code'][$language] ?? 'Filter'?>:</label>
-                  <select class="form-control form-control-sm d-inline-block" id="supplierTypeFilter" style="width:auto;">
-                    <option value=""><?=$languageArray['all_code'][$language] ?? 'All'?></option>
-                    <option value="Local"><?=$languageArray['local_code'][$language] ?? 'Local'?></option>
-                    <option value="Export"><?=$languageArray['export_code'][$language] ?? 'Export'?></option>
-                  </select>
-                </div>
                 <div>
                   <button type="button" class="btn btn-warning btn-sm" id="bulkPriceByStateSupplier"><i class="fas fa-tags mr-1"></i><?=$languageArray['bulk_price_by_state_code'][$language]?></button>
                   <button type="button" class="btn btn-success btn-sm add-supplier"><i class="fas fa-plus mr-1"></i><?=$languageArray['add_supplier_code'][$language]?></button>
@@ -617,6 +615,58 @@ else{
   </div>
 </div>
 
+<!-- Bulk DO Tolerance Modal -->
+<div class="modal fade modal-modern" id="bulkDoToleranceModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-gradient-purple">
+        <h5 class="modal-title text-white"><i class="fas fa-balance-scale mr-2"></i><?=$languageArray['bulk_update_do_tolerance_code'][$language] ?? 'Bulk Update DO Tolerance'?></h5>
+        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small mb-4">
+          <i class="fas fa-info-circle text-purple mr-1"></i><?=$languageArray['bulk_do_tolerance_note_code'][$language] ?? 'Applies to all active products of this company and replaces their current tolerance.'?>
+        </div>
+        <div class="form-group-modern mb-4">
+          <label class="form-label-modern"><?=$languageArray['type_code'][$language] ?? 'Type'?></label>
+          <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
+            <label class="btn btn-outline-primary w-50 active">
+              <input type="radio" name="bulkDoToleranceType" value="KG" checked> kg
+            </label>
+            <label class="btn btn-outline-primary w-50">
+              <input type="radio" name="bulkDoToleranceType" value="PERCENT"> %
+            </label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern" style="color:#007bff;"><i class="fas fa-arrow-up mr-1"></i><?=$languageArray['do_tolerance_gain_code'][$language] ?? 'Allowed Weight Gain (Received > DO)'?></label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="bulkDoToleranceGain" step="0.01" min="0" value="0">
+                <div class="input-group-append"><span class="input-group-text bulkDoToleranceUnit">kg</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group-modern">
+              <label class="form-label-modern" style="color:#dc3545;"><i class="fas fa-arrow-down mr-1"></i><?=$languageArray['do_tolerance_loss_code'][$language] ?? 'Allowed Weight Loss (Received < DO)'?></label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="bulkDoToleranceLoss" step="0.01" min="0" value="0">
+                <div class="input-group-append"><span class="input-group-text bulkDoToleranceUnit">kg</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn-modern btn-modern-secondary" data-dismiss="modal"><?=$languageArray['close_code'][$language]?></button>
+        <button type="button" class="btn-modern btn-modern-primary" id="bulkDoToleranceSave"><i class="fas fa-check mr-1"></i><?=$languageArray['submit_code'][$language]?></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script type="text/html" id="customerDetail">
   <div class="cs-card details custom-cs-card-detail">
     <input type="hidden" id="customerProductId" name="customerProductId">
@@ -629,10 +679,6 @@ else{
         <?php $customers->data_seek(0); while($rowCustomer=mysqli_fetch_assoc($customers)){ ?>
           <option value="<?=$rowCustomer['id']?>" data-state="<?=$rowCustomer['state_name']?>"><?=$rowCustomer['customer_name']?></option>
         <?php } ?>
-      </select>
-      <select class="form-control form-control-sm customer-type-select" id="customerType" name="customerType" style="width:90px; flex-shrink:0;">
-        <option value="Local"><?=$languageArray['local_code'][$language] ?? 'Local'?></option>
-        <option value="Export"><?=$languageArray['export_code'][$language] ?? 'Export'?></option>
       </select>
       <button type="button" class="cs-card-remove" id="remove"><i class="fas fa-times"></i></button>
     </div>
@@ -687,10 +733,6 @@ else{
         <?php $suppliers->data_seek(0); while($rowSupplier=mysqli_fetch_assoc($suppliers)){ ?>
           <option value="<?=$rowSupplier['id']?>" data-state="<?=$rowSupplier['state_name']?>"><?=$rowSupplier['supplier_name']?></option>
         <?php } ?>
-      </select>
-      <select class="form-control form-control-sm supplier-type-select" id="supplierType" name="supplierType" style="width:90px; flex-shrink:0;">
-        <option value="Local"><?=$languageArray['local_code'][$language] ?? 'Local'?></option>
-        <option value="Export"><?=$languageArray['export_code'][$language] ?? 'Export'?></option>
       </select>
       <button type="button" class="cs-card-remove" id="removeSupplier"><i class="fas fa-times"></i></button>
     </div>
@@ -891,7 +933,7 @@ $(function () {
   $.validator.setDefaults({
     submitHandler: function () {
       var gradeError = false;
-      $('#gradeLocalRowsContainer .dynamic-card, #gradeExportRowsContainer .dynamic-card').each(function() {
+      $('#gradeLocalRowsContainer .dynamic-card').each(function() {
         var index = $(this).data('index');
         var $select = $('#gradesRow'+index);
         if (!$select.val()) {
@@ -947,6 +989,9 @@ $(function () {
     $('#productModal').find('#productCategory').val("").trigger('change');
     $('#productModal').find('#productPackaging').val("").trigger('change');
     $('#productModal').find('#productColour').val("");
+    $('#productModal').find('#productDoTolerance').val("0");
+    $('#productModal').find('#productDoToleranceMinus').val("0");
+    $('#productModal').find('#productDoToleranceType').val("KG");
     $('#productModal').find('#state').val("").trigger('change');
     $('#productModal').find('#uom').val("").trigger('change');
     setRangeSet(0);
@@ -962,9 +1007,7 @@ $(function () {
     gradeRowCount = 0;
     $('#gradeTable').html('');
     $('#gradeLocalRowsContainer .dynamic-card').remove();
-    $('#gradeExportRowsContainer .dynamic-card').remove();
     $('#gradeLocalEmptyState').show();
-    $('#gradeExportEmptyState').show();
 
     $('#modalTitle').text('<?=$languageArray['add_products_code'][$language]?>');
     $('#productModal').modal('show');
@@ -1119,32 +1162,8 @@ $(function () {
   }
 
   function toggleCustomerEmptyState() {
-    var filter = $('#customerTypeFilter').val();
-    var visibleCount = filter ? $('#customerCards .cs-card[data-type="'+filter+'"]').length : $('#customerCards .cs-card').length;
-    $('#customerEmptyState').toggle(visibleCount === 0);
+    $('#customerEmptyState').toggle($('#customerCards .cs-card').length === 0);
   }
-
-  // Filter customers by type
-  $('#customerTypeFilter').on('change', function() {
-    var filter = $(this).val();
-    if (filter) {
-      $('#customerCards .cs-card').hide();
-      $('#customerCards .cs-card[data-type="'+filter+'"]').show();
-    } else {
-      $('#customerCards .cs-card').show();
-    }
-    toggleCustomerEmptyState();
-  });
-
-  // Update card data-type when type dropdown changes
-  $('#customerCards').on('change', '.customer-type-select', function() {
-    $(this).closest('.cs-card').attr('data-type', $(this).val());
-    var filter = $('#customerTypeFilter').val();
-    if (filter && $(this).val() !== filter) {
-      $(this).closest('.cs-card').hide();
-    }
-    toggleCustomerEmptyState();
-  });
 
   $(".add-customer").click(function(){
     $('#customerEmptyState').hide();
@@ -1152,13 +1171,11 @@ $(function () {
     $("#customerCards").append($addContents.html());
 
     var $card = $("#customerCards").find('.details:last');
-    var defaultType = $('#customerTypeFilter').val() || 'Local';
-    $card.attr("id", "detail" + customerRowCount).attr("data-index", customerRowCount).attr("data-type", defaultType);
+    $card.attr("id", "detail" + customerRowCount).attr("data-index", customerRowCount);
     $card.find('.cs-card-number').text(customerRowCount + 1);
     $card.find('#remove').attr("id", "remove" + customerRowCount);
     $card.find('#customerProductId').attr('name', 'customerProductId['+customerRowCount+']').attr("id", "customerProductId" + customerRowCount);
     $card.find('#customerRowType').attr('name', 'customerRowType['+customerRowCount+']').attr("id", "customerRowType" + customerRowCount);
-    $card.find('#customerType').attr('name', 'customerType['+customerRowCount+']').attr("id", "customerType" + customerRowCount).val(defaultType);
     $card.find('#no').attr('name', 'no['+customerRowCount+']').attr("id", "no" + customerRowCount).val(customerRowCount+1);
     $card.find('#customers').attr('name', 'customers['+customerRowCount+']').attr("id", "customers" + customerRowCount).select2({
       allowClear: true, placeholder: $("#customerDetail").find('#customers').data('placeholder'), dropdownParent: $('#customersModal')
@@ -1195,32 +1212,8 @@ $(function () {
   }
 
   function toggleSupplierEmptyState() {
-    var filter = $('#supplierTypeFilter').val();
-    var visibleCount = filter ? $('#supplierCards .cs-card[data-type="'+filter+'"]').length : $('#supplierCards .cs-card').length;
-    $('#supplierEmptyState').toggle(visibleCount === 0);
+    $('#supplierEmptyState').toggle($('#supplierCards .cs-card').length === 0);
   }
-
-  // Filter suppliers by type
-  $('#supplierTypeFilter').on('change', function() {
-    var filter = $(this).val();
-    if (filter) {
-      $('#supplierCards .cs-card').hide();
-      $('#supplierCards .cs-card[data-type="'+filter+'"]').show();
-    } else {
-      $('#supplierCards .cs-card').show();
-    }
-    toggleSupplierEmptyState();
-  });
-
-  // Update card data-type when type dropdown changes
-  $('#supplierCards').on('change', '.supplier-type-select', function() {
-    $(this).closest('.cs-card').attr('data-type', $(this).val());
-    var filter = $('#supplierTypeFilter').val();
-    if (filter && $(this).val() !== filter) {
-      $(this).closest('.cs-card').hide();
-    }
-    toggleSupplierEmptyState();
-  });
 
   $(".add-supplier").click(function(){
     $('#supplierEmptyState').hide();
@@ -1228,13 +1221,11 @@ $(function () {
     $("#supplierCards").append($addContents.html());
 
     var $card = $("#supplierCards").find('.details:last');
-    var defaultType = $('#supplierTypeFilter').val() || 'Local';
-    $card.attr("id", "supplierDetail" + supplierRowCount).attr("data-index", supplierRowCount).attr("data-type", defaultType);
+    $card.attr("id", "supplierDetail" + supplierRowCount).attr("data-index", supplierRowCount);
     $card.find('.cs-card-number').text(supplierRowCount + 1);
     $card.find('#removeSupplier').attr("id", "removeSupplier" + supplierRowCount);
     $card.find('#supplierProductId').attr('name', 'supplierProductId['+supplierRowCount+']').attr("id", "supplierProductId" + supplierRowCount);
     $card.find('#supplierRowType').attr('name', 'supplierRowType['+supplierRowCount+']').attr("id", "supplierRowType" + supplierRowCount);
-    $card.find('#supplierType').attr('name', 'supplierType['+supplierRowCount+']').attr("id", "supplierType" + supplierRowCount).val(defaultType);
     $card.find('#supplierNo').attr('name', 'supplierNo['+supplierRowCount+']').attr("id", "supplierNo" + supplierRowCount).val(supplierRowCount+1);
     $card.find('#suppliers').attr('name', 'suppliers['+supplierRowCount+']').attr("id", "suppliers" + supplierRowCount).select2({
       allowClear: true, placeholder: $("#supplierDetail").find('#suppliers').data('placeholder'), dropdownParent: $('#customersModal')
@@ -1265,7 +1256,7 @@ $(function () {
   });
 
   // Remove grade row
-  $('#gradeLocalRowsContainer, #gradeExportRowsContainer').on('click', '.dynamic-card-remove', function() {
+  $('#gradeLocalRowsContainer').on('click', '.dynamic-card-remove', function() {
     var index = $(this).data('index');
     $(this).closest('.dynamic-card').remove();
     $('#gradeTable').find('tr[data-index="'+index+'"]').remove();
@@ -1273,7 +1264,7 @@ $(function () {
   });
 
   // Sync row changes to hidden table
-  $('#gradeLocalRowsContainer, #gradeExportRowsContainer').on('change', 'select, input', function() {
+  $('#gradeLocalRowsContainer').on('change', 'select, input', function() {
     var index = $(this).closest('.dynamic-card').data('index');
     syncGradeRowToTable(index);
   });
@@ -1287,13 +1278,11 @@ $(function () {
   });
 
   $(".add-grade").click(function(){
-    var gradeType = $(this).data('type'); // 'Local' or 'Export'
-    var containerId = gradeType === 'Local' ? '#gradeLocalRowsContainer' : '#gradeExportRowsContainer';
-    var emptyStateId = gradeType === 'Local' ? '#gradeLocalEmptyState' : '#gradeExportEmptyState';
+    var gradeType = 'Local';
 
     // Add visual row
-    $(containerId).append(renderGradeRow(gradeRowCount, gradeType));
-    $(emptyStateId).hide();
+    $('#gradeLocalRowsContainer').append(renderGradeRow(gradeRowCount, gradeType));
+    $('#gradeLocalEmptyState').hide();
 
     // Init Select2 on new row
     $('#gradesRow'+gradeRowCount).select2({ allowClear: true, placeholder: "Please Select", dropdownParent: $('#productModal') });
@@ -1413,6 +1402,52 @@ $(function () {
     $('#bulkPriceByStateModal').modal('hide');
     toastr["success"](updated + " row(s) updated.", "Success:");
   });
+
+  $('#bulkDoTolerance').on('click', function() {
+    $('#bulkDoToleranceGain').val(0);
+    $('#bulkDoToleranceLoss').val(0);
+    $('input[name="bulkDoToleranceType"][value="KG"]').prop('checked', true).trigger('change');
+    $('input[name="bulkDoToleranceType"]').closest('.btn').removeClass('active');
+    $('input[name="bulkDoToleranceType"][value="KG"]').closest('.btn').addClass('active');
+    $('#bulkDoToleranceModal').modal('show');
+  });
+
+  $('input[name="bulkDoToleranceType"]').on('change', function() {
+    if ($(this).val() === 'PERCENT') {
+      $('.bulkDoToleranceUnit').text('%');
+    } else {
+      $('.bulkDoToleranceUnit').text('kg');
+    }
+  });
+
+  $('#bulkDoToleranceSave').on('click', function() {
+    var gain = $('#bulkDoToleranceGain').val();
+    var loss = $('#bulkDoToleranceLoss').val();
+    var type = $('input[name="bulkDoToleranceType"]:checked').val();
+    if (gain === '' || loss === '' || Number(gain) < 0 || Number(loss) < 0) {
+      toastr["error"]("Tolerance must be 0 or more.", "Error:");
+      return;
+    }
+    if (!confirm('Apply this DO tolerance to all active products of this company?')) {
+      return;
+    }
+    var $btn = $(this).prop('disabled', true);
+    $.post('php/modules/products/api.php', {
+      action: 'bulkUpdateDoTolerance',
+      doWeightTolerance: gain,
+      doWeightToleranceMinus: loss,
+      doWeightToleranceType: type
+    }, function(data) {
+      $btn.prop('disabled', false);
+      if (data.status === 'success') {
+        toastr["success"](data.message, "Success:");
+        $('#bulkDoToleranceModal').modal('hide');
+        $('#productTable').DataTable().ajax.reload();
+      } else {
+        toastr["error"](data.message, "Error:");
+      }
+    }, 'json');
+  });
 });
 
 function renderGradeRow(index, type) {
@@ -1436,11 +1471,6 @@ function updateGradeEmptyState() {
     $('#gradeLocalEmptyState').show();
   } else {
     $('#gradeLocalEmptyState').hide();
-  }
-  if ($('#gradeExportRowsContainer .dynamic-card').length === 0) {
-    $('#gradeExportEmptyState').show();
-  } else {
-    $('#gradeExportEmptyState').hide();
   }
 }
 
@@ -1526,6 +1556,9 @@ function edit(id){
       $('#productModal').find('#productCategory').val(obj.message.category).trigger('change');
       $('#productModal').find('#productPackaging').val(obj.message.packaging).trigger('change');
       $('#productModal').find('#productColour').val(obj.message.colour || '');
+      $('#productModal').find('#productDoTolerance').val(obj.message.do_weight_tolerance);
+      $('#productModal').find('#productDoToleranceMinus').val(obj.message.do_weight_tolerance_minus);
+      $('#productModal').find('#productDoToleranceType').val(obj.message.do_weight_tolerance_type || 'KG');
       $('#productModal').find('#state').val(obj.message.state).trigger('change');
       $('#productModal').find('#company').val(obj.message.customer).trigger('change');
       $('#productImage').val('');
@@ -1546,17 +1579,13 @@ function edit(id){
       // grade table and rows
       $('#gradeTable').html('');
       $('#gradeLocalRowsContainer .dynamic-card').remove();
-      $('#gradeExportRowsContainer .dynamic-card').remove();
       gradeRowCount = 0;
       if (obj.message.productGrades.length > 0){
-        var hasLocal = false, hasExport = false;
         for(var i = 0; i < obj.message.productGrades.length; i++){
           var item = obj.message.productGrades[i];
-          var gradeType = item.type || 'Local';
-          var containerId = gradeType === 'Local' ? '#gradeLocalRowsContainer' : '#gradeExportRowsContainer';
-          if (gradeType === 'Local') hasLocal = true;
-          else hasExport = true;
-          
+          var gradeType = 'Local';
+          var containerId = '#gradeLocalRowsContainer';
+
           // Add visual row
           $(containerId).append(renderGradeRow(gradeRowCount, gradeType));
           $('#gradesRow'+gradeRowCount).val(item.grade_id).select2({ allowClear: true, placeholder: "Please Select", dropdownParent: $('#productModal') });
@@ -1586,11 +1615,9 @@ function edit(id){
 
           gradeRowCount++;
         }
-        $('#gradeLocalEmptyState').toggle(!hasLocal);
-        $('#gradeExportEmptyState').toggle(!hasExport);
+        $('#gradeLocalEmptyState').hide();
       } else {
         $('#gradeLocalEmptyState').show();
-        $('#gradeExportEmptyState').show();
       }
 
       $('#modalTitle').text('<?=$languageArray['edit_product_code'][$language] ?? 'Edit Product'?>');
@@ -1626,8 +1653,6 @@ function openCustomers(id) {
   $('#supplierCards').html('');
   customerRowCount = 0;
   supplierRowCount = 0;
-  $('#customerTypeFilter').val('');
-  $('#supplierTypeFilter').val('');
   $('#customersForm').find('#customerProductId').val(id);
   // Reset to customers tab
   $('#tabCustomersLink').tab('show');
@@ -1643,19 +1668,16 @@ function openCustomers(id) {
       }
       for (var i = 0; i < items.length; i++) {
         var item = items[i];
-        var customerType = item.type || 'Local';
-        
         var $addContents = $("#customerDetail").clone();
         $("#customerCards").append($addContents.html());
 
         var $card = $("#customerCards").find('.details:last');
-        $card.attr("id", "detail" + customerRowCount).attr("data-index", customerRowCount).attr("data-type", customerType);
+        $card.attr("id", "detail" + customerRowCount).attr("data-index", customerRowCount);
         $card.find('.cs-card-number').text(customerRowCount + 1);
         $card.find('#remove').attr("id", "remove" + customerRowCount);
         $card.find('#no').attr('name', 'no['+customerRowCount+']').attr("id", "no" + customerRowCount).val(item.no);
         $card.find('#customerProductId').attr('name', 'customerProductId['+customerRowCount+']').attr("id", "customerProductId" + customerRowCount).val(item.id);
         $card.find('#customerRowType').attr('name', 'customerRowType['+customerRowCount+']').attr("id", "customerRowType" + customerRowCount);
-        $card.find('#customerType').attr('name', 'customerType['+customerRowCount+']').attr("id", "customerType" + customerRowCount).val(customerType);
         $card.find('#customers').attr('name', 'customers['+customerRowCount+']').attr("id", "customers" + customerRowCount).val(item.customer_id).select2({
           allowClear: true, placeholder: $("#customerDetail").find('#customers').data('placeholder'), dropdownParent: $('#customersModal')
         }).on('change', function() {
@@ -1685,19 +1707,16 @@ function openCustomers(id) {
       }
       for (var j = 0; j < supplierItems.length; j++) {
         var sItem = supplierItems[j];
-        var supplierType = sItem.type || 'Local';
-        
         var $sContents = $("#supplierDetail").clone();
         $("#supplierCards").append($sContents.html());
 
         var $sCard = $("#supplierCards").find('.details:last');
-        $sCard.attr("id", "supplierDetail" + supplierRowCount).attr("data-index", supplierRowCount).attr("data-type", supplierType);
+        $sCard.attr("id", "supplierDetail" + supplierRowCount).attr("data-index", supplierRowCount);
         $sCard.find('.cs-card-number').text(supplierRowCount + 1);
         $sCard.find('#removeSupplier').attr("id", "removeSupplier" + supplierRowCount);
         $sCard.find('#supplierNo').attr('name', 'supplierNo['+supplierRowCount+']').attr("id", "supplierNo" + supplierRowCount).val(sItem.no);
         $sCard.find('#supplierProductId').attr('name', 'supplierProductId['+supplierRowCount+']').attr("id", "supplierProductId" + supplierRowCount).val(sItem.id);
         $sCard.find('#supplierRowType').attr('name', 'supplierRowType['+supplierRowCount+']').attr("id", "supplierRowType" + supplierRowCount);
-        $sCard.find('#supplierType').attr('name', 'supplierType['+supplierRowCount+']').attr("id", "supplierType" + supplierRowCount).val(supplierType);
         $sCard.find('#suppliers').attr('name', 'suppliers['+supplierRowCount+']').attr("id", "suppliers" + supplierRowCount).val(sItem.supplier_id).select2({
           allowClear: true, placeholder: $("#supplierDetail").find('#suppliers').data('placeholder'), dropdownParent: $('#customersModal')
         }).on('change', function() {
