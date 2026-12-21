@@ -96,6 +96,27 @@ if(isset($_GET['product']) && $_GET['product'] != null && $_GET['product'] != ''
 // Fetch records
 $query = $db->query("SELECT * FROM wholesales WHERE 1=1 $searchQuery");
 
+// Raw stock adjustments have no location, so only include them for all locations
+$adjQuery = null;
+if (empty($_GET['location']) || $_GET['location'] == '-') {
+  $adjSql = "SELECT i.product_id, i.grade, i.adjustment_qty, i.total_cost
+             FROM stock_adjustments sa
+             JOIN stock_adjustment_items i ON i.adjustment_id = sa.id AND i.deleted = 0
+             WHERE sa.deleted = 0 AND sa.company = ? AND sa.stock_table = 'raw'";
+  if (!empty($toDateTime)) {
+    $adjSql .= " AND sa.adjustment_date = ?";
+    $adjDate = $dtObj->format('Y-m-d');
+    $adjStmt = $db->prepare($adjSql);
+    $adjStmt->bind_param('is', $company, $adjDate);
+  } else {
+    $adjStmt = $db->prepare($adjSql);
+    $adjStmt->bind_param('i', $company);
+  }
+  $adjStmt->execute();
+  $adjQuery = $adjStmt->get_result();
+  $adjStmt->close();
+}
+
 try {
     $mpdf = new Mpdf([
         'mode'          => 'utf-8',
