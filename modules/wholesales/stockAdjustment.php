@@ -37,11 +37,13 @@ if(!isset($_SESSION['userID'])){
               <i class="fas fa-box mr-1"></i> <?=$languageArray['raw_material_stock_code'][$language] ?? 'Raw Stock'?>
             </a>
           </li>
+          <?php if (in_array('processing', $_SESSION['products'] ?? [])) { ?>
           <li class="nav-item">
             <a class="nav-link" data-toggle="tab" href="#gradedTab" data-stock-table="graded">
               <i class="fas fa-layer-group mr-1"></i> <?=$languageArray['graded_stock_code'][$language] ?? 'Grading'?>
             </a>
           </li>
+          <?php } ?>
         </ul>
 
         <!-- Filter Card -->
