@@ -286,7 +286,11 @@ class WholesaleController extends BaseController
             $filters[$key] = trim((string)($_GET[$key] ?? ''));
         }
 
-        $export = $this->exportService->buildStockBalancePdf($this->service->getStockBalanceRecords($filters), $filters);
+        $export = $this->exportService->buildStockBalancePdf(
+            $this->service->getStockBalanceRecords($filters),
+            $this->service->getStockBalanceAdjustments($filters),
+            $filters
+        );
         $export['pdf']->Output($export['fileName'], 'I');
     }
 

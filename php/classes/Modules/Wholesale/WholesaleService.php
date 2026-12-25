@@ -646,6 +646,43 @@ class WholesaleService extends BaseService
     }
 
     /**
+     * Raw stock adjustment items of the session company for the stock balance report.
+     * Adjustments have no location, so none are returned when a location is selected.
+     */
+    public function getStockBalanceAdjustments(array $filters): array
+    {
+        if (!in_array($filters['location'] ?? '', ['', '-'], true)) {
+            return [];
+        }
+
+        $where = "sa.deleted = 0 AND sa.company = ? AND sa.stock_table = 'raw'";
+        $params = [$this->company];
+        $types = 'i';
+
+        $date = \DateTime::createFromFormat('d/m/Y', $filters['asAtDate'] ?? '');
+        if ($date) {
+            $where .= " AND sa.adjustment_date = ?";
+            $params[] = $date->format('Y-m-d');
+            $types .= 's';
+        }
+
+        if (in_array($filters['type'] ?? '', ['Local', 'Export'], true)) {
+            $where .= $filters['type'] === 'Local' ? " AND (sa.type = ? OR sa.type = '')" : " AND sa.type = ?";
+            $params[] = $filters['type'];
+            $types .= 's';
+        }
+
+        return $this->fetchAll(
+            "SELECT i.product_id, i.grade, i.adjustment_qty, i.total_cost
+             FROM stock_adjustments sa
+             JOIN stock_adjustment_items i ON i.adjustment_id = sa.id AND i.deleted = 0
+             WHERE $where",
+            $types,
+            $params
+        );
+    }
+
+    /**
      * Active record of this record type within the session company (any company for SADMIN)
      */
     private function findRecord(int $id): ?array

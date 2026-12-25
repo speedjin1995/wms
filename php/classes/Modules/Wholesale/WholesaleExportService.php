@@ -345,7 +345,7 @@ class WholesaleExportService extends BaseService
     /**
      * Stock balance PDF (A4 landscape) by location / category / product / grade
      */
-    public function buildStockBalancePdf(array $records, array $filters): array
+    public function buildStockBalancePdf(array $records, array $adjustments, array $filters): array
     {
         // Top margin follows the header height so the table never covers the filter / page lines
         $mpdf = $this->newPdf(['format' => 'A4-L', 'margin_top' => 30, 'margin_header' => 5, 'setAutoTopMargin' => 'stretch']);

@@ -1,6 +1,6 @@
 <?php
 // Stock Month End Balance Report
-// Variables available: $db, $mpdf, $companyDetail, $company, $records, $filters, $asAtDate, $defaultCurrency
+// Variables available: $db, $mpdf, $companyDetail, $company, $records, $adjustments, $filters, $asAtDate, $defaultCurrency
 
 // ── Processing ───────────────────────────────────────────────────────────────
 
@@ -26,6 +26,35 @@ $grandInQty        = 0;
 $grandOutQty       = 0;
 $grandInCost       = [];
 $grandOutCost      = [];
+$grandAdjQty       = 0;
+$grandAdjCost      = [];
+
+$getCategoryName = function ($catId) use ($db, &$categoryNameCache) {
+  if (empty($catId)) {
+    return '';
+  }
+  if (!isset($categoryNameCache[$catId])) {
+    $categoryNameCache[$catId] = searchCategoryById($catId, $db) ?? '';
+  }
+  return $categoryNameCache[$catId];
+};
+
+$newItem = function ($productId, $pRow, $gradeId, $gradeName) {
+  return [
+    'product_id' => $productId ?? '',
+    'code' => $pRow['product_code'] ?? '',
+    'product' => $pRow['product_name'] ?? '',
+    'grade_id' => $gradeId,
+    'grade' => $gradeName,
+    'locations' => [],
+    'totalInQty' => 0,
+    'totalInCost' => [],
+    'totalOutQty' => 0,
+    'totalOutCost' => [],
+    'totalAdjQty' => 0,
+    'totalAdjCost' => [],
+  ];
+};
 
 $inStatuses  = ['RECEIVING', 'INCOMING'];
 $outStatuses = ['DISPATCH', 'OUTGOING', 'STOCK-BAL'];
@@ -64,30 +93,12 @@ foreach ($records as $wRow) {
       }
     }
 
-    $catId = $pRow['category'] ?? '';
-    $category = '';
-    if (!empty($catId)) {
-      if (!isset($categoryNameCache[$catId])) {
-        $categoryNameCache[$catId] = searchCategoryById($catId, $db) ?? '';
-      }
-      $category = $categoryNameCache[$catId];
-    }
+    $category = $getCategoryName($pRow['category'] ?? '');
 
     // Key by productId + grade name string (matches raw_stock_balance.grade and stock_movements.grade)
     $itemKey = $productId . '_' . $gradeKey;
     if (!isset($grouped[$category][$itemKey])) {
-      $grouped[$category][$itemKey] = [
-        'product_id' => $productId ?? '',
-        'code' => $pRow['product_code'] ?? '',
-        'product' => $pRow['product_name'] ?? '',
-        'grade_id' => $gradeId,
-        'grade' => $gradeName,
-        'locations' => [],
-        'totalInQty' => 0,
-        'totalInCost' => [],
-        'totalOutQty' => 0,
-        'totalOutCost' => [],
-      ];
+      $grouped[$category][$itemKey] = $newItem($productId, $pRow, $gradeId, $gradeName);
     }
 
     $net = floatval($detail['net']   ?? 0);
@@ -117,8 +128,44 @@ foreach ($records as $wRow) {
   }
 }
 
+// Stock adjustments (grade holds the grade id, same key as weighing rows)
+foreach ($adjustments as $aRow) {
+  $productId = $aRow['product_id'];
+  $gradeId = $aRow['grade'] ?? '';
+  $pRow = getProductById($productId, $db, $productCache);
+
+  if (!empty($filters['category']) && $filters['category'] != '-') {
+    if (($pRow['category'] ?? '') != $filters['category']) {
+      continue;
+    }
+  }
+  if (!empty($filters['product']) && $filters['product'] != '-') {
+    if ($productId != $filters['product']) {
+      continue;
+    }
+  }
+
+  $category = $getCategoryName($pRow['category'] ?? '');
+  $itemKey = $productId . '_' . $gradeId;
+  if (!isset($grouped[$category][$itemKey])) {
+    $gradeName = searchGradeNameById($gradeId, $db);
+    if (empty($gradeName)) {
+      $gradeName = $gradeId;
+    }
+    $grouped[$category][$itemKey] = $newItem($productId, $pRow, $gradeId, $gradeName);
+  }
+
+  $adjQty = floatval($aRow['adjustment_qty'] ?? 0);
+  $adjCost = floatval($aRow['total_cost'] ?? 0);
+  $allCurrencies[$defaultCurrency] = true;
+  $grouped[$category][$itemKey]['totalAdjQty'] += $adjQty;
+  $grouped[$category][$itemKey]['totalAdjCost'][$defaultCurrency] = ($grouped[$category][$itemKey]['totalAdjCost'][$defaultCurrency] ?? 0) + $adjCost;
+  $grandAdjQty += $adjQty;
+  $grandAdjCost[$defaultCurrency] = ($grandAdjCost[$defaultCurrency] ?? 0) + $adjCost;
+}
+
 ksort($grouped);
-foreach ($grouped as &$items) { 
+foreach ($grouped as &$items) {
   ksort($items); 
 }
 unset($items);
@@ -132,7 +179,8 @@ if (empty($currencies)) {
 $locCols     = 4;
 $printDate   = date('d/m/y H:i A');
 $locColCount = count($locations);
-$totalCols   = 4 + ($locColCount * $locCols) + $locCols + 1; // +1 for Stock Balance
+$gtCols      = 6; // Grand Total: dispatch + receiving + adjustment (qty + cost)
+$totalCols   = 4 + ($locColCount * $locCols) + $gtCols + 1; // +1 for Stock Balance
 
 $locNameHeaderHtml = '';
 foreach ($locations as $locId => $locName) {
@@ -158,7 +206,7 @@ foreach ($grouped as $category => $items) {
   $sgRowspan = count($items);
   $first = true;
   foreach ($items as $itemKey => $item) {
-    $stockBalance = floatval($item['totalInQty']) - floatval($item['totalOutQty']);
+    $stockBalance = floatval($item['totalInQty']) - floatval($item['totalOutQty']) + floatval($item['totalAdjQty']);
 
     $balClass = $stockBalance < 0 ? 'color:red;' : '';
     $rowsHtml .= '<tr>';
@@ -187,6 +235,9 @@ foreach ($grouped as $category => $items) {
     $rowsHtml .= '<td class="brt">'.$outTotalStr.'</td>';
     $rowsHtml .= '<td class="brt">'.number_format($item['totalInQty'] ?? 0, 2).'</td>';
     $rowsHtml .= '<td class="brt">'.$inTotalStr.'</td>';
+    $adjTotalStr = implode('<br>', array_map(fn($c, $v) => $c.' '.number_format($v, 2), array_keys($item['totalAdjCost']), $item['totalAdjCost']));
+    $rowsHtml .= '<td class="brt">'.($item['totalAdjQty'] != 0 ? number_format($item['totalAdjQty'], 2) : '').'</td>';
+    $rowsHtml .= '<td class="brt">'.$adjTotalStr.'</td>';
     $rowsHtml .= '<td class="brt" style="'.$balClass.'">'.number_format($stockBalance, 2).'</td>';
     $rowsHtml .= '</tr>';
   }
@@ -264,6 +315,8 @@ $gtOutCostStr = implode('<br>', array_map(fn($c, $v) => $c.' '.number_format($v,
 $gtInCostStr = implode('<br>', array_map(fn($c, $v) => $c.' '.number_format($v, 2), array_keys($grandInCost),  $grandInCost));
 $gtDispatchFooter = '<td class="br">'.$gtOutCostStr.'</td>';
 $gtReceiveFooter  = '<td class="br">'.$gtInCostStr.'</td>';
+$gtAdjCostStr = implode('<br>', array_map(fn($c, $v) => $c.' '.number_format($v, 2), array_keys($grandAdjCost), $grandAdjCost));
+$gtAdjFooter  = '<td class="br">'.number_format($grandAdjQty, 2).'</td><td class="br">'.$gtAdjCostStr.'</td>';
 
 $html = '
 <html>
@@ -293,7 +346,7 @@ $html = '
       <th rowspan="4" class="bl">Grade</th>
       <th rowspan="4" class="bc">UOM</th>
       '.($locColCount > 0 ? '<th colspan="'.($locColCount * $locCols).'" class="bc">Location</th>' : '').'
-      <th colspan="'.$locCols.'" rowspan="2" class="bc">Grand Total</th>
+      <th colspan="'.$gtCols.'" rowspan="2" class="bc">Grand Total</th>
       <th rowspan="4" class="bc">Stock Bal</th>
     </tr>
     <tr>
@@ -303,9 +356,12 @@ $html = '
       '.$locSubHeaderHtml.'
       <th colspan="2" class="bc">Dispatch</th>
       <th colspan="2" class="bc">Receiving</th>
+      <th colspan="2" class="bc">Adjustment</th>
     </tr>
     <tr>
       '.$locSubSubHeaderHtml.'
+      <th class="bc">Qty</th>
+      <th class="bc">Cost</th>
       <th class="bc">Qty</th>
       <th class="bc">Cost</th>
       <th class="bc">Qty</th>
@@ -323,6 +379,7 @@ $html = '
       '.$gtDispatchFooter.'
       <td class="br">'.number_format($grandInQty,  2).'</td>
       '.$gtReceiveFooter.'
+      '.$gtAdjFooter.'
       <td></td>
     </tr>
   </tfoot>
