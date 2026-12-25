@@ -4458,3 +4458,15 @@ JOIN payment_methods pm ON pm.customer = w.company AND pm.name = w.payment_metho
 SET w.payment_method = pm.id, w.modified_at = w.modified_at;
 
 UPDATE wholesales SET payment_method = NULL, modified_at = modified_at WHERE payment_method = 'null' OR payment_method = '';
+
+-- 25/12/2026 --
+UPDATE integration_configs
+SET config_json = JSON_SET(config_json,
+  '$.columns.PaymentMode', JSON_OBJECT('source', 'computed', 'field', 'payment_mode'),
+  '$.columns.CashPayment', JSON_OBJECT('source', 'computed', 'field', 'cash_payment'))
+WHERE deleted = 0
+  AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.doc_type')) IN ('cash_sale', 'cash_purchase')
+  AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.columns.PaymentMode.source')) = 'static'
+  AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.columns.PaymentMode.value')) = ''
+  AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.columns.CashPayment.source')) = 'static'
+  AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.columns.CashPayment.value')) = '';
