@@ -11,6 +11,7 @@ if(!isset($_SESSION['userID'])){
 else{
   $user = $_SESSION['userID'];
   $company = $_SESSION['customer'];
+  $roundingMethod = searchCompanyRoundingMethod($company, $db);
   $module = $_SESSION['module'];
   $companyProducts = $_SESSION['products'];
   $enableDailySales = $_SESSION['enableDailySales'];
@@ -101,6 +102,7 @@ else{
     $currency5 = $db->query("SELECT * FROM currency WHERE deleted = '0' AND customer = '$company' ORDER BY currency ASC");
     $indicators = $db->query("SELECT * FROM indicators WHERE customer = '$company' ORDER BY nickname ASC");
     $processingTypes = $db->query("SELECT * FROM processing_types WHERE deleted = '0' AND customer = '$company' ORDER BY name ASC");
+    $paymentMethods = $db->query("SELECT * FROM payment_methods WHERE deleted = '0' AND customer = '$company' ORDER BY name ASC");
 
     // Feature Flagging
     $allowPhoto = $_SESSION['featureFlags']['include_photo'] ?? 'N';
@@ -147,6 +149,7 @@ else{
     $currency5 = $db->query("SELECT * FROM currency WHERE deleted = '0' ORDER BY currency ASC");
     $indicators = $db->query("SELECT * FROM indicators ORDER BY nickname ASC");
     $processingTypes = $db->query("SELECT * FROM processing_types WHERE deleted = '0' ORDER BY name ASC");
+    $paymentMethods = $db->query("SELECT * FROM payment_methods WHERE deleted = '0' ORDER BY name ASC");
 
     $allowPhoto = 'Y';
     $allowPrice = 'Y';
@@ -588,8 +591,9 @@ else{
                   <label class="form-label-modern"><?=$languageArray['payment_method_code'][$language]?></label>
                   <select class="form-control select2" id="paymentMethod" name="paymentMethod">
                     <option value=""><?=$languageArray['please_select_code'][$language]?></option>
-                    <option value="Cash"><?=$languageArray['cash_code'][$language]?></option>
-                    <option value="Bank Transfer"><?=$languageArray['bank_transfer_code'][$language]?></option>
+                    <?php while($rowPaymentMethod=mysqli_fetch_assoc($paymentMethods)){ ?>
+                      <option value="<?=$rowPaymentMethod['id'] ?>"><?=htmlspecialchars($rowPaymentMethod['name']) ?></option>
+                    <?php } ?>
                   </select>
                 </div>
               </div>
@@ -957,6 +961,7 @@ var supplierOptions = <?php
 var allowPhoto = '<?=$allowPhoto?>';
 var allowPrice = '<?=$allowPrice?>';
 var userAllowPrice = '<?=$userAllowPrice?>';
+var roundingMethod = <?=json_encode($roundingMethod)?>;
 var allowInvoice = '<?=$allowInvoice?>';
 var allowPcsBasket = '<?=$allowPcsBasket?>';
 var allowBasketTare = '<?=$allowBasketTare?>';
@@ -2287,6 +2292,7 @@ function format(row) {
       <div class="expanded-actions">
         ${<?=$userAllowEdit == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="edit('+row.id+')" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['edit_code'][$language] ?? 'Edit'?>" aria-label="<?=$languageArray['edit_code'][$language] ?? 'Edit'?>"><i class="fas fa-pen"></i></button>' : ''}
         <button type="button" onclick="print(${row.id})" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['print_code'][$language] ?? 'Print'?>" aria-label="<?=$languageArray['print_code'][$language] ?? 'Print'?>"><i class="fas fa-print"></i></button>
+        <button type="button" onclick="exportExcel(${row.id})" class="btn btn-sm btn-outline-success" title="<?=$languageArray['export_excel_code'][$language] ?? 'Export Excel'?>" aria-label="<?=$languageArray['export_excel_code'][$language] ?? 'Export Excel'?>"><i class="fas fa-file-excel"></i></button>
         ${allowInvoice == 'Y' && userAllowPrice == 'Y' && (row.status == 'DISPATCH' || row.status == 'RECEIVING') ? '<button type="button" onclick="printInvoice('+row.id+')" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['invoice_code'][$language] ?? 'Invoice'?>" aria-label="<?=$languageArray['invoice_code'][$language] ?? 'Invoice'?>"><i class="fas fa-file-invoice"></i></button>' : ''}
         ${<?=$userAllowDelete == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="deactivate('+row.id+')" class="btn btn-sm btn-outline-danger" title="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>" aria-label="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>"><i class="fas fa-trash"></i></button>' : ''}
       </div>
@@ -3086,6 +3092,28 @@ function deactivate(id) {
 // PRICING FUNCTIONS
 // ============================================================================
 
+// Mirrors roundUnitPrice() in php/lookup.php so screen and invoice agree; whole cents avoid float errors
+function roundUnitPrice(price) {
+  var cents = Math.round(price * 100);
+  switch (roundingMethod) {
+    case 'CASH': {
+      return Math.floor((cents + 24) / 50) * 50 / 100; // .25 and .75 go down
+    }
+    case 'ROUND': {
+      return Math.floor((cents + 5) / 10) * 10 / 100;
+    }
+    case 'CEIL': {
+      return Math.floor((cents + 9) / 10) * 10 / 100;
+    }
+    case 'FLOOR': {
+      return Math.floor(cents / 10) * 10 / 100;
+    }
+    default: {
+      return price;
+    }
+  }
+}
+
 function calculatePrice(productId, status, customerId, currentGrade, element, overridePrice, forceReplace) {
   var currencyId = element.closest('tr').find('select[name*="[currency]"]').val();
 
@@ -3105,6 +3133,9 @@ function calculatePrice(productId, status, customerId, currentGrade, element, ov
           price = parseFloat(obj.message.price) || 0;
         } else {
           price = (existingPrice !== '' && parseFloat(existingPrice) > 0) ? parseFloat(existingPrice) : (parseFloat(obj.message.price) || 0);
+        }
+        if (pricingType == 'Float') {
+          price = roundUnitPrice(price);
         }
         var net = parseFloat(element.closest('tr').find('input[id^="net"]').val()) || 0;
         var total = (pricingType == 'Float') ? price * net : price;
