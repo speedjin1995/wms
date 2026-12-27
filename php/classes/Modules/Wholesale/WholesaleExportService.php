@@ -669,7 +669,18 @@ class WholesaleExportService extends BaseService
                 $result = $detail[$field] ?? '';
                 break;
             case 'computed':
-                $result = $field === 'net_minus_reject' ? floatval($detail['net'] ?? 0) - floatval($detail['reject'] ?? 0) : '';
+                $result = '';
+                if ($field === 'net_minus_reject') {
+                    $result = floatval($detail['net'] ?? 0) - floatval($detail['reject'] ?? 0);
+                } elseif (in_array($field, ['payment_mode', 'cash_payment'], true) && strcasecmp(trim(searchPaymentMethodById($row['payment_method'] ?? '', $this->db)), 'Cash') === 0) {
+                    if ($field === 'payment_mode') {
+                        $result = 1;
+                    } else {
+                        // wholesales.total_price sums unit prices, so total the line amounts instead
+                        $lines = json_decode((string)$row['weight_details'], true) ?: [];
+                        $result = round(array_sum(array_map('floatval', array_column($lines, 'total'))), 2);
+                    }
+                }
                 break;
             case 'static':
                 $result = $colMap['value'] ?? '';
