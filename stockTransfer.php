@@ -30,11 +30,11 @@ else{
   }
 
   if ($role != 'SADMIN'){
-    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND status != 'completed' AND company='$company' ORDER BY packaging_date DESC");
-    $batches2 = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND status != 'completed' AND company='$company' ORDER BY packaging_date DESC");
+    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND is_draft = 'N' AND status != 'completed' AND company='$company' ORDER BY packaging_date DESC");
+    $batches2 = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND is_draft = 'N' AND status != 'completed' AND company='$company' ORDER BY packaging_date DESC");
   } else {
-    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND status != 'completed' ORDER BY packaging_date DESC");
-    $batches2 = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND status != 'completed' ORDER BY packaging_date DESC");
+    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND is_draft = 'N' AND status != 'completed' ORDER BY packaging_date DESC");
+    $batches2 = $db->query("SELECT * FROM packaging_batches WHERE deleted='0' AND is_draft = 'N' AND status != 'completed' ORDER BY packaging_date DESC");
   }
 
   $language = $_SESSION['language'];

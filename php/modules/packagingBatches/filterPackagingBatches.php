@@ -97,17 +97,17 @@ if ($role != 'SADMIN'){
 }
 
 ## Total number of records without filtering
-$sel = mysqli_query($db,"select count(*) as allcount from packaging_batches pb where deleted=0".$companyFilter);
+$sel = mysqli_query($db,"select count(*) as allcount from packaging_batches pb where pb.deleted=0 and pb.is_draft='N'".$companyFilter);
 $records = mysqli_fetch_assoc($sel);
 $totalRecords = $records['allcount'];
 
 ## Total number of record with filtering
-$sel = mysqli_query($db,"select count(*) as allcount from packaging_batches pb left join production_lines pl on pb.production_line = pl.id left join locations l on pb.location = l.id where pb.deleted=0".$companyFilter.$searchQuery);
+$sel = mysqli_query($db,"select count(*) as allcount from packaging_batches pb left join production_lines pl on pb.production_line = pl.id left join locations l on pb.location = l.id where pb.deleted=0 and pb.is_draft='N'".$companyFilter.$searchQuery);
 $records = mysqli_fetch_assoc($sel);
 $totalRecordwithFilter = $records['allcount'];
 
 ## Fetch records
-$empQuery = "select pb.*, pl.production_line as production_line, l.locations as locations from packaging_batches pb left join production_lines pl on pb.production_line = pl.id left join locations l on pb.location = l.id where pb.deleted=0".$companyFilter.$searchQuery." order by ".$columnName." ".$columnSortOrder." limit ".$row.",".$rowperpage;
+$empQuery = "select pb.*, pl.production_line as production_line, l.locations as locations from packaging_batches pb left join production_lines pl on pb.production_line = pl.id left join locations l on pb.location = l.id where pb.deleted=0 and pb.is_draft='N'".$companyFilter.$searchQuery." order by ".$columnName." ".$columnSortOrder." limit ".$row.",".$rowperpage;
 $empRecords = mysqli_query($db, $empQuery);
 $data = array();
 
