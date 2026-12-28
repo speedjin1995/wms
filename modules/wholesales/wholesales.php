@@ -161,6 +161,9 @@ else{
     $columnSetup = [];
   }
 
+  $showRoundedTotal = ($_SESSION['featureFlags']['include_rounding'] ?? 'N') === 'Y'
+      && $allowPrice == 'Y' && $userAllowPrice == 'Y';
+
   $units = $db->query("SELECT * FROM units WHERE deleted = '0'");
   $units1 = $db->query("SELECT * FROM units WHERE deleted = '0'");
 
@@ -720,11 +723,18 @@ else{
               <span class="mr-4"><?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?> <b class="text-dark ml-1" id="totalWeightBasket">0</b></span>
               <?php } ?>
               <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
-              <span class="ml-md-auto mr-4"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b class="text-dark ml-1" id="totalWeightBeforeDiscount">0.00</b></span>
+              <span class="ml-md-auto mr-4"><?=$showRoundedTotal ? ($languageArray['average_price_before_rounding_code'][$language] ?? 'Average Price Before Rounding') : ($languageArray['average_price_code'][$language] ?? 'Average Price')?> <b class="text-dark ml-1" id="totalWeightUnroundedAveragePrice">0.00</b></span>
+              <span class="mr-4"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b class="text-dark ml-1" id="totalWeightBeforeDiscount">0.00</b></span>
               <span class="mr-4"><?=$languageArray['discount_code'][$language] ?? "Discount"?> <b class="text-dark ml-1" id="totalWeightDiscount">0.00</b></span>
               <span class="mr-4"><?=$languageArray['total_code'][$language]?> <b class="text-dark ml-1" id="totalWeightPrice">0.00</b></span>
               <?php } ?>
             </div>
+            <?php if($showRoundedTotal) { ?>
+            <div class="wd-totals d-flex flex-wrap align-items-center py-1 text-muted">
+              <span class="ml-md-auto mr-4"><?=$languageArray['average_price_code'][$language] ?? 'Average Price'?> <b class="text-dark ml-1" id="totalWeightAveragePrice">0.00</b></span>
+              <span class="mr-4"><?=$languageArray['rounded_total_code'][$language] ?? 'Rounded Total'?> <b class="text-dark ml-1" id="totalWeightRoundedTotal">0.00</b></span>
+            </div>
+            <?php } ?>
           </div>
 
           <?php if ($allowProcessing == 'Y') { ?>
@@ -962,6 +972,7 @@ var allowPhoto = '<?=$allowPhoto?>';
 var allowPrice = '<?=$allowPrice?>';
 var userAllowPrice = '<?=$userAllowPrice?>';
 var roundingMethod = <?=json_encode($roundingMethod)?>;
+var showRoundedTotal = <?=json_encode($showRoundedTotal)?>;
 var allowInvoice = '<?=$allowInvoice?>';
 var allowPcsBasket = '<?=$allowPcsBasket?>';
 var allowBasketTare = '<?=$allowBasketTare?>';
@@ -2453,10 +2464,18 @@ function format(row) {
               <td class="text-right text-mono" id="footTare_${row.id}">${totalWeightTare.toFixed(2)}</td>
               <td class="text-right text-mono text-primary" id="footNet_${row.id}">${totalWeightNet.toFixed(2)}</td>
               ${allowPcsBasket == 'Y' ? `<td class="text-right text-mono">${totalWeightBasket}</td>` : ''}
-              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totalWeightBeforeDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footDiscount_' + row.id + '">' + totalWeightDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footPrice_' + row.id + '">' + totalWeightPrice.toFixed(2) + '</td>' : ''}
+              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td class="text-right text-mono" id="footUnroundedAveragePrice_' + row.id + '" title="<?=$languageArray['average_price_before_rounding_code'][$language] ?? 'Average Price Before Rounding'?>">' + formatAveragePrice(totalWeightPrice, totalWeightNet, false) + '</td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totalWeightBeforeDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footDiscount_' + row.id + '">' + totalWeightDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footPrice_' + row.id + '">' + totalWeightPrice.toFixed(2) + '</td>' : ''}
               <td></td>
               ${allowPhoto == 'Y' ? '<td></td>' : ''}
             </tr>
+            ${showRoundedTotal ? `
+            <tr>
+              <td colspan="${6 + (row.status == 'PROCESSING' ? 1 : 0) + (allowPcsBasket == 'Y' ? 1 : 0)}"><?=$languageArray['rounded_total_code'][$language] ?? 'Rounded Total'?></td>
+              <td class="text-right text-mono" id="footAveragePrice_${row.id}" title="<?=$languageArray['average_price_code'][$language] ?? 'Average Price'?>">${formatAveragePrice(totalWeightPrice, totalWeightNet)}</td>
+              <td colspan="2"></td>
+              <td class="text-right text-mono" id="footRoundedTotal_${row.id}">${formatRoundedTotal(totalWeightPrice, totalWeightNet)}</td>
+              <td colspan="${allowPhoto == 'Y' ? 2 : 1}"></td>
+            </tr>` : ''}
           </tfoot>
         </table>
       </div>
@@ -2587,9 +2606,10 @@ function filterWeightTable(rowId) {
       totalTare  += parseFloat($(this).find('td:eq(' + (3 + o) + ')').text()) || 0;
       totalNet   += parseFloat($(this).find('td:eq(' + (4 + o) + ')').text()) || 0;
       if (allowPrice == 'Y' && userAllowPrice == 'Y') {
-        totalBeforeDiscount += parseFloat($(this).find('td:eq(' + (7 + o) + ')').text()) || 0;
-        totalDiscount += parseFloat($(this).find('td:eq(' + (8 + o) + ')').text()) || 0;
-        totalPrice += parseFloat($(this).find('td:eq(' + (9 + o) + ')').text()) || 0;
+        var beforeDiscountIndex = 7 + o + (allowPcsBasket == 'Y' ? 1 : 0);
+        totalBeforeDiscount += parseFloat($(this).find('td:eq(' + beforeDiscountIndex + ')').text()) || 0;
+        totalDiscount += parseFloat($(this).find('td:eq(' + (beforeDiscountIndex + 1) + ')').text()) || 0;
+        totalPrice += parseFloat($(this).find('td:eq(' + (beforeDiscountIndex + 2) + ')').text()) || 0;
       }
     }
   });
@@ -2597,9 +2617,14 @@ function filterWeightTable(rowId) {
   $('#footGross_' + rowId).text(totalGross.toFixed(2));
   $('#footTare_'  + rowId).text(totalTare.toFixed(2));
   $('#footNet_'   + rowId).text(totalNet.toFixed(2));
+  $('#footUnroundedAveragePrice_' + rowId).text(formatAveragePrice(totalPrice, totalNet, false));
   $('#footBeforeDiscount_' + rowId).text(totalBeforeDiscount.toFixed(2));
   $('#footDiscount_' + rowId).text(totalDiscount.toFixed(2));
   $('#footPrice_' + rowId).text(totalPrice.toFixed(2));
+  if (showRoundedTotal) {
+    $('#footAveragePrice_' + rowId).text(formatAveragePrice(totalPrice, totalNet));
+    $('#footRoundedTotal_' + rowId).text(formatRoundedTotal(totalPrice, totalNet));
+  }
 
   var gradeSelect = $('#gradeFilter_' + rowId);
   var currentGrade = gradeSelect.val();
@@ -3114,6 +3139,17 @@ function roundUnitPrice(price) {
   }
 }
 
+function formatAveragePrice(totalPrice, totalNet, applyCompanyRounding = true) {
+  if (totalNet <= 0) return '0.00';
+  var cents = totalPrice / totalNet * 100;
+  var price = Math.sign(cents) * Math.round(Math.abs(cents) + Math.abs(cents) * Number.EPSILON) / 100;
+  return (applyCompanyRounding ? roundUnitPrice(price) : price).toFixed(2);
+}
+
+function formatRoundedTotal(totalPrice, totalNet) {
+  return (totalNet * Number(formatAveragePrice(totalPrice, totalNet))).toFixed(2);
+}
+
 function calculatePrice(productId, status, customerId, currentGrade, element, overridePrice, forceReplace) {
   var currencyId = element.closest('tr').find('select[name*="[currency]"]').val();
 
@@ -3475,6 +3511,11 @@ function updateTotals() {
   $('#totalWeightTare').text(totalTare.toFixed(2));
   $('#totalWeightNet').text(totalNet.toFixed(2));
   $('#totalWeightPrice').text(totalPrice.toFixed(2));
+  $('#totalWeightUnroundedAveragePrice').text(formatAveragePrice(totalPrice, totalNet, false));
+  if (showRoundedTotal) {
+    $('#totalWeightAveragePrice').text(formatAveragePrice(totalPrice, totalNet));
+    $('#totalWeightRoundedTotal').text(formatRoundedTotal(totalPrice, totalNet));
+  }
   $('#totalWeightBeforeDiscount').text(totalBeforeDiscount.toFixed(2));
   $('#totalWeightDiscount').text(totalDiscount.toFixed(2));
   $('#weightDetailsTable tr').each(function() {
