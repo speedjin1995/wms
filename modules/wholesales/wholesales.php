@@ -2752,6 +2752,8 @@ function edit(id) {
     var obj = JSON.parse(data);
     
     if(obj.status === 'success'){
+      // Header changes reprice existing rows, so discard the previous record first.
+      $('#weightDetailsTable, #rejectDetailsTable, #weightOutDetailsTable').empty();
       $('#extendModalTitle').text(<?=json_encode($languageArray['edit_code'][$language] ?? 'Edit')?> + ' ' + obj.message.serial_no);
       $('#extendModal').find('#id').val(obj.message.id);
       $('#extendModal').find('#serialNo').val(obj.message.serial_no);
@@ -2791,7 +2793,6 @@ function edit(id) {
       
       // Populate weight details table
       var tbody = $('#weightDetailsTable');
-      tbody.empty();
       
       if(obj.message.weightDetails && obj.message.weightDetails.length > 0) {
         var totalGross = 0;
@@ -2878,7 +2879,7 @@ function edit(id) {
           tbody.append(row);
 
           addRowSupplierCell(tbody.find('tr:last'), detail.supplier || '', false);
-          tbody.find(`select[name="weightDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId).trigger('change');
+          tbody.find(`select[name="weightDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId);
           
           // Store original options and filter by selected category
           var newProductSelect = tbody.find(`select[name="weightDetails[${idx}][product]"]`);
@@ -2948,7 +2949,6 @@ function edit(id) {
       
       // Populate reject details table
       var tbody = $('#rejectDetailsTable');
-      tbody.empty();
       
       if(obj.message.rejectDetails && obj.message.rejectDetails.length > 0) {
         var totalRejectGross = 0;
@@ -3016,7 +3016,7 @@ function edit(id) {
           `;
           tbody.append(row);
           
-          tbody.find(`select[name="rejectDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId).trigger('change');
+          tbody.find(`select[name="rejectDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId);
 
           // Set the selected value for the grade dropdown
           tbody.find(`select[name="rejectDetails[${idx}][grade]"]`).val(detail.grade);
@@ -3045,7 +3045,6 @@ function edit(id) {
       });
 
       // Weigh out rows need productsDataByType, so fill them once products are loaded
-      $('#weightOutDetailsTable').empty();
       weightOutCount = 0;
       var weightOutDetails = obj.message.weightOutDetails || [];
 
