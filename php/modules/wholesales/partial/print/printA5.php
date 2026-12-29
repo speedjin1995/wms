@@ -9,6 +9,7 @@ $partyName = $isDispatchOrStockBal
     ? searchCustomerNameById($wholesale['customer'], $wholesale['other_customer'], $db)
     : searchSupplierNameById($wholesale['supplier'], $wholesale['other_supplier'], $db);
 $locationName = !empty($wholesale['location']) ? searchLocationById($wholesale['location'], $db) : '';
+$remarkRow = '<div class="info-row"><span class="info-label">Remark</span><span class="info-value" style="overflow-wrap:anywhere">: '.htmlspecialchars($wholesale['remark'] ?? '').'</span></div>';
 $doLabel = $isDispatchOrStockBal ? 'Delivery No.' : 'Purchase No.';
 
 // Fetch default currency
@@ -147,6 +148,7 @@ if ($mode == 'content') {
                         <div class="info-row"><span class="info-label">'.($isDispatchOrStockBal ? 'Customer' : 'Supplier').'</span><span class="info-value">: '.htmlspecialchars($partyName).'</span></div>
                         <div class="info-row"><span class="info-label">Vehicle No.</span><span class="info-value">: '.htmlspecialchars($wholesale['vehicle_no']).'</span></div>
                         <div class="info-row"><span class="info-label">Location</span><span class="info-value">: '.htmlspecialchars($locationName).'</span></div>
+                        '.$remarkRow.'
                     </div>
                     <div class="info-right">
                         <div class="info-row"><span class="info-label">Weight Slip No.</span><span class="info-value">: '.htmlspecialchars($wholesale['serial_no']).'</span></div>
@@ -214,6 +216,7 @@ if ($mode == 'content') {
     .info-right { text-align: left; }
     .info-row { display: flex; margin-bottom: 3px; }
     .info-label { font-weight: bold; width: 90px; flex-shrink: 0; }
+    .info-left .info-label { width: 75px; }
     .info-value { flex: 1; }
     table.items { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
     table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 14px; }
@@ -242,6 +245,7 @@ if ($mode == 'content') {
             <div class="info-row"><span class="info-label">'.($isDispatchOrStockBal ? 'Customer' : 'Supplier').'</span><span class="info-value">: '.htmlspecialchars($partyName).'</span></div>
             <div class="info-row"><span class="info-label">Vehicle No.</span><span class="info-value">: '.htmlspecialchars($wholesale['vehicle_no']).'</span></div>
             <div class="info-row"><span class="info-label">Location</span><span class="info-value">: '.htmlspecialchars($locationName).'</span></div>
+            '.$remarkRow.'
         </div>
         <div class="info-right">
             <div class="info-row"><span class="info-label">Weight Slip No.</span><span class="info-value">: '.htmlspecialchars($wholesale['serial_no']).'</span></div>
