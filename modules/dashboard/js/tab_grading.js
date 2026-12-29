@@ -16,18 +16,14 @@ function loadGrading() {
 
     if (recvGroups.length > 0) {
       $('#grGradeRecvWrap').show();
-      var recvTotal = recvGroups.reduce(function (s, p) { return s + p.grades.reduce(function (a, g) { return a + g.weight; }, 0); }, 0);
-      $('#grGradeRecvTotal').text(formatNum(recvTotal) + ' kg');
-      renderGradeDist('grGradeRecvPills', 'grGradeRecvBars', recvGroups, 'product', '#17a2b8', 'grGradeRecvPager', 'grGradeRecvPageInfo');
+      renderGradeDist('grGradeRecvPills', 'grGradeRecvBars', recvGroups, 'product', '#17a2b8', 'grGradeRecvPager', 'grGradeRecvPageInfo', 'grGradeRecvTotal');
     } else {
       $('#grGradeRecvWrap').hide();
     }
 
     if (grdGroups.length > 0) {
       $('#grGradeGrdWrap').show();
-      var grdTotal = grdGroups.reduce(function (s, p) { return s + p.grades.reduce(function (a, g) { return a + g.weight; }, 0); }, 0);
-      $('#grGradeGrdTotal').text(formatNum(grdTotal) + ' kg');
-      renderGradeDist('grGradeGrdPills', 'grGradeGrdBars', grdGroups, 'product', '#6f42c1', 'grGradeGrdPager', 'grGradeGrdPageInfo');
+      renderGradeDist('grGradeGrdPills', 'grGradeGrdBars', grdGroups, 'product', '#6f42c1', 'grGradeGrdPager', 'grGradeGrdPageInfo', 'grGradeGrdTotal');
     } else {
       $('#grGradeGrdWrap').hide();
     }

@@ -135,9 +135,7 @@ function loadWholesales() {
     var hasGradeRecv = wsType !== 'DISPATCH' && gradeRecv.length > 0;
     if (hasGradeRecv) {
       $('#wsGradeRecvWrap').show();
-      var recvTotal = gradeRecv.reduce(function (s, p) { return s + p.grades.reduce(function (a, g) { return a + g.weight; }, 0); }, 0);
-      $('#wsGradeRecvTotal').text(formatNum(recvTotal) + ' kg');
-      renderGradeDist('wsGradeRecvPills', 'wsGradeRecvBars', gradeRecv, 'product', '#17a2b8', 'wsGradeRecvPager', 'wsGradeRecvPageInfo');
+      renderGradeDist('wsGradeRecvPills', 'wsGradeRecvBars', gradeRecv, 'product', '#17a2b8', 'wsGradeRecvPager', 'wsGradeRecvPageInfo', 'wsGradeRecvTotal');
     } else {
       $('#wsGradeRecvWrap').hide();
     }
@@ -147,9 +145,7 @@ function loadWholesales() {
     var hasGradeDisp = wsType !== 'RECEIVING' && gradeDisp.length > 0;
     if (hasGradeDisp) {
       $('#wsGradeDispWrap').show();
-      var dispTotal = gradeDisp.reduce(function (s, p) { return s + p.grades.reduce(function (a, g) { return a + g.weight; }, 0); }, 0);
-      $('#wsGradeDispTotal').text(formatNum(dispTotal) + ' kg');
-      renderGradeDist('wsGradeDispPills', 'wsGradeDispBars', gradeDisp, 'product', '#28a745', 'wsGradeDispPager', 'wsGradeDispPageInfo');
+      renderGradeDist('wsGradeDispPills', 'wsGradeDispBars', gradeDisp, 'product', '#28a745', 'wsGradeDispPager', 'wsGradeDispPageInfo', 'wsGradeDispTotal');
     } else {
       $('#wsGradeDispWrap').hide();
     }

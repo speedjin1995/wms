@@ -4044,6 +4044,7 @@ function combineAndPrint(pages, paperSize) {
       '.info-right { text-align: left; }' +
       '.info-row { display: flex; margin-bottom: 3px; }' +
       '.info-label { font-weight: bold; width: 90px; flex-shrink: 0; }' +
+      '.info-left .info-label { width: 75px; }' +
       '.info-value { flex: 1; }' +
       'table.items { width: 100%; border-collapse: collapse; margin-bottom: 10px; }' +
       'table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 14px; }' +

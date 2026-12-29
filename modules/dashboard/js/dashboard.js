@@ -92,7 +92,7 @@ function renderPagedBreakdown(containerId, pagerId, pageInfoId, items, page, col
   }
 }
 
-function renderGradeDist(pillsId, barsId, groups, groupKey, color, pagerId, pageInfoId) {
+function renderGradeDist(pillsId, barsId, groups, groupKey, color, pagerId, pageInfoId, totalId) {
   var GRADE_PAGE_SIZE = 10;
   var $pills = $('#' + pillsId);
   var $bars  = $('#' + barsId);
@@ -116,6 +116,7 @@ function renderGradeDist(pillsId, barsId, groups, groupKey, color, pagerId, page
     var totalPages = Math.ceil(sorted.length / GRADE_PAGE_SIZE);
     var pageItems  = sorted.slice(currentPage * GRADE_PAGE_SIZE, (currentPage + 1) * GRADE_PAGE_SIZE);
     var total      = Object.values(grades).reduce(function (s, v) { return s + v; }, 0);
+    $('#' + totalId).text(formatNum(total) + ' kg');
     var max        = Math.max.apply(null, Object.values(grades));
     var html       = '';
     pageItems.forEach(function (name) {
