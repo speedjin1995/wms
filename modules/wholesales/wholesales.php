@@ -11,6 +11,7 @@ if(!isset($_SESSION['userID'])){
 else{
   $user = $_SESSION['userID'];
   $company = $_SESSION['customer'];
+  $roundingMethod = searchCompanyRoundingMethod($company, $db);
   $module = $_SESSION['module'];
   $companyProducts = $_SESSION['products'];
   $enableDailySales = $_SESSION['enableDailySales'];
@@ -101,6 +102,7 @@ else{
     $currency5 = $db->query("SELECT * FROM currency WHERE deleted = '0' AND customer = '$company' ORDER BY currency ASC");
     $indicators = $db->query("SELECT * FROM indicators WHERE customer = '$company' ORDER BY nickname ASC");
     $processingTypes = $db->query("SELECT * FROM processing_types WHERE deleted = '0' AND customer = '$company' ORDER BY name ASC");
+    $paymentMethods = $db->query("SELECT * FROM payment_methods WHERE deleted = '0' AND customer = '$company' ORDER BY name ASC");
 
     // Feature Flagging
     $allowPhoto = $_SESSION['featureFlags']['include_photo'] ?? 'N';
@@ -147,6 +149,7 @@ else{
     $currency5 = $db->query("SELECT * FROM currency WHERE deleted = '0' ORDER BY currency ASC");
     $indicators = $db->query("SELECT * FROM indicators ORDER BY nickname ASC");
     $processingTypes = $db->query("SELECT * FROM processing_types WHERE deleted = '0' ORDER BY name ASC");
+    $paymentMethods = $db->query("SELECT * FROM payment_methods WHERE deleted = '0' ORDER BY name ASC");
 
     $allowPhoto = 'Y';
     $allowPrice = 'Y';
@@ -157,6 +160,9 @@ else{
     $secRemarksExists = true;
     $columnSetup = [];
   }
+
+  $showRoundedTotal = ($_SESSION['featureFlags']['include_rounding'] ?? 'N') === 'Y'
+      && $allowPrice == 'Y' && $userAllowPrice == 'Y';
 
   $units = $db->query("SELECT * FROM units WHERE deleted = '0'");
   $units1 = $db->query("SELECT * FROM units WHERE deleted = '0'");
@@ -588,8 +594,9 @@ else{
                   <label class="form-label-modern"><?=$languageArray['payment_method_code'][$language]?></label>
                   <select class="form-control select2" id="paymentMethod" name="paymentMethod">
                     <option value=""><?=$languageArray['please_select_code'][$language]?></option>
-                    <option value="Cash"><?=$languageArray['cash_code'][$language]?></option>
-                    <option value="Bank Transfer"><?=$languageArray['bank_transfer_code'][$language]?></option>
+                    <?php while($rowPaymentMethod=mysqli_fetch_assoc($paymentMethods)){ ?>
+                      <option value="<?=$rowPaymentMethod['id'] ?>"><?=htmlspecialchars($rowPaymentMethod['name']) ?></option>
+                    <?php } ?>
                   </select>
                 </div>
               </div>
@@ -716,11 +723,18 @@ else{
               <span class="mr-4"><?=$languageArray['pcs_basket_code'][$language] ?? 'Pcs/Basket'?> <b class="text-dark ml-1" id="totalWeightBasket">0</b></span>
               <?php } ?>
               <?php if($allowPrice == 'Y' && $userAllowPrice == 'Y') { ?>
-              <span class="ml-md-auto mr-4"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b class="text-dark ml-1" id="totalWeightBeforeDiscount">0.00</b></span>
+              <span class="ml-md-auto mr-4"><?=$showRoundedTotal ? ($languageArray['average_price_before_rounding_code'][$language] ?? 'Average Price Before Rounding') : ($languageArray['average_price_code'][$language] ?? 'Average Price')?> <b class="text-dark ml-1" id="totalWeightUnroundedAveragePrice">0.00</b></span>
+              <span class="mr-4"><?=$languageArray['before_disc_code'][$language] ?? "Before Disc"?> <b class="text-dark ml-1" id="totalWeightBeforeDiscount">0.00</b></span>
               <span class="mr-4"><?=$languageArray['discount_code'][$language] ?? "Discount"?> <b class="text-dark ml-1" id="totalWeightDiscount">0.00</b></span>
               <span class="mr-4"><?=$languageArray['total_code'][$language]?> <b class="text-dark ml-1" id="totalWeightPrice">0.00</b></span>
               <?php } ?>
             </div>
+            <?php if($showRoundedTotal) { ?>
+            <div class="wd-totals d-flex flex-wrap align-items-center py-1 text-muted">
+              <span class="ml-md-auto mr-4"><?=$languageArray['average_price_code'][$language] ?? 'Average Price'?> <b class="text-dark ml-1" id="totalWeightAveragePrice">0.00</b></span>
+              <span class="mr-4"><?=$languageArray['rounded_total_code'][$language] ?? 'Rounded Total'?> <b class="text-dark ml-1" id="totalWeightRoundedTotal">0.00</b></span>
+            </div>
+            <?php } ?>
           </div>
 
           <?php if ($allowProcessing == 'Y') { ?>
@@ -957,6 +971,8 @@ var supplierOptions = <?php
 var allowPhoto = '<?=$allowPhoto?>';
 var allowPrice = '<?=$allowPrice?>';
 var userAllowPrice = '<?=$userAllowPrice?>';
+var roundingMethod = <?=json_encode($roundingMethod)?>;
+var showRoundedTotal = <?=json_encode($showRoundedTotal)?>;
 var allowInvoice = '<?=$allowInvoice?>';
 var allowPcsBasket = '<?=$allowPcsBasket?>';
 var allowBasketTare = '<?=$allowBasketTare?>';
@@ -2287,6 +2303,7 @@ function format(row) {
       <div class="expanded-actions">
         ${<?=$userAllowEdit == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="edit('+row.id+')" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['edit_code'][$language] ?? 'Edit'?>" aria-label="<?=$languageArray['edit_code'][$language] ?? 'Edit'?>"><i class="fas fa-pen"></i></button>' : ''}
         <button type="button" onclick="print(${row.id})" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['print_code'][$language] ?? 'Print'?>" aria-label="<?=$languageArray['print_code'][$language] ?? 'Print'?>"><i class="fas fa-print"></i></button>
+        <button type="button" onclick="exportExcel(${row.id})" class="btn btn-sm btn-outline-success" title="<?=$languageArray['export_excel_code'][$language] ?? 'Export Excel'?>" aria-label="<?=$languageArray['export_excel_code'][$language] ?? 'Export Excel'?>"><i class="fas fa-file-excel"></i></button>
         ${allowInvoice == 'Y' && userAllowPrice == 'Y' && (row.status == 'DISPATCH' || row.status == 'RECEIVING') ? '<button type="button" onclick="printInvoice('+row.id+')" class="btn btn-sm btn-outline-secondary" title="<?=$languageArray['invoice_code'][$language] ?? 'Invoice'?>" aria-label="<?=$languageArray['invoice_code'][$language] ?? 'Invoice'?>"><i class="fas fa-file-invoice"></i></button>' : ''}
         ${<?=$userAllowDelete == 'Y' ? 'true' : 'false'?> ? '<button type="button" onclick="deactivate('+row.id+')" class="btn btn-sm btn-outline-danger" title="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>" aria-label="<?=$languageArray['delete_code'][$language] ?? 'Delete'?>"><i class="fas fa-trash"></i></button>' : ''}
       </div>
@@ -2447,10 +2464,18 @@ function format(row) {
               <td class="text-right text-mono" id="footTare_${row.id}">${totalWeightTare.toFixed(2)}</td>
               <td class="text-right text-mono text-primary" id="footNet_${row.id}">${totalWeightNet.toFixed(2)}</td>
               ${allowPcsBasket == 'Y' ? `<td class="text-right text-mono">${totalWeightBasket}</td>` : ''}
-              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td></td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totalWeightBeforeDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footDiscount_' + row.id + '">' + totalWeightDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footPrice_' + row.id + '">' + totalWeightPrice.toFixed(2) + '</td>' : ''}
+              ${allowPrice == 'Y' && userAllowPrice == 'Y' ? '<td></td><td class="text-right text-mono" id="footUnroundedAveragePrice_' + row.id + '" title="<?=$languageArray['average_price_before_rounding_code'][$language] ?? 'Average Price Before Rounding'?>">' + formatAveragePrice(totalWeightPrice, totalWeightNet, false) + '</td><td class="text-right text-mono" id="footBeforeDiscount_' + row.id + '">' + totalWeightBeforeDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footDiscount_' + row.id + '">' + totalWeightDiscount.toFixed(2) + '</td><td class="text-right text-mono" id="footPrice_' + row.id + '">' + totalWeightPrice.toFixed(2) + '</td>' : ''}
               <td></td>
               ${allowPhoto == 'Y' ? '<td></td>' : ''}
             </tr>
+            ${showRoundedTotal ? `
+            <tr>
+              <td colspan="${6 + (row.status == 'PROCESSING' ? 1 : 0) + (allowPcsBasket == 'Y' ? 1 : 0)}"><?=$languageArray['rounded_total_code'][$language] ?? 'Rounded Total'?></td>
+              <td class="text-right text-mono" id="footAveragePrice_${row.id}" title="<?=$languageArray['average_price_code'][$language] ?? 'Average Price'?>">${formatAveragePrice(totalWeightPrice, totalWeightNet)}</td>
+              <td colspan="2"></td>
+              <td class="text-right text-mono" id="footRoundedTotal_${row.id}">${formatRoundedTotal(totalWeightPrice, totalWeightNet)}</td>
+              <td colspan="${allowPhoto == 'Y' ? 2 : 1}"></td>
+            </tr>` : ''}
           </tfoot>
         </table>
       </div>
@@ -2581,9 +2606,10 @@ function filterWeightTable(rowId) {
       totalTare  += parseFloat($(this).find('td:eq(' + (3 + o) + ')').text()) || 0;
       totalNet   += parseFloat($(this).find('td:eq(' + (4 + o) + ')').text()) || 0;
       if (allowPrice == 'Y' && userAllowPrice == 'Y') {
-        totalBeforeDiscount += parseFloat($(this).find('td:eq(' + (7 + o) + ')').text()) || 0;
-        totalDiscount += parseFloat($(this).find('td:eq(' + (8 + o) + ')').text()) || 0;
-        totalPrice += parseFloat($(this).find('td:eq(' + (9 + o) + ')').text()) || 0;
+        var beforeDiscountIndex = 7 + o + (allowPcsBasket == 'Y' ? 1 : 0);
+        totalBeforeDiscount += parseFloat($(this).find('td:eq(' + beforeDiscountIndex + ')').text()) || 0;
+        totalDiscount += parseFloat($(this).find('td:eq(' + (beforeDiscountIndex + 1) + ')').text()) || 0;
+        totalPrice += parseFloat($(this).find('td:eq(' + (beforeDiscountIndex + 2) + ')').text()) || 0;
       }
     }
   });
@@ -2591,9 +2617,14 @@ function filterWeightTable(rowId) {
   $('#footGross_' + rowId).text(totalGross.toFixed(2));
   $('#footTare_'  + rowId).text(totalTare.toFixed(2));
   $('#footNet_'   + rowId).text(totalNet.toFixed(2));
+  $('#footUnroundedAveragePrice_' + rowId).text(formatAveragePrice(totalPrice, totalNet, false));
   $('#footBeforeDiscount_' + rowId).text(totalBeforeDiscount.toFixed(2));
   $('#footDiscount_' + rowId).text(totalDiscount.toFixed(2));
   $('#footPrice_' + rowId).text(totalPrice.toFixed(2));
+  if (showRoundedTotal) {
+    $('#footAveragePrice_' + rowId).text(formatAveragePrice(totalPrice, totalNet));
+    $('#footRoundedTotal_' + rowId).text(formatRoundedTotal(totalPrice, totalNet));
+  }
 
   var gradeSelect = $('#gradeFilter_' + rowId);
   var currentGrade = gradeSelect.val();
@@ -2721,6 +2752,8 @@ function edit(id) {
     var obj = JSON.parse(data);
     
     if(obj.status === 'success'){
+      // Header changes reprice existing rows, so discard the previous record first.
+      $('#weightDetailsTable, #rejectDetailsTable, #weightOutDetailsTable').empty();
       $('#extendModalTitle').text(<?=json_encode($languageArray['edit_code'][$language] ?? 'Edit')?> + ' ' + obj.message.serial_no);
       $('#extendModal').find('#id').val(obj.message.id);
       $('#extendModal').find('#serialNo').val(obj.message.serial_no);
@@ -2760,7 +2793,6 @@ function edit(id) {
       
       // Populate weight details table
       var tbody = $('#weightDetailsTable');
-      tbody.empty();
       
       if(obj.message.weightDetails && obj.message.weightDetails.length > 0) {
         var totalGross = 0;
@@ -2847,7 +2879,7 @@ function edit(id) {
           tbody.append(row);
 
           addRowSupplierCell(tbody.find('tr:last'), detail.supplier || '', false);
-          tbody.find(`select[name="weightDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId).trigger('change');
+          tbody.find(`select[name="weightDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId);
           
           // Store original options and filter by selected category
           var newProductSelect = tbody.find(`select[name="weightDetails[${idx}][product]"]`);
@@ -2917,7 +2949,6 @@ function edit(id) {
       
       // Populate reject details table
       var tbody = $('#rejectDetailsTable');
-      tbody.empty();
       
       if(obj.message.rejectDetails && obj.message.rejectDetails.length > 0) {
         var totalRejectGross = 0;
@@ -2985,7 +3016,7 @@ function edit(id) {
           `;
           tbody.append(row);
           
-          tbody.find(`select[name="rejectDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId).trigger('change');
+          tbody.find(`select[name="rejectDetails[${idx}][currency]"]`).val(detail.currency || defaultCurrencyId);
 
           // Set the selected value for the grade dropdown
           tbody.find(`select[name="rejectDetails[${idx}][grade]"]`).val(detail.grade);
@@ -3014,7 +3045,6 @@ function edit(id) {
       });
 
       // Weigh out rows need productsDataByType, so fill them once products are loaded
-      $('#weightOutDetailsTable').empty();
       weightOutCount = 0;
       var weightOutDetails = obj.message.weightOutDetails || [];
 
@@ -3086,6 +3116,39 @@ function deactivate(id) {
 // PRICING FUNCTIONS
 // ============================================================================
 
+// Mirrors roundUnitPrice() in php/lookup.php so screen and invoice agree; whole cents avoid float errors
+function roundUnitPrice(price) {
+  var cents = Math.round(price * 100);
+  switch (roundingMethod) {
+    case 'CASH': {
+      return Math.floor((cents + 24) / 50) * 50 / 100; // .25 and .75 go down
+    }
+    case 'ROUND': {
+      return Math.floor((cents + 5) / 10) * 10 / 100;
+    }
+    case 'CEIL': {
+      return Math.floor((cents + 9) / 10) * 10 / 100;
+    }
+    case 'FLOOR': {
+      return Math.floor(cents / 10) * 10 / 100;
+    }
+    default: {
+      return price;
+    }
+  }
+}
+
+function formatAveragePrice(totalPrice, totalNet, applyCompanyRounding = true) {
+  if (totalNet <= 0) return '0.00';
+  var cents = totalPrice / totalNet * 100;
+  var price = Math.sign(cents) * Math.round(Math.abs(cents) + Math.abs(cents) * Number.EPSILON) / 100;
+  return (applyCompanyRounding ? roundUnitPrice(price) : price).toFixed(2);
+}
+
+function formatRoundedTotal(totalPrice, totalNet) {
+  return (totalNet * Number(formatAveragePrice(totalPrice, totalNet))).toFixed(2);
+}
+
 function calculatePrice(productId, status, customerId, currentGrade, element, overridePrice, forceReplace) {
   var currencyId = element.closest('tr').find('select[name*="[currency]"]').val();
 
@@ -3105,6 +3168,9 @@ function calculatePrice(productId, status, customerId, currentGrade, element, ov
           price = parseFloat(obj.message.price) || 0;
         } else {
           price = (existingPrice !== '' && parseFloat(existingPrice) > 0) ? parseFloat(existingPrice) : (parseFloat(obj.message.price) || 0);
+        }
+        if (pricingType == 'Float') {
+          price = roundUnitPrice(price);
         }
         var net = parseFloat(element.closest('tr').find('input[id^="net"]').val()) || 0;
         var total = (pricingType == 'Float') ? price * net : price;
@@ -3444,6 +3510,11 @@ function updateTotals() {
   $('#totalWeightTare').text(totalTare.toFixed(2));
   $('#totalWeightNet').text(totalNet.toFixed(2));
   $('#totalWeightPrice').text(totalPrice.toFixed(2));
+  $('#totalWeightUnroundedAveragePrice').text(formatAveragePrice(totalPrice, totalNet, false));
+  if (showRoundedTotal) {
+    $('#totalWeightAveragePrice').text(formatAveragePrice(totalPrice, totalNet));
+    $('#totalWeightRoundedTotal').text(formatRoundedTotal(totalPrice, totalNet));
+  }
   $('#totalWeightBeforeDiscount').text(totalBeforeDiscount.toFixed(2));
   $('#totalWeightDiscount').text(totalDiscount.toFixed(2));
   $('#weightDetailsTable tr').each(function() {

@@ -28,8 +28,8 @@ if(!isset($_SESSION['userID'])){
     $allowDelete = $row['allow_delete'];
   }
 
-  if ($role != 'SADMIN') {
-    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted = '0' AND status != 'completed' AND company = '$company' ORDER BY packaging_date DESC");
+  if ($role != 'SADMIN'){
+    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted = '0' AND is_draft = 'N' AND status != 'completed' AND company = '$company' ORDER BY packaging_date DESC");
     $customers = $db->query("SELECT * FROM customers WHERE deleted='0' AND customer = '$company' ORDER BY customer_name ASC");
     $shipmentTypes= $db->query("SELECT * FROM shipment_types WHERE deleted='0' AND customer = '$company' ORDER BY shipment_type ASC");
     $shipmentTypes2= $db->query("SELECT * FROM shipment_types WHERE deleted='0' AND customer = '$company' ORDER BY shipment_type ASC");
@@ -38,7 +38,7 @@ if(!isset($_SESSION['userID'])){
     $companyDetail = searchCompanyById($company, $db);
     $allowPhoto = $companyDetail['include_photo'];
   } else {
-    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted = '0' AND status != 'completed' ORDER BY packaging_date DESC");
+    $batches = $db->query("SELECT * FROM packaging_batches WHERE deleted = '0' AND is_draft = 'N' AND status != 'completed' ORDER BY packaging_date DESC");
     $customers = $db->query("SELECT * FROM customers WHERE deleted='0' ORDER BY customer_name ASC");
     $shipmentTypes= $db->query("SELECT * FROM shipment_types WHERE deleted='0' ORDER BY shipment_type ASC");
     $shipmentTypes2= $db->query("SELECT * FROM shipment_types WHERE deleted='0' ORDER BY shipment_type ASC");

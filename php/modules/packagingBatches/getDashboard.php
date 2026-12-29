@@ -58,7 +58,7 @@ $empQuery = "SELECT pb.id AS batch_id, pb.batch_no, pb.packaging_date,
              LEFT JOIN packaging pk ON pbi.packaging_size = pk.id
              LEFT JOIN loading_order_items loi ON loi.packaging_batch_item_id = pbi.id AND loi.deleted = 0
              LEFT JOIN customers c ON loi.customer_id = c.id
-             WHERE pb.deleted = 0".$companyFilter.$searchQuery;
+             WHERE pb.deleted = 0 AND pb.is_draft = 'N'".$companyFilter.$searchQuery;
 
 $empRecords = mysqli_query($db, $empQuery);
 

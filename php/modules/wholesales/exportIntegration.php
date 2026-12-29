@@ -190,6 +190,17 @@ function resolveValue($colMap, $row, $detail, $db, &$customerCache, &$supplierCa
                 $net    = floatval($detail['net']    ?? 0);
                 $reject = floatval($detail['reject'] ?? 0);
                 $result = $net - $reject;
+            } elseif ($field === 'payment_mode' || $field === 'cash_payment') {
+                $result = '';
+                if (strcasecmp(trim(searchPaymentMethodById($row['payment_method'] ?? '', $db)), 'Cash') === 0) {
+                    if ($field === 'payment_mode') {
+                        $result = 1;
+                    } else {
+                        // wholesales.total_price sums unit prices, so total the line amounts instead
+                        $lines  = json_decode($row['weight_details'], true) ?: [];
+                        $result = round(array_sum(array_map('floatval', array_column($lines, 'total'))), 2);
+                    }
+                }
             } else {
                 $result = '';
             }
