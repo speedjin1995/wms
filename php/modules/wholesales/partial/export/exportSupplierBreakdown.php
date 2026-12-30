@@ -98,10 +98,11 @@ while ($row = mysqli_fetch_assoc($result)) {
         }
         
         $startTime = new DateTime($row['start_time']);
+        $itemTime  = strtotime($item['time'] ?? '');
         $record = [
             'serial_no' => $row['serial_no'],
             'date'      => $startTime->format('d/m/Y'),
-            'time'      => $startTime->format('H:i'),
+            'time'      => $itemTime ? date('H:i', $itemTime) : $startTime->format('H:i'),
             'gross'     => $gross,
             'tare'      => $tare,
             'net'       => $net,
