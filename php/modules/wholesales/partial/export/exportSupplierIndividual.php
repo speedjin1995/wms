@@ -163,7 +163,8 @@ foreach ($data as $supplierName => $dateGroups) {
     $r++;
 
     $grandTotalByCurrency = [];
-    foreach ($sheetCurrencies as $cur) $grandTotalByCurrency[$cur] = 0;
+    $grandTotalKgByCurrency = [];
+    foreach ($sheetCurrencies as $cur) $grandTotalByCurrency[$cur] = $grandTotalKgByCurrency[$cur] = 0;
 
     foreach ($dateGroups as $dateKey => $dateData) {
         $dateDisplay  = $dateData['display'];
@@ -193,14 +194,15 @@ foreach ($data as $supplierName => $dateGroups) {
                 $sheet->getStyle('A'.$r.':'.$lastCol.$r)->applyFromArray($dataStyle);
                 $subTotalByCurrency[$entry['currency']] += $entry['total'];
                 $grandTotalByCurrency[$entry['currency']] += $entry['total'];
+                $grandTotalKgByCurrency[$entry['currency']] += $entry['net'];
                 $firstDateRow = false;
                 $firstDoPoRow = false;
                 $r++;
             }
 
-            // S.Total rows — one per currency that has a non-zero value
+            // S.Total rows — one per currency used in this DO/PO
             foreach ($sheetCurrencies as $i => $cur) {
-                if ($subTotalByCurrency[$cur] == 0) continue;
+                if (!in_array($cur, array_column($rows, 'currency'), true)) continue;
                 $sheet->getStyle('A'.$r.':'.$lastCol.$r)->applyFromArray($subTotalStyle);
                 $sTotalCol = Coordinate::stringFromColumnIndex($sTotalColIdx);
                 $sheet->setCellValue($sTotalCol.$r, $cur . ' ' . number_format($subTotalByCurrency[$cur], 2));
@@ -211,11 +213,12 @@ foreach ($data as $supplierName => $dateGroups) {
     }
 
     // Grand Total rows — one per currency
-    foreach ($sheetCurrencies as $cur) {
-        if ($grandTotalByCurrency[$cur] == 0) continue;
+    foreach ($sheetCurrencies as $i => $cur) {
         $sheet->getStyle('A'.$r.':'.$lastCol.$r)->applyFromArray($grandTotalStyle);
+        $sheet->setCellValue('A'.$r, $i === 0 ? 'Grand Total' : '');
+        $sheet->setCellValue('F'.$r, $grandTotalKgByCurrency[$cur]);
         $sTotalCol = Coordinate::stringFromColumnIndex($sTotalColIdx);
-        $sheet->setCellValue($sTotalCol.$r, 'Grand Total ' . $cur . ' ' . number_format($grandTotalByCurrency[$cur], 2));
+        $sheet->setCellValue($sTotalCol.$r, $cur . ' ' . number_format($grandTotalByCurrency[$cur], 2));
         $sheet->getStyle($sTotalCol.$r)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         $r++;
     }
