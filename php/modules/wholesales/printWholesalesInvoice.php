@@ -142,6 +142,10 @@ if(isset($_GET['id'])){
                             'uom' => strtoupper($detail['unit'] ?? 'KG'),
                             'unit_price' => 0,
                             'total_price' => 0,
+                            'fixed_total' => 0,
+                            'fixed_bin' => 0,
+                            'float_total' => 0,
+                            'float_qty' => 0,
                         ];
                     }
                     $net = floatval($detail['net'] ?? 0);
@@ -152,17 +156,33 @@ if(isset($_GET['id'])){
                     $grouped[$key]['qty'] += $net;
                     $grouped[$key]['pcs_per_basket'] += $pcsPerBasket;
                     $grouped[$key]['total_price'] += floatval($detail['total'] ?? 0);
+                    if (strcasecmp($detail['fixedfloat'] ?? '', 'fixed') === 0) {
+                        $grouped[$key]['fixed_total'] += floatval($detail['total'] ?? 0);
+                        $grouped[$key]['fixed_bin']++;
+                    } else {
+                        $grouped[$key]['float_total'] += floatval($detail['total'] ?? 0);
+                        $grouped[$key]['float_qty'] += $net;
+                    }
                 }
                 $roundingMethod = searchCompanyRoundingMethod($wholesale['company'], $db);
+                $hasRounding = in_array($roundingMethod, ['CASH', 'ROUND', 'CEIL', 'FLOOR'], true);
                 $items = [];
                 foreach ($grouped as $item) {
                     $item['bin'] = count($item['weights']);
-                    // Unit price = weighted average (total price / total weight) for this product + grade
-                    if ($item['qty'] > 0) {
+                    // Unit price for this product + grade: all fixed = average per bin, otherwise weighted average (total price / total weight)
+                    $fixedPrice = $item['fixed_bin'] > 0 ? roundUnitPrice(round($item['fixed_total'] / $item['fixed_bin'], 2), $roundingMethod) : 0;
+                    if ($item['fixed_bin'] === $item['bin']) {
+                        $item['unit_price'] = $fixedPrice;
+                        if ($hasRounding) {
+                            $item['total_price'] = $item['bin'] * $fixedPrice;
+                        }
+                    } else if ($item['qty'] > 0) {
                         $item['unit_price'] = round($item['total_price'] / $item['qty'], 2);
-                        if (in_array($roundingMethod, ['CASH', 'ROUND', 'CEIL', 'FLOOR'], true)) {
+                        if ($hasRounding) {
                             $item['unit_price'] = roundUnitPrice($item['unit_price'], $roundingMethod);
-                            $item['total_price'] = $item['qty'] * $item['unit_price'];
+                            // Fixed rows are priced per bin, float rows per kg
+                            $floatPrice = $item['float_qty'] > 0 ? roundUnitPrice(round($item['float_total'] / $item['float_qty'], 2), $roundingMethod) : 0;
+                            $item['total_price'] = $item['fixed_bin'] * $fixedPrice + $item['float_qty'] * $floatPrice;
                         }
                     } else {
                         $item['unit_price'] = 0;

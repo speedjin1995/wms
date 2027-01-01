@@ -4470,3 +4470,6 @@ WHERE deleted = 0
   AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.columns.PaymentMode.value')) = ''
   AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.columns.CashPayment.source')) = 'static'
   AND JSON_UNQUOTE(JSON_EXTRACT(config_json, '$.columns.CashPayment.value')) = '';
+
+-- 01/01/2027 --
+UPDATE `stock_movements` SET `stock_table` = 'raw' WHERE `module` IN ('wholesales', 'repacking') AND `stock_table` IS NULL;
