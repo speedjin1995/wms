@@ -4007,8 +4007,8 @@ function combineAndPrint(pages, paperSize) {
       '.info-left .info-label { width: 75px; }' +
       '.info-value { flex: 1; }' +
       'table.items { width: 100%; border-collapse: collapse; margin-bottom: 10px; }' +
-      'table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 14px; }' +
-      'table.items td { padding: 2px 4px; text-align: center; font-size: 14px; }' +
+      'table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 12px; }' +
+      'table.items td { padding: 2px 4px; text-align: center; font-size: 12px; }' +
       '.a5-footer { display: flex; justify-content: space-between; align-items: flex-end; position: absolute; bottom: 8px; left: 8px; right: 8px; }' +
       '.qr-block { }' +
       '.footer-row { }' +
