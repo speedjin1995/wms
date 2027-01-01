@@ -632,14 +632,15 @@ if(isset($_POST['status'], $_POST['startTime'])){
                     }
 
                     $productWeights = groupWeightDetails($weightDetails);
-                    $typeChanged = $hasStockMovements && $existingType !== $productType;
+                    // Type or status changed: reverse every old line as it was posted, then post the new lines fresh
+                    $repost = $hasStockMovements && ($existingType !== $productType || $existingStatus !== $status);
 
-                    // Reverse old product/grade lines that are removed or moved to another type
+                    // Reverse old product/grade lines that are removed or reposted
                     if ($hasStockMovements) {
                         foreach ($existingGroupedWeights as $oldKey => $oldWeight){
-                            if (!$typeChanged && isset($productWeights[$oldKey])) continue;
+                            if (!$repost && isset($productWeights[$oldKey])) continue;
 
-                            processRawStock($db, $oldWeight['product'], $oldWeight['grade_id'], $company, 0, $userID, $status, true, $oldWeight['net'], $_POST['id'], 'wholesales', $customer, $supplier, $existingType);
+                            processRawStock($db, $oldWeight['product'], $oldWeight['grade_id'], $company, 0, $userID, $existingStatus, true, $oldWeight['net'], $_POST['id'], 'wholesales', $customer, $supplier, $existingType);
                         }
                     }
 
@@ -648,7 +649,7 @@ if(isset($_POST['status'], $_POST['startTime'])){
                         $grade = $productWeight['grade_id'];
                         $afterValue = $productWeight['net'];
 
-                        if (!$hasStockMovements || $typeChanged) {
+                        if (!$hasStockMovements || $repost) {
                             processRawStock($db, $productId, $grade, $company, $afterValue, $userID, $status, false, 0, $_POST['id'], 'wholesales', $customer, $supplier, $productType);
                             continue;
                         }
