@@ -2872,8 +2872,6 @@ function edit(id) {
           // Filter grades by product
           var gradeSelect = tbody.find(`select[name="weightDetails[${idx}][grade_id]"]`);
           var productName = detail.product_name;
-          // Store original options before filtering
-          gradeSelect.data('original-options', gradeSelect.html());
           gradeSelect.find('option').each(function() {
             var gradeProduct = $(this).attr('data-product');
             if(gradeProduct && gradeProduct !== productName) {
@@ -3020,12 +3018,24 @@ function edit(id) {
         });
       });
 
-      // Weigh out rows need productsDataByType, so fill them once products are loaded
       weightOutCount = 0;
       var weightOutDetails = obj.message.weightOutDetails || [];
 
-      // Load products by type then show modal
       loadProductsByType('Local', function() {
+        $('#weightDetailsTable select[name$="[grade_id]"]').each(function(index) {
+          var detail = obj.message.weightDetails[index];
+          if (!productsDataByType.some(function(product) { return product.id == detail.product; })) {
+            return;
+          }
+
+          var gradeSelect = $(this);
+          var savedOption = gradeSelect.find('option:selected').detach();
+          gradeSelect.html(buildGradeOptions(detail.product)).val(detail.grade_id || '');
+          if (savedOption.val() && gradeSelect.val() === null) {
+            gradeSelect.append(savedOption).val(detail.grade_id);
+          }
+          gradeSelect.trigger('change.select2');
+        });
         for (var o = 0; o < weightOutDetails.length; o++) {
           addWeightOutRow(weightOutDetails[o]);
         }
@@ -4007,8 +4017,8 @@ function combineAndPrint(pages, paperSize) {
       '.info-left .info-label { width: 75px; }' +
       '.info-value { flex: 1; }' +
       'table.items { width: 100%; border-collapse: collapse; margin-bottom: 10px; }' +
-      'table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 14px; }' +
-      'table.items td { padding: 2px 4px; text-align: center; font-size: 14px; }' +
+      'table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 12px; }' +
+      'table.items td { padding: 2px 4px; text-align: center; font-size: 12px; }' +
       '.a5-footer { display: flex; justify-content: space-between; align-items: flex-end; position: absolute; bottom: 8px; left: 8px; right: 8px; }' +
       '.qr-block { }' +
       '.footer-row { }' +

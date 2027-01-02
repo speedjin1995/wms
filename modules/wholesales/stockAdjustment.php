@@ -692,6 +692,8 @@ function printAdjustment(id) {
 }
 
 function saveAdjustment() {
+  const saveButton = $('#saveAdjBtn');
+  if (saveButton.prop('disabled')) return;
   var adjDate = $('#adjDate').val();
   if (!adjDate) {
     toastr.error('Please select adjustment date.', 'Validation Error:');
@@ -736,6 +738,7 @@ function saveAdjustment() {
   var adjId = $('#adjId').val();
   var action = adjId ? 'update' : 'save';
 
+  saveButton.prop('disabled', true);
   $('#spinnerLoading').show();
   $.post('php/modules/wholesales/stockAdjustment/api.php', {
     action: action,
@@ -758,6 +761,7 @@ function saveAdjustment() {
       toastr.error('Failed to save adjustment.', 'Error:');
     })
     .always(function() {
+      saveButton.prop('disabled', false);
       $('#spinnerLoading').hide();
     });
 }

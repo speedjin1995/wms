@@ -25,13 +25,15 @@ if(isset($_POST['id'], $_POST['cancelReason'])){
 		$typeStmt->close();
 	}
 
-	if ($stmt2 = $db->prepare("UPDATE wholesales SET deleted=?, delete_reason=?, modified_by=? WHERE id=?")) {
+	if ($stmt2 = $db->prepare("UPDATE wholesales SET deleted=?, delete_reason=?, modified_by=? WHERE id=? AND deleted='0'")) {
 		$stmt2->bind_param('ssss', $del, $deleteReason, $_SESSION['userID'], $id);
 
 		if($stmt2->execute()){
+			// Already deleted: nothing was updated, so a repeat request must not return the stock again
+			$justDeleted = $stmt2->affected_rows > 0;
 			$stmt2->close();
 
-			if (in_array('stocks', $_SESSION['products'])) {
+			if ($justDeleted && in_array('stocks', $_SESSION['products'])) {
 				processDeleteRawStock($db, $id, 'wholesales', $_SESSION['customer'], $_SESSION['userID'], $productType);
 			}
 

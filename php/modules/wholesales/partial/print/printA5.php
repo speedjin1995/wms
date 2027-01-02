@@ -35,6 +35,8 @@ if (!empty($weighingDetails)) {
         $price      = floatval($detail['price'] ?? 0);
         $fixedfloat = $detail['fixedfloat'] ?? 'Float';
         $total      = floatval($detail['total'] ?? 0);
+        // Older records have no before_discount
+        $before     = floatval($detail['before_discount'] ?? 0) ?: $total;
         $curName    = searchCurrencyNameById($detail['currency'] ?? '', $db, $currencyNameCache);
         if (empty($curName)) $curName = $defaultCurrency;
 
@@ -47,6 +49,7 @@ if (!empty($weighingDetails)) {
                 'net'          => 0.0,
                 'unit'         => $detail['unit'] ?? 'kg',
                 'unitPrice'    => [],  // currency => last unit price
+                'beforeByCur'  => [],  // currency => summed before discount
                 'totalByCur'   => [],  // currency => summed total
                 'rows'         => [],  // raw detail rows for breakdown
             ];
@@ -56,6 +59,7 @@ if (!empty($weighingDetails)) {
         $groups[$key]['unitPrice'][$curName]  = $price;
         if (!isset($groups[$key]['totalByCur'][$curName])) $groups[$key]['totalByCur'][$curName] = 0.0;
         $groups[$key]['totalByCur'][$curName] += $total;
+        $groups[$key]['beforeByCur'][$curName] = ($groups[$key]['beforeByCur'][$curName] ?? 0.0) + $before;
         $groups[$key]['rows'][] = ['gross' => floatval($detail['gross'] ?? 0), 'tare' => floatval($detail['tare'] ?? 0), 'net' => $net, 'unit' => $detail['unit'] ?? 'kg', 'time' => $detail['time'] ?? ''];
     }
 }
@@ -79,10 +83,12 @@ foreach ($groups as $g) {
 
     // Build multi-currency price/total cell strings
     $unitPriceStr = '';
+    $discountStr = '';
     $totalPriceStr = '';
     if ($includePrice) {
         foreach ($g['totalByCur'] as $cur => $amt) {
             $unitPriceStr  .= ($unitPriceStr  ? '<br>' : '') . $cur . '&nbsp;' . number_format($g['unitPrice'][$cur] ?? 0, 2);
+            $discountStr   .= ($discountStr   ? '<br>' : '') . $cur . '&nbsp;' . number_format($g['beforeByCur'][$cur] - $amt, 2);
             $totalPriceStr .= ($totalPriceStr ? '<br>' : '') . $cur . '&nbsp;' . number_format($amt, 2);
             if (!isset($grandTotalByCur[$cur])) $grandTotalByCur[$cur] = 0.0;
             $grandTotalByCur[$cur] += $amt;
@@ -98,13 +104,14 @@ foreach ($groups as $g) {
     $rows .= '<td>'.htmlspecialchars($g['unit']).'</td>';
     if ($includePrice) {
         $rows .= '<td>'.$unitPriceStr.'</td>';
+        $rows .= '<td>'.$discountStr.'</td>';
         $rows .= '<td>'.$totalPriceStr.'</td>';
     }
     $rows .= '</tr>';
 
     // Breakdown rows
     if (!empty($withDetails) && $withDetails == 'Y') {
-        $colSpan = $includePrice ? 7 : 5;
+        $colSpan = $includePrice ? 8 : 5;
         $chunks = array_chunk($g['rows'], 10, true);
         foreach ($chunks as $chunk) {
             $parts = [];
@@ -165,7 +172,7 @@ if ($mode == 'content') {
                             <th>Total Items</th>
                             <th>Nett Weight</th>
                             <th>Unit</th>
-                            '.($includePrice ? '<th>Unit Price</th><th>Total Price</th>' : '').'
+                            '.($includePrice ? '<th>Unit Price</th><th>Discount</th><th>Total Price</th>' : '').'
                         </tr>
                     </thead>
                     <tbody>
@@ -219,8 +226,8 @@ if ($mode == 'content') {
     .info-left .info-label { width: 75px; }
     .info-value { flex: 1; }
     table.items { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-    table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 14px; }
-    table.items td { padding: 2px 4px; text-align: center; font-size: 14px; }
+    table.items th { border-bottom: 2px solid #000; padding: 3px 4px; text-decoration: underline; font-weight: bold; text-align: center; font-size: 12px; }
+    table.items td { padding: 2px 4px; text-align: center; font-size: 12px; }
     .footer-row { position: absolute; bottom: 8px; right: 8px; }
     .qr-block { position: absolute; bottom: 8px; left: 8px; }
     table.summary { border-collapse: collapse; }
@@ -263,7 +270,7 @@ if ($mode == 'content') {
                 <th style="text-align:center;">Total Items</th>
                 <th style="text-align:center;">Nett Weight</th>
                 <th style="text-align:center;">Unit</th>
-                '.($includePrice ? '<th style="text-align:center;">Unit Price</th><th style="text-align:center;">Total Price</th>' : '').'
+                '.($includePrice ? '<th style="text-align:center;">Unit Price</th><th style="text-align:center;">Discount</th><th style="text-align:center;">Total Price</th>' : '').'
             </tr>
         </thead>
         <tbody>
