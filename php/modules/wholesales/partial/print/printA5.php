@@ -83,13 +83,11 @@ foreach ($groups as $g) {
 
     // Build multi-currency price/total cell strings
     $unitPriceStr = '';
-    $beforeDiscStr = '';
     $discountStr = '';
     $totalPriceStr = '';
     if ($includePrice) {
         foreach ($g['totalByCur'] as $cur => $amt) {
             $unitPriceStr  .= ($unitPriceStr  ? '<br>' : '') . $cur . '&nbsp;' . number_format($g['unitPrice'][$cur] ?? 0, 2);
-            $beforeDiscStr .= ($beforeDiscStr ? '<br>' : '') . $cur . '&nbsp;' . number_format($g['beforeByCur'][$cur], 2);
             $discountStr   .= ($discountStr   ? '<br>' : '') . $cur . '&nbsp;' . number_format($g['beforeByCur'][$cur] - $amt, 2);
             $totalPriceStr .= ($totalPriceStr ? '<br>' : '') . $cur . '&nbsp;' . number_format($amt, 2);
             if (!isset($grandTotalByCur[$cur])) $grandTotalByCur[$cur] = 0.0;
@@ -106,7 +104,6 @@ foreach ($groups as $g) {
     $rows .= '<td>'.htmlspecialchars($g['unit']).'</td>';
     if ($includePrice) {
         $rows .= '<td>'.$unitPriceStr.'</td>';
-        $rows .= '<td>'.$beforeDiscStr.'</td>';
         $rows .= '<td>'.$discountStr.'</td>';
         $rows .= '<td>'.$totalPriceStr.'</td>';
     }
@@ -114,7 +111,7 @@ foreach ($groups as $g) {
 
     // Breakdown rows
     if (!empty($withDetails) && $withDetails == 'Y') {
-        $colSpan = $includePrice ? 9 : 5;
+        $colSpan = $includePrice ? 8 : 5;
         $chunks = array_chunk($g['rows'], 10, true);
         foreach ($chunks as $chunk) {
             $parts = [];
@@ -175,7 +172,7 @@ if ($mode == 'content') {
                             <th>Total Items</th>
                             <th>Nett Weight</th>
                             <th>Unit</th>
-                            '.($includePrice ? '<th>Unit Price</th><th>Before Disc</th><th>Discount</th><th>Total Price</th>' : '').'
+                            '.($includePrice ? '<th>Unit Price</th><th>Discount</th><th>Total Price</th>' : '').'
                         </tr>
                     </thead>
                     <tbody>
@@ -273,7 +270,7 @@ if ($mode == 'content') {
                 <th style="text-align:center;">Total Items</th>
                 <th style="text-align:center;">Nett Weight</th>
                 <th style="text-align:center;">Unit</th>
-                '.($includePrice ? '<th style="text-align:center;">Unit Price</th><th style="text-align:center;">Before Disc</th><th style="text-align:center;">Discount</th><th style="text-align:center;">Total Price</th>' : '').'
+                '.($includePrice ? '<th style="text-align:center;">Unit Price</th><th style="text-align:center;">Discount</th><th style="text-align:center;">Total Price</th>' : '').'
             </tr>
         </thead>
         <tbody>
