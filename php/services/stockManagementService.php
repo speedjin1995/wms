@@ -4,32 +4,31 @@
 // SHARED HELPERS
 // =============================================================================
 
-/**
- * Generates a unique movement number: SM + YYYYMMDD + 4-digit counter.
- * e.g. SM202606080001
- */
-function generateMovementNo($db, $company) {
-    $today     = date('Ymd');
-    $dateStart = date('Y-m-d') . ' 00:00:00';
-
-    $stmt = $db->prepare("SELECT COUNT(*) FROM stock_movements WHERE company = ? AND created_date >= ?");
-    $stmt->bind_param('ss', $company, $dateStart);
+// Movement numbers are global across companies. The row lock lasts until commit.
+function reserveMovementNumbers(mysqli $db, int $count): array {
+    $day = date('Ymd');
+    $stmt = $db->prepare(
+        "INSERT INTO stock_movement_sequences (movement_day, last_number)
+         VALUES (?, LAST_INSERT_ID(?))
+         ON DUPLICATE KEY UPDATE last_number = LAST_INSERT_ID(last_number + VALUES(last_number))"
+    );
+    $stmt->bind_param('si', $day, $count);
     $stmt->execute();
-    $count = (int)$stmt->get_result()->fetch_row()[0] + 1;
+    $last = (int)$db->query('SELECT LAST_INSERT_ID()')->fetch_row()[0];
     $stmt->close();
+    if ($last > 9999999999) {
+        throw new OverflowException('Stock movement number exceeds the column length');
+    }
 
-    do {
-        $movementNo = 'SM' . $today . str_pad($count, 4, '0', STR_PAD_LEFT);
-        $chk = $db->prepare("SELECT COUNT(*) FROM stock_movements WHERE movement_no = ?");
-        $chk->bind_param('s', $movementNo);
-        $chk->execute();
-        $exists = (int)$chk->get_result()->fetch_row()[0];
-        $chk->close();
-        if ($exists === 0) break;
-        $count++;
-    } while (true);
+    $numbers = [];
+    for ($number = $last - $count + 1; $number <= $last; $number++) {
+        $numbers[] = sprintf('SM%s%04d', $day, $number);
+    }
+    return $numbers;
+}
 
-    return $movementNo;
+function generateMovementNo($db, $company) {
+    return reserveMovementNumbers($db, 1)[0];
 }
 
 /**

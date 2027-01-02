@@ -25,9 +25,9 @@ class StockAdjustmentService
     /**
      * Get company stock level setting
      */
-    private function getStockLevel(): string
+    private function getStockLevel(bool $lock = false): string
     {
-        $stmt = $this->db->prepare("SELECT stock_level FROM companies WHERE id = ?");
+        $stmt = $this->db->prepare("SELECT stock_level FROM companies WHERE id = ?" . ($lock ? " FOR UPDATE" : ""));
         $stmt->bind_param('i', $this->company);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
@@ -147,12 +147,9 @@ class StockAdjustmentService
         $this->db->begin_transaction();
 
         try {
-            // Set stock_level based on stock_table
-            if ($adjustment->stockTable === 'graded') {
-                $adjustment->stockLevel = 'GRADE';
-            } else {
-                $adjustment->stockLevel = $this->getStockLevel();
-            }
+            // Serialize the daily adjustment count for concurrent creates in this company.
+            $level = $this->getStockLevel(true);
+            $adjustment->stockLevel = $adjustment->stockTable === 'graded' ? 'GRADE' : $level;
 
             // Force grade to '0' for product-level raw adjustments
             $isProductLevel = ($adjustment->stockTable === 'raw' && $adjustment->stockLevel === 'PRODUCT');
@@ -164,20 +161,14 @@ class StockAdjustmentService
 
             $adjustmentNo = $this->generateAdjustmentNo();
             $adjustment->id = $this->insertHeader($adjustment, $adjustmentNo);
-
+            $statements = $this->prepareBalanceStatements($adjustment->stockTable);
             foreach ($adjustment->items as $item) {
                 $item->adjustmentId = $adjustment->id;
                 $item->calculateTotalCost();
-                
-                // Get live balance and update with delta
-                $balanceData = $this->updateStockBalanceDelta($item, $adjustment->type, $adjustment->stockTable, $adjustment->stockLevel);
-                $item->quantityBefore = $balanceData['before'];
-                $item->quantityAfter = $balanceData['after'];
-                
-                $this->insertItem($item);
-                $this->addStockMovement($item, $adjustment->id, $adjustment->type, $adjustment->stockTable);
+                $this->updateStockBalanceDelta($item, $adjustment->type, $statements);
             }
 
+            $this->insertAdjustmentRows($adjustment);
             $adjustment->recalculateTotals();
             $this->updateHeader($adjustment);
 
@@ -188,7 +179,7 @@ class StockAdjustmentService
                 'message' => 'Stock adjustment created successfully',
                 'adjustment_no' => $adjustmentNo
             ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $this->db->rollback();
             return [
                 'status' => 'failed',
@@ -235,14 +226,13 @@ class StockAdjustmentService
             $this->softDeleteItems($adjustment->id);
 
             // Step 3: Process items - update existing or insert new
+            $statements = $this->prepareBalanceStatements($stockTable);
             foreach ($adjustment->items as $item) {
                 $item->adjustmentId = $adjustment->id;
                 $item->calculateTotalCost();
                 
                 // Get live balance and update with delta
-                $balanceData = $this->updateStockBalanceDelta($item, $adjustment->type, $stockTable, $stockLevel);
-                $item->quantityBefore = $balanceData['before'];
-                $item->quantityAfter = $balanceData['after'];
+                $this->updateStockBalanceDelta($item, $adjustment->type, $statements);
                 
                 if ($item->id) {
                     // Existing item - update and reactivate
@@ -519,6 +509,47 @@ class StockAdjustmentService
         $stmt->close();
     }
 
+    private function insertAdjustmentRows(StockAdjustment $adjustment): void
+    {
+        require_once __DIR__ . '/../../services/stockManagementService.php';
+        $numbers = reserveMovementNumbers($this->db, count($adjustment->items));
+        $index = 0;
+        foreach (array_chunk($adjustment->items, 200) as $chunk) {
+            $items = [];
+            $movements = [];
+            foreach ($chunk as $item) {
+                array_push($items, $adjustment->id, $item->productId, $item->grade,
+                    $item->quantityBefore, $item->adjustmentQty, $item->quantityAfter,
+                    $item->unitCost, $item->totalCost, $item->reason, $this->userId);
+                array_push($movements, $numbers[$index++], $item->productId, $item->grade,
+                    $adjustment->type, $this->company, $adjustment->id,
+                    $item->adjustmentQty >= 0 ? 'ADD' : 'MINUS', abs($item->adjustmentQty),
+                    $item->quantityBefore, $item->quantityAfter, $this->userId, $adjustment->stockTable);
+            }
+
+            $this->insertBatch(
+                "INSERT INTO stock_adjustment_items
+                 (adjustment_id, product_id, grade, quantity_before, adjustment_qty, quantity_after,
+                  unit_cost, total_cost, reason, created_by)",
+                "(?,?,?,?,?,?,?,?,?,?)", count($chunk), $items
+            );
+            $this->insertBatch(
+                "INSERT INTO stock_movements
+                 (movement_no, product_id, grade, type, company, module, source_id, movement_type,
+                  status, quantity, balance_before, balance_after, created_by, stock_table)",
+                "(?,?,?,?,?,'adjustment',?,?,'ADJUSTMENT',?,?,?,?,?)", count($chunk), $movements
+            );
+        }
+    }
+
+    private function insertBatch(string $sql, string $row, int $count, array $values): void
+    {
+        $stmt = $this->db->prepare($sql . ' VALUES ' . implode(',', array_fill(0, $count, $row)));
+        $stmt->bind_param(str_repeat('s', count($values)), ...$values);
+        $stmt->execute();
+        $stmt->close();
+    }
+
     private function insertItem(StockAdjustmentItem $item): void
     {
         $stmt = $this->db->prepare(
@@ -605,47 +636,40 @@ class StockAdjustmentService
         }
     }
 
-    /**
-     * Update stock balance using delta (balance + adjustment_qty)
-     * Returns before/after for movement record
-     */
-    private function updateStockBalanceDelta(StockAdjustmentItem $item, string $type, string $stockTable, string $stockLevel): array
+    private function prepareBalanceStatements(string $stockTable): array
     {
-        $tableName = $this->balanceTable($stockTable);
-        $isProductLevel = ($stockTable === 'raw' && $stockLevel === 'PRODUCT');
-        $gradeToUse = $isProductLevel ? '0' : $item->grade;
-
-        // Lock row for update
-        $sql = "SELECT id, balance FROM {$tableName} 
-                WHERE product_id = ? AND grade = ? AND type = ? AND company = ? AND deleted = 0 
-                FOR UPDATE";
-        $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('issi', $item->productId, $gradeToUse, $type, $this->company);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-
-        $balanceBefore = $row ? (float)$row['balance'] : 0;
-        $balanceAfter = $balanceBefore + $item->adjustmentQty;
-
-        if ($row) {
-            $updateStmt = $this->db->prepare(
-                "UPDATE {$tableName} SET balance = ?, modified_by = ? WHERE id = ?"
-            );
-            $updateStmt->bind_param('dii', $balanceAfter, $this->userId, $row['id']);
-            $updateStmt->execute();
-            $updateStmt->close();
-        } else {
-            $insertStmt = $this->db->prepare(
-                "INSERT INTO {$tableName} (product_id, grade, type, company, balance, created_by) 
+        $table = $this->balanceTable($stockTable);
+        return [
+            'lock' => $this->db->prepare(
+                "SELECT id, balance FROM {$table}
+                 WHERE product_id = ? AND grade = ? AND type = ? AND company = ? AND deleted = 0
+                 FOR UPDATE"
+            ),
+            'update' => $this->db->prepare("UPDATE {$table} SET balance = ?, modified_by = ? WHERE id = ?"),
+            'insert' => $this->db->prepare(
+                "INSERT INTO {$table} (product_id, grade, type, company, balance, created_by)
                  VALUES (?, ?, ?, ?, ?, ?)"
-            );
-            $insertStmt->bind_param('issidi', $item->productId, $gradeToUse, $type, $this->company, $balanceAfter, $this->userId);
-            $insertStmt->execute();
-            $insertStmt->close();
-        }
+            ),
+        ];
+    }
 
-        return ['before' => $balanceBefore, 'after' => $balanceAfter];
+    private function updateStockBalanceDelta(StockAdjustmentItem $item, string $type, array $statements): void
+    {
+        $lock = $statements['lock'];
+        $lock->bind_param('issi', $item->productId, $item->grade, $type, $this->company);
+        $lock->execute();
+        $row = $lock->get_result()->fetch_assoc();
+
+        $item->quantityBefore = (float)($row['balance'] ?? 0);
+        $item->quantityAfter = $item->quantityBefore + $item->adjustmentQty;
+        if ($row) {
+            $stmt = $statements['update'];
+            $stmt->bind_param('dii', $item->quantityAfter, $this->userId, $row['id']);
+        } else {
+            $stmt = $statements['insert'];
+            $stmt->bind_param('issidi', $item->productId, $item->grade, $type, $this->company, $item->quantityAfter, $this->userId);
+        }
+        $stmt->execute();
     }
 
     private function reverseStockBalance(StockAdjustmentItem $item, string $type = 'Local', string $stockTable = 'raw'): void

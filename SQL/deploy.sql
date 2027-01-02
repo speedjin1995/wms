@@ -4473,3 +4473,17 @@ WHERE deleted = 0
 
 -- 01/01/2027 --
 UPDATE `stock_movements` SET `stock_table` = 'raw' WHERE `module` IN ('wholesales', 'repacking') AND `stock_table` IS NULL;
+
+-- Stock movement numbering. Pause movement writers until all use the new allocator.
+ALTER TABLE stock_movements ADD INDEX IF NOT EXISTS idx_movement_no (movement_no);
+CREATE TABLE IF NOT EXISTS stock_movement_sequences (
+    movement_day CHAR(8) PRIMARY KEY,
+    last_number BIGINT UNSIGNED NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO stock_movement_sequences (movement_day, last_number)
+SELECT SUBSTRING(movement_no, 3, 8), MAX(CAST(SUBSTRING(movement_no, 11) AS UNSIGNED))
+FROM stock_movements
+WHERE movement_no REGEXP '^SM[0-9]{12,18}$'
+GROUP BY SUBSTRING(movement_no, 3, 8)
+ON DUPLICATE KEY UPDATE last_number = GREATEST(last_number, VALUES(last_number));

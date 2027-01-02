@@ -135,13 +135,14 @@ class StockAdjustmentController
                 'reason' => $itemData['reason'] ?? '',
             ]);
             $item->calculateTotalCost();
-            $adjustment->addItem($item);
+            $adjustment->items[] = $item;
         }
 
         if (empty($adjustment->items)) {
             return ['status' => 'failed', 'message' => 'At least one valid item is required'];
         }
 
+        $adjustment->recalculateTotals();
         return $adjustment;
     }
 
